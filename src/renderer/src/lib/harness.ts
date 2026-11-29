@@ -108,6 +108,23 @@ export interface ChatView {
   needsStep: boolean;
   /** The yeses and questions the owner's computer holds in this chat's turn: answered there, where the turn runs. */
   computer?: HeldView[];
+  /** What teammates this chat handed work to wait on the owner for, in their own chats: answered here too. */
+  teammates?: TeammateAsk[];
+}
+
+/**
+ * A teammate's yes or question, from work this chat handed it (message_agent): it waits in the teammate's own chat,
+ * and shows in the chat that asked for the work too, where the owner answers it the same.
+ */
+export interface TeammateAsk {
+  agentId: string;
+  name: string;
+  look: Look | null;
+  /** The teammate's chat it waits in: its main one when null. */
+  thread: string | null;
+  /** The call waiting there: one needing a yes, or its question (with the answers it offers in `ask`). */
+  call: CallView;
+  ask?: Ask;
 }
 
 /** A yes or a question waiting in a turn on the owner's computer: who asks, and what for. */

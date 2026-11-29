@@ -10,8 +10,8 @@ import { randomUUID } from "node:crypto";
 import { BrowserWindow } from "electron";
 import type { CallAnswer, RunnerJob, RunSpec, ToolSpec, TurnBody, TurnCall } from "@shared/contract";
 import { chatKey, type ChatEvent, type ChatTarget } from "@shared/ipc";
-import type { AgentView, CallView, ChatView, MessageView } from "@shared/views";
-import type { Look, Message, Routine, Thread, ToolCall } from "@shared/harness/types";
+import type { AgentView, CallView, ChatView, MessageView, TeammateAsk } from "@shared/views";
+import type { Ask, Look, Message, Routine, Thread, ToolCall } from "@shared/harness/types";
 import { ASK_USER, NO_UPDATE, optionsOf, startBridge, type CallOut } from "./bridge";
 import * as held from "./held";
 import { BRING_IN, BROWSER_NOTE, MESSAGE_AGENT, localSystem, venueText } from "./local/guide";
@@ -88,8 +88,26 @@ interface Live {
 const live = new Map<string, Live>();
 
 /** What a running turn has shown so far: for a window that opens its chat partway through (to answer a yes, say). */
-export interface LiveChat { messages: MessageView[]; draft: string; speaker: string | null }
+export interface LiveChat { messages: MessageView[]; draft: string; speaker: string | null; asks?: TeammateAsk[] }
 const shown = new Map<string, LiveChat>();
+
+/**
+ * What turns handed work by another agent wait on the owner for, shown in the chats that handed it to them too (all
+ * the way up the chain), where the owner answers them the same: by that chat's key, then the call's id.
+ */
+const relayed = new Map<string, Map<string, TeammateAsk>>();
+
+/** A delegated turn's wait starts (an ask) or ends (null): the chats up its chain are told what waits now. */
+function relay(keys: string[] | undefined, callId: string, ask: TeammateAsk | null): void {
+  for (const k of keys ?? []) {
+    const m = relayed.get(k) ?? new Map<string, TeammateAsk>();
+    if (ask) m.set(callId, ask);
+    else if (!m.delete(callId)) continue;
+    if (m.size) relayed.set(k, m);
+    else relayed.delete(k);
+    emit(k, { type: "asks", asks: [...m.values()] });
+  }
+}
 
 function keep(key: string, e: ChatEvent): void {
   if (e.type === "done") { shown.delete(key); return; }
@@ -99,6 +117,7 @@ function keep(key: string, e: ChatEvent): void {
   else if (e.type === "speaker") { s.speaker = e.agentId; s.draft = ""; }
   else if (e.type === "message") { s.draft = ""; s.messages = [...s.messages.filter((m) => m.id !== e.message.id), e.message]; }
   else if (e.type === "call") s.messages = s.messages.map((m) => (m.id === e.messageId && m.calls ? { ...m, calls: m.calls.map((c) => (c.id === e.call.id ? e.call : c)) } : m));
+  else if (e.type === "asks") s.asks = e.asks;
 }
 
 function emit(key: string, e: ChatEvent): void {
@@ -110,7 +129,7 @@ function emit(key: string, e: ChatEvent): void {
 export function liveChat(keys: string[]): LiveChat | null {
   for (const k of keys) {
     const s = shown.get(k);
-    if (s) return { messages: s.messages, draft: s.draft, speaker: s.speaker };
+    if (s) return { messages: s.messages, draft: s.draft, speaker: s.speaker, asks: [...(relayed.get(k)?.values() ?? [])] };
   }
   return null;
 }
@@ -244,6 +263,8 @@ export interface TurnOptions {
   from?: { agentId: string; name: string; look: string | null };
   /** The agents already waiting on this request, so nobody is asked back. */
   chain?: string[];
+  /** The chats that handed this turn its work, up the chain: what it waits on the owner for shows there too. */
+  askIn?: string[];
   /** The owner's web chat asked this computer for the turn: its reply shows there, so it isn't told here. */
   web?: boolean;
   /** The web's ask, for a turn that answers it (a teammate's it brought in too): what it waits on is told there. */
@@ -266,12 +287,13 @@ const targetOf = (t: ChatTarget | string): ChatTarget => (typeof t === "string" 
  * A teammate's turn for a message from another agent, run here on the teammate's own AI, and its reply. It waits a
  * little for a teammate that's busy with another message.
  */
-async function delegate(to: { id: string; name: string }, text: string, from: NonNullable<TurnOptions["from"]>, chain: string[], expectsReply: boolean, job?: RunnerJob): Promise<{ ok: boolean; result: string }> {
+async function delegate(to: { id: string; name: string }, text: string, from: NonNullable<TurnOptions["from"]>, chain: string[], expectsReply: boolean, job: RunnerJob | undefined, askIn: string[]): Promise<{ ok: boolean; result: string }> {
   for (let i = 0; i < 60 && busy(to.id); i++) await new Promise((r) => setTimeout(r, 1_000));
   return new Promise((resolve) => {
     const started = startTurn({ agent: to.id }, text, {
       from,
       chain,
+      askIn,
       ...(job ? { job } : {}),
       done: (r) => {
         if (!expectsReply) return;
@@ -553,9 +575,10 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
    * A call starts waiting on the owner: kept until it's answered, and told outside the window. A routine never waits
    * (it's answered no at once), so it tells nobody.
    */
-  const hold = (callId: string, p: { messageId: string; call: CallView; turn: TurnCall }, kind: "yes" | "question", line: string) => {
+  const hold = (callId: string, p: { messageId: string; call: CallView; turn: TurnCall; ask?: Ask }, kind: "yes" | "question", line: string) => {
     pending.set(callId, p);
     if (routine || l.abort.signal.aborted) return;
+    relay(o.askIn, callId, { agentId: agent.id, name: agent.name, look: (agent.look ?? null) as Look | null, thread: thread ?? null, call: p.call, ...(kind === "question" && p.ask ? { ask: p.ask } : {}) });
     notify.waiting({ id: callId, turn: turnId, kind, who: agent.name, line, place, ...(roomName ? { room: roomName } : {}) });
     // A turn for the owner's web chat: the account is told, so that chat says it waits here, and counts it.
     if (o.job) {
@@ -564,7 +587,7 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
     }
   };
   /** The owner answered in time: false when the turn already wrote the call in as unanswered. */
-  const settle = (callId: string) => { notify.answered(callId); held.release(callId); return pending.delete(callId); };
+  const settle = (callId: string) => { notify.answered(callId); held.release(callId); relay(o.askIn, callId, null); return pending.delete(callId); };
   /**
    * A turn for the owner's web chat: while it waits on them here, that chat is read every few seconds, and once they've
    * written something else in it, what waits is set aside, as Brokerage does when they write there.
@@ -710,7 +733,7 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
       const options = optionsOf(args.options);
       let call: CallView = { id: callId, name, title: title(name), app: null, summary: null, usd: null, decision: "ask", state: "pending", result: null };
       emit(key, { type: "message", message: { id: messageId, role: "assistant", text: note, at: Date.now(), calls: [call], ask: { question, options }, ...by } });
-      hold(callId, { messageId, call, turn: { name, args, state: "denied", result: "No answer came." } }, "question", question || "It's waiting for your answer.");
+      hold(callId, { messageId, call, turn: { name, args, state: "denied", result: "No answer came." }, ask: { question, options } }, "question", question || "It's waiting for your answer.");
       const a = await wait(callId);
       if (!settle(callId)) return { text: "No answer came.", isError: true };
       const reply = "reply" in a ? a.reply.trim().slice(0, 2_000) : "";
@@ -777,7 +800,8 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
       }
       call = { ...call, title: `Asking ${to.name}` };
       update(call);
-      const d = await delegate(to, ans.text, { agentId: agent.id, name: agent.name, look: agent.look ?? null }, chain, ans.expectsReply, o.job);
+      // What the teammate waits on the owner for shows in this chat too (and the ones that handed this one its work).
+      const d = await delegate(to, ans.text, { agentId: agent.id, name: agent.name, look: agent.look ?? null }, chain, ans.expectsReply, o.job, [...(o.askIn ?? []), key]);
       call = { ...call, state: d.ok ? "done" : "refused", title: d.ok ? (ans.expectsReply ? `${to.name} replied` : `Told ${to.name}`) : `Message ${to.name}`, result: d.result };
       update(call);
       calls.push({ name, args, state: d.ok ? "done" : "refused", summary: to.name, result: d.result });
@@ -862,6 +886,7 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
       l.waiting.delete(callId);
       notify.answered(callId);
       held.release(callId);
+      relay(o.askIn, callId, null);
     }
     pending.clear();
     const reply = quiet ? "" : out.reply.trim();

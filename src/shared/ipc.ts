@@ -2,7 +2,7 @@
  * The bridge between the window and the app's main process: everything the screens may ask for. The account's token
  * and any AI key never cross it; the main process adds them to the calls it makes.
  */
-import type { CallView, MessageView } from "./views";
+import type { CallView, MessageView, TeammateAsk } from "./views";
 import type { DesktopMe, ProviderId } from "./contract";
 import type { Look } from "./harness/types";
 
@@ -20,7 +20,9 @@ export type ChatEvent =
   /** In a room: whose turn it is now. */
   | { type: "speaker"; agentId: string }
   | { type: "done"; state: "done" | "waiting" }
-  | { type: "error"; message: string; kind?: string };
+  | { type: "error"; message: string; kind?: string }
+  /** What teammates this chat handed work to wait on the owner for, in their own chats, all of it as it now stands. */
+  | { type: "asks"; asks: TeammateAsk[] };
 
 /** How much of an AI plan's limits is used, as the tool last said (Claude Code says it with each turn). */
 export interface AiLimit {
@@ -222,7 +224,7 @@ export interface DesktopApi {
      * The turn running in a chat, as it stands (what it has shown so far, for a chat opened partway through), or
      * null when none is. `agentId`: the agent's id, when the chat was opened by a starter's role.
      */
-    live(target: ChatTarget, agentId?: string): Promise<{ messages: MessageView[]; draft: string; speaker: string | null } | null>;
+    live(target: ChatTarget, agentId?: string): Promise<{ messages: MessageView[]; draft: string; speaker: string | null; asks?: TeammateAsk[] } | null>;
     stop(target: ChatTarget): Promise<void>;
     /** Start an agent's conversations over with this computer's AI. */
     fresh(agentId: string): Promise<void>;

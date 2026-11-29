@@ -11,7 +11,7 @@ import { track } from "@/lib/analytics";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatKey, type ChatTarget } from "@shared/ipc";
 import { ApiError, desktopApi, useBunker } from "@/components/providers/BunkerProvider";
-import { zone, type AgentView, type CallView, type ChatView, type MessageView, type RoomView } from "@/lib/harness";
+import { zone, type AgentView, type CallView, type ChatView, type MessageView, type RoomView, type TeammateAsk } from "@/lib/harness";
 
 export type { ChatTarget };
 
@@ -44,6 +44,12 @@ export interface ChatState {
 /** The web's visitor calls; the desktop answers them itself, signed in or not. */
 export const visitorApi = <T,>(path: string, init?: { method?: string; body?: unknown }) => desktopApi<T>(path, init);
 
+/**
+ * What teammates wait on the owner for in this chat: the ones turns here relay (newest list), then the ones the
+ * account says its own runs wait on.
+ */
+const teammatesOf = (here: TeammateAsk[], account: TeammateAsk[]) => [...here, ...account.filter((t) => !here.some((x) => x.call.id === t.call.id))];
+
 /** A call answered: the chat with that call as it now stands. */
 const withCall = (chat: ChatView | null, call: CallView): ChatView | null =>
   chat ? { ...chat, messages: chat.messages.map((m) => (m.calls?.some((c) => c.id === call.id) ? { ...m, calls: m.calls.map((c) => (c.id === call.id ? call : c)) } : m)) } : chat;
@@ -68,6 +74,9 @@ export function useChat(target: ChatTarget, _visitor = false, onSettled?: () => 
   const [reading, setReading] = useState(false);
   /** A turn runs in this chat on this computer now. */
   const running = useRef(false);
+  /** The teammates' waits the account told of when the chat was last read, and the ones turns here relay. */
+  const accountAsks = useRef<TeammateAsk[]>([]);
+  const hereAsks = useRef<TeammateAsk[]>([]);
   const alive = useRef(true);
   const settled = useRef(onSettled);
   settled.current = onSettled;
@@ -95,8 +104,11 @@ export function useChat(target: ChatTarget, _visitor = false, onSettled?: () => 
       running.current = !!turn;
       const { computer: _held, ...kept } = r.chat;
       const messages = turn ? [...kept.messages, ...turn.messages.filter((m) => !kept.messages.some((k) => k.id === m.id))] : kept.messages;
+      accountAsks.current = kept.teammates ?? [];
+      hereAsks.current = turn?.asks ?? [];
+      const teammates = teammatesOf(hereAsks.current, accountAsks.current);
       set({
-        agent: r.agent ?? null, room: r.room ?? null, chat: { ...kept, messages }, notFound: false,
+        agent: r.agent ?? null, room: r.room ?? null, chat: { ...kept, messages, ...(teammates.length ? { teammates } : { teammates: undefined }) }, notFound: false,
         ...(turn ? { working: true, draft: turn.draft, speaker: turn.speaker } : {}),
       });
       return r;
@@ -126,6 +138,11 @@ export function useChat(target: ChatTarget, _visitor = false, onSettled?: () => 
           messages: cur.chat.messages.map((m) => (m.id === e.messageId && m.calls ? { ...m, calls: m.calls.map((c: CallView) => (c.id === e.call.id ? e.call : c)) } : m)),
         } : cur.chat,
       }));
+    } else if (e.type === "asks") {
+      // A teammate this chat handed work to waits on the owner now, or no longer.
+      hereAsks.current = e.asks;
+      const teammates = teammatesOf(e.asks, accountAsks.current);
+      set((cur) => ({ chat: cur.chat ? { ...cur.chat, teammates: teammates.length ? teammates : undefined } : cur.chat }));
     } else if (e.type === "error") set({ error: e.message, errorKind: e.kind ?? null });
     else if (e.type === "done") {
       running.current = false;
@@ -212,6 +229,26 @@ export function useChat(target: ChatTarget, _visitor = false, onSettled?: () => 
     }
   }, [api, base, drive, set, signedIn, target2, thread]);
 
+  /**
+   * The owner's answer to a teammate's yes or question from work this chat handed it. A teammate's turn running here
+   * takes it and goes on (its reply comes back to this chat's agent, which waits for it); signed in, one Brokerage
+   * runs is answered on the account, as the web answers it.
+   */
+  const answerTeammate = useCallback(async (t: TeammateAsk, a: { approve: boolean } | { reply: string }) => {
+    const at: ChatTarget = { agent: t.agentId, ...(t.thread ? { thread: t.thread } : {}) };
+    const here = await window.brokerage.chat.answer(at, t.call.id, a);
+    if (here.ok) return;
+    if (!signedIn) { set({ error: "That isn't waiting any more." }); return; }
+    try {
+      await api(`/api/harness/agents/${encodeURIComponent(t.agentId)}/calls/${encodeURIComponent(t.call.id)}`, { body: { ...a, timeZone: zone(), ...(t.thread ? { thread: t.thread } : {}) } });
+      accountAsks.current = accountAsks.current.filter((x) => x.call.id !== t.call.id);
+      const teammates = teammatesOf(hereAsks.current, accountAsks.current);
+      set((cur) => ({ error: null, chat: cur.chat ? { ...cur.chat, teammates: teammates.length ? teammates : undefined } : cur.chat }));
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : "That didn't go through." });
+    }
+  }, [api, set, signedIn]);
+
   /** A new chat with the agent, beside its main one: its id, for the page to open. */
   const fresh = useCallback(async (): Promise<string | null> => {
     if (room) return null;
@@ -230,5 +267,5 @@ export function useChat(target: ChatTarget, _visitor = false, onSettled?: () => 
     return () => { dead = true; };
   }, [ready, load, drive]);
 
-  return { ...s, away: null as "answering" | "waiting" | null, waitForComputer: () => {}, load, send, unqueue, answer, drive, fresh, setAgent: (agent: AgentView) => set({ agent }), setRoom: (room: RoomView) => set({ room }) };
+  return { ...s, away: null as "answering" | "waiting" | null, waitForComputer: () => {}, load, send, unqueue, answer, answerTeammate, drive, fresh, setAgent: (agent: AgentView) => set({ agent }), setRoom: (room: RoomView) => set({ room }) };
 }

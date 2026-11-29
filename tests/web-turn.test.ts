@@ -136,9 +136,16 @@ describe("a turn this computer runs for a web chat", () => {
     const done = agents.answerFromWeb({ id: "job-2", target: { agentId: "a-chief", threadId: null } });
     const told = await until(() => (lastWaits()?.length ? lastWaits() : undefined));
     expect(told).toEqual([expect.objectContaining({ kind: "yes", agentId: "a-trader", place: { agentId: "a-trader", threadId: null }, asked: { agentId: "a-chief", threadId: null } })]);
+    // Chief's chat, which handed Trader the work, shows Trader's yes too, as it stands: a window opening it now included.
+    const shownToChief = events.filter(([k, e]) => k === "agent:a-chief" && e.type === "asks").map(([, e]) => (e as Extract<ChatEvent, { type: "asks" }>).asks);
+    expect(shownToChief.at(-1)).toEqual([expect.objectContaining({ agentId: "a-trader", name: "Trader", thread: null, call: expect.objectContaining({ id: told[0].id, decision: "ask", state: "pending", summary: "Move $25.00 into Predictions" }) })]);
+    expect(agents.liveChat(["agent:a-chief"])?.asks).toEqual([expect.objectContaining({ call: expect.objectContaining({ id: told[0].id }) })]);
+    // Answered from Chief's chat (by Trader's call): Trader's turn takes it, and Chief's chat shows nothing waits.
     expect(agents.answer({ agent: "a-trader" }, told[0].id, { approve: false })).toBe(true);
     await done;
     expect(lastWaits()).toEqual([]);
+    const after = events.filter(([k, e]) => k === "agent:a-chief" && e.type === "asks").map(([, e]) => (e as Extract<ChatEvent, { type: "asks" }>).asks);
+    expect(after.at(-1)).toEqual([]);
   });
 });
 
