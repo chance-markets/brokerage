@@ -1,0 +1,22 @@
+# Weekly proposals for newer packages and actions, each as a pull request that has to pass the checks. A new version
+# waits a week first, so a hijacked release is usually caught and pulled before it is ever proposed.
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      app:
+        dependency-type: production
+      tooling:
+        dependency-type: development
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

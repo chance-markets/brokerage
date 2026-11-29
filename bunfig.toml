@@ -1,0 +1,6 @@
+[install]
+# Only install versions that have been published for at least three days: a hijacked release is usually caught and
+# pulled by then.
+minimumReleaseAge = 259200
+# New packages are saved at an exact version; bun.lock pins everything else.
+exact = true
