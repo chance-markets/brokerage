@@ -28,15 +28,20 @@ mac:
 # The installer window: the app on the left, the Applications folder on the right with the team waiting by it
 # (build/background.tiff, 1x and 2x; the icons' centres match its art).
 dmg:
+  # Its own name (no "-universal"): a DMG made again for the same version gets a link no cache has seen.
+  artifactName: Chance-Brokerage-${version}.${ext}
   background: build/background.tiff
   iconSize: 128
   contents:
     - x: 170
       y: 222
+    # macOS 26 draws a link named exactly "Applications" as an empty dashed box; a no-break space at the end keeps
+    # the name looking the same and brings back the folder's own icon.
     - x: 505
       y: 222
       type: link
       path: /Applications
+      name: "Applications\u00A0"
 win:
   icon: build/icon.png
   target: nsis

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://downloads.chance.cc/brokerage/Chance-Brokerage.dmg"><b>Download for Mac</b></a>
+  <a href="https://brokerage.chance.cc/api/desktop/download/mac"><b>Download for Mac</b></a>
   &nbsp;·&nbsp; Windows coming soon<br>
   <sub>Apple silicon and Intel, macOS 13 or later</sub>
 </p>
