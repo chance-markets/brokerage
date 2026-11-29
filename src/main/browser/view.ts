@@ -12,8 +12,10 @@
  * a dialog, or with the panel closed): it can't be pictured before that.
  */
 import { lookup } from "node:dns/promises";
+import { existsSync } from "node:fs";
 import { isIP } from "node:net";
-import { BrowserWindow, WebContentsView, session, shell, type NativeImage, type Session, type WebContents } from "electron";
+import { join } from "node:path";
+import { BrowserWindow, WebContentsView, app, session, shell, type NativeImage, type Session, type WebContents } from "electron";
 import type { BrowserRect } from "@shared/ipc";
 import { WORLD } from "./page";
 import { checkUrl, isGoogleSignIn, isLocalHost, mayRequest, userAgent } from "./rules";
@@ -114,7 +116,7 @@ export async function forget(): Promise<void> {
 
 function prepareSession(): Session {
   if (session_) return session_;
-  void session.fromPartition(OLD_PARTITION).clearStorageData().catch(() => {});
+  if (existsSync(join(app.getPath("userData"), "Partitions", OLD_PARTITION.replace(/^persist:/, "")))) void session.fromPartition(OLD_PARTITION).clearStorageData().catch(() => {});
   const ses = session.fromPartition(PARTITION);
   ses.setUserAgent(userAgent());
   // Nothing a page asks for is granted: camera, microphone, location, notifications, MIDI, the clipboard, devices.

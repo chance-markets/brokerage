@@ -8,7 +8,7 @@
 #   latest-mac.yml                             what the app checks for a new version: written last
 #
 # Once: a Cloudflare login for Chance's account, kept apart from any other (it opens the browser):
-#   npx wrangler@4 auth create chance
+#   npx wrangler@4.168.0 auth create chance
 # then `bash scripts/release-mac.sh setup` makes the bucket and lets the site read latest.json, and
 # downloads.chance.cc is connected to the bucket in Cloudflare (R2 > chance-downloads > Settings > Custom Domains).
 # Each release: raise "version" in package.json, `bash scripts/dist-mac.sh`, then `bash scripts/release-mac.sh`.
@@ -18,9 +18,11 @@ PROFILE="${CLOUDFLARE_PROFILE:-chance}"
 BUCKET="${DOWNLOADS_BUCKET:-chance-downloads}"
 HOST="${DOWNLOADS_HOST:-https://downloads.chance.cc}"
 SITE="${DOWNLOADS_SITE:-https://brokerage.chance.cc}"
-# The named login, unless a Cloudflare API token is set for the run.
+# The named login, unless a Cloudflare API token is set for the run. One exact version of Cloudflare's tool, never
+# whatever is newest on the day.
+WRANGLER="wrangler@4.168.0"
 PF=""; [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || PF="--profile $PROFILE"
-wr() { npx --yes wrangler@4 "$@" $PF; }
+wr() { npx --yes "$WRANGLER" "$@" $PF; }
 
 if [ "${1:-}" = "setup" ]; then
   wr r2 bucket create "$BUCKET" || echo "(The bucket may be there already.)"
