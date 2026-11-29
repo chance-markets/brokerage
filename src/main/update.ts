@@ -29,7 +29,8 @@ const phase = (): UpdateState["phase"] => state.phase;
 /** Looks now, unless a version is already on its way in or nothing here updates itself. */
 export async function checkUpdate(): Promise<UpdateState> {
   if (!state.can || state.phase === "checking" || state.phase === "downloading" || state.phase === "ready") return state;
-  set({ phase: "checking" });
+  // A version already found stays in view while it looks again.
+  if (state.phase === "none") set({ phase: "checking" });
   try {
     const r = await autoUpdater.checkForUpdates();
     // The events have said what came of it; a look that found nothing or failed ends quietly here.
@@ -74,7 +75,7 @@ export function startUpdates(o: { window: () => BrowserWindow | null; tour: bool
     set({ phase: "available", next: info.version, checkedAt: Date.now() });
   });
   autoUpdater.on("update-not-available", () => {
-    if (state.phase === "checking") set({ phase: "none", next: null, checkedAt: Date.now() });
+    if (state.phase === "checking" || state.phase === "available" || state.phase === "failed") set({ phase: "none", next: null, checkedAt: Date.now() });
   });
   autoUpdater.on("download-progress", (p) => set({ phase: "downloading", percent: Math.max(0, Math.min(100, Math.round(p.percent))) }));
   autoUpdater.on("update-downloaded", (info) => set({ phase: "ready", next: info.version, percent: null }));

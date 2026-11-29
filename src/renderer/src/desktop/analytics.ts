@@ -21,6 +21,8 @@ export function startAnalytics(): void {
     disable_session_recording: true,
     disable_external_dependency_loading: true,
     capture_exceptions: false,
+    // Every event says it came from the desktop app (the site's say "web"), the first included, so any chart can be
+    // filtered or broken down by `app`.
+    before_send: (e) => ({ ...e, properties: { ...e.properties, app: "desktop", platform: navigator.platform } }),
   });
-  posthog.register({ app: "desktop", platform: navigator.platform });
 }
