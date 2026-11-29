@@ -1,1 +1,1 @@
-Synced from chance-brokerage security-device-link-approvals (4067e16) by scripts/sync-brokerage-ui.mjs. Edit there, then sync again.
+Synced from chance-brokerage polymarket-hot (b73f61f) by scripts/sync-brokerage-ui.mjs. Edit there, then sync again.

@@ -18,7 +18,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   { id: "coinbase", name: "Coinbase", line: "See your portfolios and trade crypto", url: "https://agents.coinbase.com/mcp", auth: "oauth", mark: "coinbase.webp" },
   { id: "robinhood", name: "Robinhood", line: "Read your accounts, trade in the one you fund for agents", url: "https://agent.robinhood.com/mcp/trading", auth: "oauth", mark: "robinhood.webp" },
   { id: "coingecko", name: "CoinGecko", line: "Look up crypto prices and markets, no account needed", url: "https://mcp.api.coingecko.com/mcp", auth: "none", mark: "coingecko.webp" },
-  { id: "coinmarketcap", name: "CoinMarketCap", line: "Coin prices, market caps, the whole market and its mood", url: "https://mcp.coinmarketcap.com/mcp", auth: "oauth" },
+  { id: "coinmarketcap", name: "CoinMarketCap", line: "Coin prices, market caps, the whole market and its mood", url: "https://mcp.coinmarketcap.com/mcp", auth: "oauth", mark: "coinmarketcap.webp" },
 ];
 
 export const catalogEntry = (id: string): CatalogEntry | null => CATALOG.find((c) => c.id === id) ?? null;
