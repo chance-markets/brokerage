@@ -46,6 +46,8 @@ export const connectorHooks = {
   names: (_agentId: string): { id: string; name: string; tools: number }[] => [],
   decide: (_fn: string): "auto" | "ask" => "ask",
   summary: (_fn: string, _args: Record<string, unknown>): string | null => null,
+  /** Where a call goes, whether its yes is held, and the order its tool lists what goes in. */
+  card: (_fn: string): { source: string; hold: boolean; order: string[] } | null => null,
   call: async (_fn: string, _args: Record<string, unknown>, _signal?: AbortSignal): Promise<{ text: string; isError?: boolean }> => ({ text: "That connector isn't on this computer any more.", isError: true }),
 };
 const isConnector = (name: string) => name.startsWith("pc_");
@@ -63,7 +65,7 @@ function withLocalVenues(system: string, a: { id: string; venues?: Venues }): st
 /** One agent's turn, as the browser on this computer knows it: whose it is, and the agents waiting on its answer. */
 export interface BrowserTurn { turn: string; agentId: string; name: string; look: Look | null; chain: string[] }
 /** A browser call before it runs: its line in the chat, whether it waits for the owner's yes, or why it can't run. */
-export interface BrowserPrep { ask: boolean; summary: string; input?: [string, string][]; refused?: string }
+export interface BrowserPrep { ask: boolean; summary: string; input?: [string, string][]; refused?: string; source?: string }
 /** What a browser call brought back: words for the agent (a picture too), and a short line for the chat. */
 export interface BrowserOut extends CallOut { shown?: string }
 
@@ -590,15 +592,41 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
     }, 5_000);
     watching.unref?.();
   };
-  const inputOf = (args: Record<string, unknown>): [string, string][] =>
-    Object.entries(args).slice(0, 8).map(([k, v]) => [k.replace(/_/g, " "), typeof v === "string" ? v.slice(0, 240) : (JSON.stringify(v) ?? "").slice(0, 240)]);
+  /**
+   * What goes into a call, as the owner reads it: each field's name and value. One waiting on their yes shows all of
+   * it (up to 40 fields of 4,000 characters); others, a few words of the first eight. Whatever is left out says so.
+   */
+  const inputOf = (args: Record<string, unknown>, whole = false): [string, string][] => {
+    const [fields, chars] = whole ? [40, 4_000] : [8, 240];
+    const all = Object.entries(args);
+    const rows = all.slice(0, fields).map(([k, v]): [string, string] => {
+      const text = typeof v === "string" ? v : JSON.stringify(v) ?? "";
+      const label = k.replace(/_/g, " ").slice(0, 60);
+      if (text.length <= chars) return [label, text];
+      return [label, whole ? `${text.slice(0, chars)}… (${(text.length - chars).toLocaleString("en-US")} more characters)` : `${text.slice(0, chars - 1)}…`];
+    });
+    if (all.length > fields) rows.push(["…", `${all.length - fields} more`]);
+    return rows;
+  };
+  /** A call's arguments in the order its tool lists them (any others after). */
+  const inOrder = (args: Record<string, unknown>, order: string[]) => {
+    const rank = (k: string) => { const i = order.indexOf(k); return i < 0 ? order.length : i; };
+    return Object.fromEntries(Object.entries(args).sort((x, y) => rank(x[0]) - rank(y[0])));
+  };
 
   /** A connector on this computer: run at once, or after the owner's yes. */
   const connectorCall = async (callId: string, messageId: string, name: string, args: Record<string, unknown>): Promise<CallOut> => {
     const summary = connectorHooks.summary(name, args) ?? title(name);
-    let call: CallView = { id: callId, name, title: title(name), app: null, summary, usd: null, decision: "auto", state: "running", result: null, input: inputOf(args) };
+    const card = connectorHooks.card(name);
+    const asks = connectorHooks.decide(name) === "ask";
+    // Its card names where it goes and shows all that goes in; one that changes things is held to say yes.
+    const shownArgs = card ? inOrder(args, card.order) : args;
+    let call: CallView = {
+      id: callId, name, title: title(name), app: null, summary, usd: null, decision: "auto", state: "running", result: null,
+      input: inputOf(shownArgs, asks), ...(card ? { source: card.source, ...(card.hold ? { hold: true } : {}) } : {}),
+    };
     const update = (c: CallView) => emit(key, { type: "call", messageId, call: c });
-    if (connectorHooks.decide(name) === "ask") {
+    if (asks) {
       call = { ...call, decision: "ask", state: "pending" };
       update(call);
       hold(callId, { messageId, call, turn: { name, args, state: "denied", summary, result: "No answer came." } }, "yes", summary);
@@ -633,6 +661,8 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
       state: prep.refused ? "refused" : prep.ask ? "pending" : "running",
       result: prep.refused ?? null,
       input: prep.input ?? inputOf(args),
+      // Typing into a page or sending its form: the site it goes to, and a held yes.
+      ...(prep.ask && !prep.refused ? { ...(prep.source ? { source: prep.source } : {}), hold: true } : {}),
     };
     const update = (c: CallView) => emit(key, { type: "call", messageId, call: c });
     emit(key, { type: "message", message: { id: messageId, role: "assistant", text: note, at: Date.now(), calls: [call], ...tag, ...by } });
@@ -705,7 +735,10 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
     try {
       ans = await ask(false);
       if (ans.state === "ask") {
-        call = { ...call, decision: "ask", state: "pending", summary: ans.summary, usd: ans.usd ?? null, app: ans.app ?? null };
+        call = {
+          ...call, decision: "ask", state: "pending", summary: ans.summary, usd: ans.usd ?? null, app: ans.app ?? null, input: ans.input ?? inputOf(args, true),
+          ...(ans.source ? { source: ans.source } : {}), ...(ans.hold ? { hold: true } : {}),
+        };
         update(call);
         hold(callId, { messageId, call, turn: { name, args, state: "denied", summary: ans.summary, result: "No answer came." } }, "yes", ans.summary || call.title);
         const a = await wait(callId);

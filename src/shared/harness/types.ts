@@ -113,6 +113,10 @@ export interface ToolCall {
   delivery?: string;
   /** The money moves it started, for the chat to follow each to the end. */
   moves?: string[];
+  /** Where it happens when that's outside Brokerage: a connector's service, or its server's host. */
+  source?: string;
+  /** Its yes is a press and hold: an outside service told to change something. */
+  hold?: boolean;
 }
 
 /** A question the agent puts to its owner, with up to three answers to pick (or their own words). */

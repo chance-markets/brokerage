@@ -101,13 +101,14 @@ const claude: Provider = {
   },
   async turn(path, input) {
     const system = turnFile(input.cwd, ".brokerage-system.md", input.system);
-    const mcp = { mcpServers: { brokerage: { type: "http", url: input.mcp.url, headers: { Authorization: `Bearer ${input.mcp.token}` } } } };
+    // The bridge's key goes in a file only this person can read, never on the command line other programs can see.
+    const mcp = turnFile(input.cwd, ".brokerage-mcp.json", JSON.stringify({ mcpServers: { brokerage: { type: "http", url: input.mcp.url, headers: { Authorization: `Bearer ${input.mcp.token}` } } } }));
     const args = [
       // With pictures, the words go in as one stream-json message that carries them.
       "-p", "--input-format", input.pictures?.length ? "stream-json" : "text", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
       "--system-prompt-file", system,
       // Only Brokerage's server; none of the person's settings, hooks, plugins, memory files, skills or commands.
-      "--mcp-config", JSON.stringify(mcp), "--strict-mcp-config",
+      "--mcp-config", mcp, "--strict-mcp-config",
       "--setting-sources=", "--disable-slash-commands",
       "--tools", "",
       "--allowedTools", "mcp__brokerage",
@@ -126,6 +127,7 @@ const claude: Provider = {
       return await streamTurn(path, args, input, env, readAnthropicLine, stdin);
     } finally {
       rmSync(system, { force: true });
+      rmSync(mcp, { force: true });
     }
   },
 };

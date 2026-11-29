@@ -1,20 +1,28 @@
 /**
  * The agents' browser itself: one web page in a view of its own, laid over the app's window exactly where the panel
- * keeps a place for it, in a session of its own (persist:agent-browser) that keeps its cookies apart from the app's.
- * It's sandboxed, with no Node and no preload; it asks for nothing (camera, microphone, location, notifications and
- * the rest are refused), downloads nothing, plays no sound, opens no other window (a new window opens here instead)
- * and goes only to web pages off this computer. Google's sign-in opens in the person's own browser.
+ * keeps a place for it, in a session of its own kept only in memory (agent-browser), apart from the app's, and
+ * emptied at the start of each agent's turn: no cookie or sign-in carries over. It's sandboxed, with no Node and no
+ * preload; it asks for nothing (camera, microphone, location, notifications and the rest are refused), downloads
+ * nothing, plays no sound, opens no other window (a new window opens here instead) and goes only to web pages off this
+ * computer, by the addresses their names lead to, not only by the names. Google's sign-in opens in the person's own
+ * browser when they click for it.
  *
  * Pages are driven through the debugger's Input domain, never its Runtime domain (a page can tell when that's on),
  * and read with scripts in an isolated world. Once it has been on screen, the view keeps working while hidden (behind
  * a dialog, or with the panel closed): it can't be pictured before that.
  */
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { BrowserWindow, WebContentsView, session, shell, type NativeImage, type Session, type WebContents } from "electron";
 import type { BrowserRect } from "@shared/ipc";
 import { WORLD } from "./page";
-import { checkUrl, isGoogleSignIn, mayRequest, userAgent } from "./rules";
+import { checkUrl, isGoogleSignIn, isLocalHost, mayRequest, userAgent } from "./rules";
 
-const PARTITION = "persist:agent-browser";
+const PARTITION = "agent-browser";
+/** Where earlier versions kept it on disk: emptied once, as this one starts. */
+const OLD_PARTITION = "persist:agent-browser";
+/** How soon after the person's click Google's sign-in may open in their browser. */
+const CLICK_OUTSIDE_MS = 5_000;
 /** The live page's corners: the island's, as the panel draws its place (--radius-v2). */
 export const RADIUS = 26;
 /** A page that takes the keyboard this soon after the person clicked into it got it from them; else it goes back. */
@@ -57,15 +65,56 @@ function appWindow(): BrowserWindow | null {
   return BrowserWindow.getAllWindows().find((w) => !w.isDestroyed()) ?? null;
 }
 
-/** Google's sign-in goes to the person's own browser (now and then at most, so no page can keep opening it). */
+/**
+ * Google's sign-in goes to the person's own browser, when they just clicked for it (and now and then at most, so no
+ * page can keep opening it).
+ */
 function openOutside(url: string): void {
-  if (Date.now() - outsideAt < 10_000) return;
+  if (Date.now() - personClickedAt > CLICK_OUTSIDE_MS || Date.now() - outsideAt < 10_000) return;
   outsideAt = Date.now();
   void shell.openExternal(url);
 }
 
+/** Each host's addresses, as looked up a moment ago: whether all of them are off this computer and its network. */
+const looked = new Map<string, { ok: boolean; at: number }>();
+
+/** A name may lead to this computer or its network (127.0.0.1.nip.io): the addresses it leads to are checked too. */
+async function leadsOutside(url: string): Promise<boolean> {
+  let host: string;
+  try {
+    const u = new URL(url);
+    if (!/^(https?|wss?):$/.test(u.protocol)) return true;
+    host = u.hostname.replace(/^\[|\]$/g, "");
+  } catch {
+    return false;
+  }
+  if (isIP(host)) return !isLocalHost(host);
+  const hit = looked.get(host);
+  if (hit && Date.now() - hit.at < 60_000) return hit.ok;
+  let ok: boolean;
+  try {
+    const all = await lookup(host, { all: true, verbatim: true });
+    ok = all.every((a) => !isLocalHost(a.address));
+  } catch {
+    // Not found: the page fails to load by itself.
+    ok = true;
+  }
+  if (looked.size > 500) looked.clear();
+  looked.set(host, { ok, at: Date.now() });
+  return ok;
+}
+
+/** Empty: no cookies, storage or cache from the pages before. */
+export async function forget(): Promise<void> {
+  const ses = prepareSession();
+  await ses.clearStorageData().catch(() => {});
+  await ses.clearCache().catch(() => {});
+  looked.clear();
+}
+
 function prepareSession(): Session {
   if (session_) return session_;
+  void session.fromPartition(OLD_PARTITION).clearStorageData().catch(() => {});
   const ses = session.fromPartition(PARTITION);
   ses.setUserAgent(userAgent());
   // Nothing a page asks for is granted: camera, microphone, location, notifications, MIDI, the clipboard, devices.
@@ -80,7 +129,8 @@ function prepareSession(): Session {
       callback({ cancel: true });
       return;
     }
-    callback({ cancel: !mayRequest(d.url, d.resourceType === "mainFrame") });
+    if (!mayRequest(d.url, d.resourceType === "mainFrame")) { callback({ cancel: true }); return; }
+    void leadsOutside(d.url).then((ok) => callback({ cancel: !ok }), () => callback({ cancel: true }));
   });
   // Which pages are PDFs: the browser's own viewer draws them a moment after they load.
   ses.webRequest.onHeadersReceived({ urls: ["<all_urls>"], types: ["mainFrame"] }, (d, callback) => {

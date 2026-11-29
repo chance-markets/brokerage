@@ -29,8 +29,9 @@ describe("ACP client", () => {
     expect(said).toContain('mcp:[{"type":"http","name":"brokerage","url":"http://127.0.0.1:1/mcp","headers":[{"name":"Authorization","value":"Bearer t"}]}]');
     expect(said).toContain("set:model=b");
     expect(said).toContain("set:thinking=max");
-    // Its own shell refused, Brokerage's tool allowed, no file read offered.
-    expect(said).toContain("answers:no,yes,refused");
+    // Its own shell refused, Brokerage's tool allowed (by its exact name, with or without the server's prefix, never by
+    // what goes in or a longer name), no file read offered.
+    expect(said).toContain("answers:no,yes,no,no,yes,refused");
     expect(out.error).toBeNull();
     expect(out.reply).toBe("You have $40.");
     expect(i.said.join("")).toBe("Looking. You have $40.");

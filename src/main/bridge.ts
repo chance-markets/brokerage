@@ -24,7 +24,7 @@ const MAX_BODY = 1_000_000;
 export const ASK_USER: ToolSpec = {
   name: "ask_user",
   title: "A question",
-  description: "Put one question to the owner with up to three short answers to pick from (they can also write their own). Use it to offer next steps or settle a choice. Their answer comes back as this tool's result. Never use it for a yes to a money move: those ask the owner by themselves.",
+  description: "Put one question to the owner with up to three short answers to pick from (they can also write their own). Use it to offer next steps or settle a choice. Their answer comes back as this tool's result. Never use it for a yes to a money move: those ask the owner by themselves, on a card of their own, so an answer is never Allow or Deny.",
   input_schema: {
     type: "object",
     properties: {
@@ -46,6 +46,9 @@ export const NO_UPDATE: ToolSpec = {
   input_schema: { type: "object", properties: {} },
 };
 
+/** A question's answers never wear an approval card's buttons: a yes to a call is only ever its own card. */
+const LIKE_A_YES = /^(allow|deny|hold to (send|allow|pay))[.!]?$/i;
+
 /** The options an agent gave its question, in the shape the chat shows (labels as plain strings are taken too). */
 export function optionsOf(v: unknown): { label: string; detail?: string }[] {
   return (Array.isArray(v) ? v : []).slice(0, 3).map((o) => {
@@ -53,7 +56,7 @@ export function optionsOf(v: unknown): { label: string; detail?: string }[] {
     const x = (o && typeof o === "object" ? o : {}) as Record<string, unknown>;
     const detail = typeof x.detail === "string" ? x.detail.trim().slice(0, 200) : "";
     return { label: String(x.label ?? "").trim().slice(0, 120), ...(detail ? { detail } : {}) };
-  }).filter((o) => o.label);
+  }).filter((o) => o.label && !LIKE_A_YES.test(o.label));
 }
 
 const schemaOf = (t: ToolSpec) => {

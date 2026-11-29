@@ -1,28 +1,54 @@
 /* The frame: one grey page, the sidebar on it, and the white island that holds each page. */
 
-/* The alpha note: a slim ink strip on top of every page until it's closed. The page heights below make room for it. */
+/* The Mac app's note on top of every page once it's out, until it's closed: Chance's blue, Chief at its laptop standing
+   on the strip's floor, what the app adds and the download. The page heights below make room for it. */
 :root {
   --banner-h: 0px;
 }
-.has-alpha {
-  --banner-h: 38px;
+.has-mac {
+  --banner-h: 72px;
 }
-.alpha {
+.macbar {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: 31;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--banner-h);
-  padding: 8px 52px;
-  background: var(--color-banner);
+  gap: 16px;
+  height: var(--banner-h);
+  padding: 0 56px;
+  background: var(--color-accent-v);
   color: #fff;
-  font-size: 14px;
-  line-height: 1.35;
-  text-align: center;
 }
-.alpha-close {
+.macbar-puff {
+  align-self: flex-end;
+  flex: none;
+  width: auto;
+  height: 64px;
+}
+.macbar-text {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.macbar-get {
+  flex: none;
+  height: 38px;
+  padding: 0 20px;
+  background: #fff;
+  color: var(--color-accent-v);
+  font-weight: 600;
+}
+.macbar-get:hover {
+  background: #e4e6ff;
+}
+/* Apple's mark beside "Download for Mac": its leaf lifts its middle, so the apple itself sits a pixel high to meet the letters. */
+.apple-mark {
+  transform: translateY(-1px);
+}
+.macbar-close {
   position: absolute;
   right: 10px;
   top: 50%;
@@ -37,11 +63,11 @@
     color 0.18s ease,
     background-color 0.18s ease;
 }
-.alpha-close:hover {
+.macbar-close:hover {
   color: #fff;
   background: rgba(255, 255, 255, 0.12);
 }
-.alpha-close svg {
+.macbar-close svg {
   width: 16px;
   height: 16px;
 }
@@ -292,7 +318,7 @@ a.place-agents:hover .place-team img:nth-child(3) {
   color: var(--color-ink-2);
 }
 
-/* Connecting the desktop app: one puff, the question, and the code to compare with the app's. */
+/* Connecting the desktop app: one puff, the code the app shows typed in, then the question. */
 .connect {
   flex: 1;
   display: flex;
@@ -306,22 +332,44 @@ a.place-agents:hover .place-team img:nth-child(3) {
 .connect .t-line {
   max-width: 34ch;
 }
-.connect-code {
-  margin: 4px 0 2px;
-  font-size: 34px;
-  line-height: 1.15;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  /* The tracking trails the last letter: pulled back so the code sits centred. */
-  margin-right: -0.12em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink);
-}
 .connect-acts {
   display: flex;
   align-items: center;
   gap: 20px;
   margin-top: 6px;
+}
+.connect-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(300px, 100%);
+  margin-top: 6px;
+}
+.connect-form .input {
+  text-align: center;
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  /* The tracking trails the last letter: an indent of the same pushes the code back to the centre. */
+  text-indent: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+.connect-form .input:placeholder-shown {
+  text-indent: 0;
+}
+.connect-form .input::placeholder {
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.connect-form .form-error {
+  padding-left: 0;
+  text-align: center;
+}
+/* Another internet connection than the browser's: said in the warning's own tone, under the question. */
+.connect-warn {
+  max-width: 34ch;
+  margin: 0;
+  font-weight: 500;
+  color: var(--color-amber-v);
 }
 
 /* Sign-in: the Privacy Agent stands on the card's top edge (the Chance setup stage). */
@@ -575,19 +623,16 @@ a.place-agents:hover .place-team img:nth-child(3) {
     min-height: calc(100dvh - 120px);
   }
 }
-/* Narrower than this the note takes two lines, and every full-height page measures it. */
-@media (max-width: 619px) {
-  .has-alpha {
-    --banner-h: 54px;
+/* A phone has nothing to download, so the Mac note stays off it. */
+@media (max-width: 560px) {
+  .has-mac {
+    --banner-h: 0px;
+  }
+  .macbar {
+    display: none;
   }
 }
 @media (max-width: 560px) {
-  .alpha {
-    padding: 8px 46px 8px 16px;
-    font-size: 14px;
-    text-align: left;
-    justify-content: flex-start;
-  }
   .gate-card {
     padding: 64px 22px 28px;
   }

@@ -2,16 +2,19 @@
  * New versions of the app. Chance publishes each one beside the downloads, and the app looks for one a little after
  * it opens and every few hours after that. A newer one shows in the sidebar; Settings downloads it when the person
  * presses Download, then restarts into it. A downloaded version also goes in the next time the app quits. Only a
- * packaged Mac build updates itself (BROKERAGE_UPDATE_FEED points one at another feed, to try a release first).
+ * packaged Mac build updates itself, from Chance's downloads, and only to a version signed by Chance. A development
+ * build can be pointed at another feed (BROKERAGE_UPDATE_FEED) to look for versions there; a release is tried first
+ * by building it with that feed's address in place of Chance's.
  */
 import { app, type BrowserWindow } from "electron";
 import updater from "electron-updater";
 import type { UpdateState } from "@shared/ipc";
+import { devEnv } from "./mode";
 
 const { autoUpdater } = updater;
 const FIRST = 15_000;
 const EVERY = 4 * 60 * 60_000;
-const feed = process.env.BROKERAGE_UPDATE_FEED?.trim() || null;
+const feed = devEnv("BROKERAGE_UPDATE_FEED");
 
 let state: UpdateState = { current: app.getVersion(), next: null, phase: "none", percent: null, checkedAt: null, can: false };
 let windowOf: () => BrowserWindow | null = () => null;

@@ -20,11 +20,14 @@ export function isLocalHost(hostname: string): boolean {
   if (v4) return privateV4(Number(v4[1]), Number(v4[2]));
   if (h.includes(":")) {
     if (h === "::" || h === "::1") return true;
-    // Unique-local (fc00::/7) and link-local (fe80::/10).
-    if (/^f[cd][0-9a-f]{0,2}:/.test(h) || /^fe[89ab][0-9a-f]?:/.test(h)) return true;
-    // An IPv4 address written as IPv6 (::ffff:7f00:1 is 127.0.0.1).
-    const mapped = h.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-    if (mapped) return privateV4(parseInt(mapped[1], 16) >> 8, parseInt(mapped[1], 16) & 255);
+    // Unique-local (fc00::/7), link-local and the old site-local (fe80::/9), and multicast (ff00::/8).
+    if (/^f[cd][0-9a-f]{0,2}:/.test(h) || /^fe[89a-f][0-9a-f]?:/.test(h) || /^ff[0-9a-f]{0,2}:/.test(h)) return true;
+    // An IPv4 address carried in IPv6: mapped (::ffff:), the old compatible form (::), or NAT64's (64:ff9b::), in
+    // hex (::ffff:7f00:1 is 127.0.0.1) or dotted (::ffff:127.0.0.1).
+    const dotted = h.match(/^(?:::(?:ffff:)?|64:ff9b::)(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+    if (dotted) return privateV4(Number(dotted[1]), Number(dotted[2]));
+    const hex = h.match(/^(?:::(?:ffff:)?|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (hex) return privateV4(parseInt(hex[1], 16) >> 8, parseInt(hex[1], 16) & 255);
     return false;
   }
   return !h.includes(".");

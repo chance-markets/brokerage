@@ -22,8 +22,16 @@ export function whenSignedOut(fn: () => void): void {
 
 export interface RequestInit2 { method?: string; body?: unknown; auth?: boolean; timeoutMs?: number }
 
+/** A route's full address on Brokerage: never anywhere else, and never outside its /api/ routes once it's read. */
+function routeUrl(path: string): URL {
+  const base = new URL(store.get().server);
+  const url = new URL(path, base);
+  if (!path.startsWith("/api/") || url.origin !== base.origin || !url.pathname.startsWith("/api/")) throw new ApiFail("That isn't one of Brokerage's routes.", 400);
+  return url;
+}
+
 export async function request<T>(path: string, init: RequestInit2 = {}): Promise<T> {
-  if (!path.startsWith("/api/")) throw new ApiFail("That isn't one of Brokerage's routes.", 400);
+  const url = routeUrl(path);
   const method = init.method ?? (init.body !== undefined ? "POST" : "GET");
   const token = init.auth === false ? null : secrets.token();
   if (init.auth !== false && !token) throw new ApiFail("Sign in first.", 401, "signed-out");
@@ -39,7 +47,7 @@ export async function request<T>(path: string, init: RequestInit2 = {}): Promise
   }
   let res: Response;
   try {
-    res = await fetch(new URL(path, store.get().server), {
+    res = await fetch(url, {
       method,
       headers: {
         "content-type": "application/json",
@@ -66,7 +74,7 @@ export async function request<T>(path: string, init: RequestInit2 = {}): Promise
  * arrives. A refusal throws, in the server's words. In mock mode the stand-in streams made-up prices.
  */
 export async function openFeed(path: string, signal: AbortSignal): Promise<Response> {
-  if (!path.startsWith("/api/")) throw new ApiFail("That isn't one of Brokerage's routes.", 400);
+  const url = routeUrl(path);
   const token = secrets.token();
   if (!token) throw new ApiFail("Sign in first.", 401, "signed-out");
   if (store.get().mock) {
@@ -76,7 +84,7 @@ export async function openFeed(path: string, signal: AbortSignal): Promise<Respo
   }
   let res: Response;
   try {
-    res = await fetch(new URL(path, store.get().server), {
+    res = await fetch(url, {
       headers: {
         accept: "text/event-stream",
         "user-agent": `ChanceBrokerageDesktop/${app.getVersion()} (${process.platform})`,

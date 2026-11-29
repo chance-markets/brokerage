@@ -30,6 +30,16 @@ describe("where the agents' browser may go", () => {
     ];
     for (const u of local) expect(checkUrl(u), u).toEqual({ ok: false, why: "That's an address on this computer or its network, which the browser doesn't open." });
     expect(isLocalHost("172.32.0.1")).toBe(false);
+    // IPv4 carried in IPv6, as a lookup can hand it back, and multicast.
+    expect(isLocalHost("::ffff:127.0.0.1")).toBe(true);
+    expect(isLocalHost("::ffff:192.168.1.10")).toBe(true);
+    expect(isLocalHost("::7f00:1")).toBe(true);
+    expect(isLocalHost("64:ff9b::a00:1")).toBe(true);
+    expect(isLocalHost("64:ff9b::10.0.0.1")).toBe(true);
+    expect(isLocalHost("ff02::1")).toBe(true);
+    expect(isLocalHost("fec0::1")).toBe(true);
+    expect(isLocalHost("::ffff:8.8.8.8")).toBe(false);
+    expect(isLocalHost("64:ff9b::808:808")).toBe(false);
     expect(isLocalHost("[2606:4700:4700::1111]")).toBe(false);
     expect(isLocalHost("example.com")).toBe(false);
   });

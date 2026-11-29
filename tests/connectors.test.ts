@@ -5,10 +5,15 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TOOLS, keyStandIn, oauthStandIn, sseStandIn } from "./fixtures/mcp-standins";
 
-/** Electron, as much as the connectors use of it: a data folder, a keychain that seals, the browser, no windows. */
+/**
+ * Electron, as much as the connectors use of it: a data folder, a keychain that seals, the browser, no windows, and
+ * the system dialog that asks before a program runs (answered with `answer`: 1 runs it, 0 cancels).
+ */
 const h = vi.hoisted(() => ({
   dir: "",
   opened: [] as string[],
+  dialogs: [] as { message: string; detail: string }[],
+  answer: 1,
   /** What the person's browser does with a sign-in page: approve, and follow the redirect back. */
   browser: null as null | ((url: string) => Promise<void>),
 }));
@@ -21,7 +26,7 @@ vi.mock("electron", () => {
     return Buffer.from(t.slice(7).split("").reverse().join(""), "base64").toString("utf8");
   };
   return {
-    app: { getPath: () => h.dir, getVersion: () => "0.0.0-test" },
+    app: { getPath: () => h.dir, getVersion: () => "0.0.0-test", isPackaged: false },
     safeStorage: { isEncryptionAvailable: () => true, encryptString: wrap, decryptString: unwrap },
     shell: {
       openExternal: async (url: string) => {
@@ -29,7 +34,13 @@ vi.mock("electron", () => {
         await h.browser?.(url);
       },
     },
-    BrowserWindow: { getAllWindows: () => [] },
+    BrowserWindow: { getAllWindows: () => [], getFocusedWindow: () => null },
+    dialog: {
+      showMessageBox: async (o: { message: string; detail: string }) => {
+        h.dialogs.push({ message: o.message, detail: o.detail });
+        return { response: h.answer };
+      },
+    },
   };
 });
 
@@ -52,6 +63,8 @@ const closers: (() => Promise<void> | void)[] = [];
 beforeEach(async () => {
   h.dir = mkdtempSync(join(tmpdir(), "connectors-"));
   h.opened = [];
+  h.dialogs = [];
+  h.answer = 1;
   h.browser = approve;
   vi.resetModules();
   C = await import("../src/main/connectors");
@@ -196,9 +209,15 @@ describe("the computer's connectors", () => {
     expect(tools.map((t) => t.fn)).toEqual(["pc_stand_in__get_price", "pc_stand_in__place_order", "pc_stand_in__big_report"]);
     expect(tools[0]).toMatchObject({ connectorId: added.id, tool: "get_price", readOnly: true });
     expect(tools[0].spec.title).toBe("Stand-in: Get price");
-    expect(C.decide("pc_stand_in__get_price")).toBe("auto");
+    // A server of the person's own saying a tool only reads isn't enough to skip the yes: only the catalog's are taken
+    // at their word. Its yes names the server, shows what goes in in the tool's order, and is held for an order.
+    expect(C.decide("pc_stand_in__get_price")).toBe("ask");
     expect(C.decide("pc_stand_in__place_order")).toBe("ask");
     expect(C.decide("pc_nothing__here")).toBe("ask");
+    const host = new URL(server.url).host;
+    expect(C.card("pc_stand_in__get_price")).toEqual({ source: host, hold: false, order: ["symbol"] });
+    expect(C.card("pc_stand_in__place_order")).toEqual({ source: host, hold: true, order: ["side"] });
+    expect(C.card("pc_nothing__here")).toBeNull();
     expect(C.setTrust(added.id, "auto").trust).toBe("auto");
     expect(C.decide("pc_stand_in__place_order")).toBe("auto");
 
@@ -272,6 +291,16 @@ describe("the computer's connectors", () => {
     await expect(fetch(`${lb.url}?code=c3&state=the-right-state`)).rejects.toThrow();
   });
 
+  it("never starts a program the person said no to", async () => {
+    const pidFile = join(h.dir, "pid");
+    const script = fileURLToPath(new URL("./fixtures/stdio-mcp.mjs", import.meta.url));
+    h.answer = 0;
+    await expect(C.add({ name: "Local", command: "node", args: [script], env: { PID_FILE: pidFile } })).rejects.toThrow("Not added: the program didn't start.");
+    expect(h.dialogs).toHaveLength(1);
+    expect(existsSync(pidFile)).toBe(false);
+    expect(C.list()).toEqual([]);
+  });
+
   it("falls back to the older SSE transport, and remembers it", async () => {
     const server = await sseStandIn();
     closers.push(server.close);
@@ -289,6 +318,13 @@ describe("the computer's connectors", () => {
     // A bare name, found on the PATH the way a terminal would find it.
     const v = await C.add({ name: "Local", command: "node", args: [script, "--market=btc"], env: { STANDIN_TOKEN: "env-secret-value-123", PID_FILE: pidFile } });
     expect(v).toMatchObject({ kind: "stdio", status: "ready", host: "node", keyed: false });
+    // It ran only after the person's yes in the system's own dialog, which showed the program and its settings' names.
+    expect(h.dialogs).toHaveLength(1);
+    expect(h.dialogs[0].message).toBe("Let Local run a program on this computer?");
+    expect(h.dialogs[0].detail).toContain(`node ${script} --market=btc`);
+    expect(h.dialogs[0].detail).toContain("With these settings: STANDIN_TOKEN, PID_FILE");
+    expect(h.dialogs[0].detail).not.toContain("env-secret-value-123");
+    expect(C.card("pc_local__whoami")?.source).toBe("node on this computer");
     expect(onDisk()).not.toContain("env-secret-value-123");
     expect(onDisk()).not.toContain("stdio-mcp.mjs");
 
