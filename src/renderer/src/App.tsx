@@ -1,0 +1,192 @@
+/**
+ * The window: Brokerage's frame (a sidebar and the island) around the same screens the web shows: the agents (Self
+ * Improvement among them), Home with the balance, the markets (Perps, Predictions, Options, Spot) and History, plus
+ * this computer's settings. Until the account is connected and the AI picked, the first-run steps take the whole
+ * window. A money place on a computer that isn't connected asks it to sign in. Beside the island, while an agent
+ * browses the web (or when the person opens it from the sidebar), the agents' browser.
+ */
+import { useEffect, type ComponentType, type ReactNode } from "react";
+import Link from "next/link";
+import Home from "@/app/page";
+import HistoryPage from "@/app/history/page";
+import OptionsPage from "@/app/options/page";
+import PerpsPage from "@/app/perps/page";
+import PredictionsLayout from "@/app/predictions/layout";
+import PredictionsPage from "@/app/predictions/page";
+import PredictionPage from "@/app/predictions/[slug]/page";
+import SpotPage from "@/app/spot/page";
+import { Desk, lastChat } from "@/components/harness/Desk";
+import { Improve } from "@/components/harness/Improve";
+import { Market } from "@/components/harness/Market";
+import { Plans } from "@/components/harness/Plans";
+import { NewAgent } from "@/components/harness/NewAgent";
+import { IconBunker, IconCoins, IconMarket } from "@/components/kit/bunker-icons";
+import { ChanceMark } from "@/components/kit/ChanceMark";
+import { IconBrowser, IconDesk, IconHistory, IconRefresh, IconSettings } from "@/components/kit/house-icons";
+import { DeriveGlyph, HyperliquidGlyph, PolymarketGlyph } from "@/components/kit/Marks";
+import { useBunker } from "@/components/providers/BunkerProvider";
+import { lookSrc } from "@/lib/harness";
+import type { BrowserState } from "@shared/ipc";
+import { UpdatePlace, useUpdate } from "@/desktop/AppUpdate";
+import { BrowserPanel, BrowserPlace, useBrowser } from "@/desktop/BrowserPanel";
+import { Connectors } from "@/desktop/Connectors";
+import { MoneyGate } from "@/desktop/MoneyGate";
+import { Onboarding } from "@/desktop/Onboarding";
+import { Settings } from "@/desktop/Settings";
+import { nav, usePath } from "@/router";
+
+type Glyph = ComponentType<{ size?: number }>;
+interface Place { label: string; href: string; Icon: Glyph; on: (path: string) => boolean }
+
+const under = (href: string) => (p: string) => p === href || p.startsWith(`${href}/`);
+const HOME: Place = { label: "Home", href: "/home", Icon: IconBunker, on: under("/home") };
+const IMPROVE: Place = { label: "Self Improvement", href: "/agents/improve", Icon: IconRefresh, on: under("/agents/improve") };
+/** The agents people published, with the team's own places, as on the web. A computer that isn't connected is asked to sign in. */
+const MARKET: Place = { label: "Marketplace", href: "/agents/market", Icon: IconMarket, on: under("/agents/market") };
+/** The services this computer connected for its agents (Coinbase, Robinhood, your own). */
+const CONNECTORS: Place = { label: "Connectors", href: "/connectors", Icon: IconBrowser, on: under("/connectors") };
+/** The markets, in the web's order. */
+const MARKETS: Place[] = [
+  { label: "Perps", href: "/perps", Icon: HyperliquidGlyph, on: under("/perps") },
+  { label: "Predictions", href: "/predictions", Icon: PolymarketGlyph, on: under("/predictions") },
+  { label: "Options", href: "/options", Icon: DeriveGlyph, on: under("/options") },
+  { label: "Spot", href: "/spot", Icon: IconCoins, on: under("/spot") },
+];
+const LOWER: Place[] = [
+  { label: "History", href: "/history", Icon: IconHistory, on: under("/history") },
+  { label: "Settings", href: "/settings", Icon: IconSettings, on: under("/settings") },
+];
+/** The places that need the account, which ask a computer that isn't connected to sign in. */
+const MONEY = /^\/(home|history|perps|predictions|options|spot)(\/|$)/;
+/** Every place the app has; anywhere else goes to Chief's chat. */
+const KNOWN = /^\/(agents|settings|signin|connectors|home|history|perps|predictions|options|spot)(\/|$)/;
+/** The faces Agents wears in the sidebar: the team every desk starts with. */
+const TEAM_FACES = ["chief", "scout", "trader"] as const;
+
+function PlaceRow({ p, path }: { p: Place; path: string }) {
+  return (
+    <Link href={p.href} className="place" aria-current={p.on(path) ? "page" : undefined}>
+      <p.Icon size={20} />
+      <span>{p.label}</span>
+    </Link>
+  );
+}
+
+/** Agents, right under Home and set apart: in full ink, with the team's faces after it, as on the web. */
+function AgentsPlace({ path }: { path: string }) {
+  const on = path.startsWith("/agents") && !IMPROVE.on(path) && !MARKET.on(path);
+  return (
+    <Link href="/agents" className="place place-agents" aria-current={on ? "page" : undefined}>
+      <IconDesk size={20} />
+      <span>Agents</span>
+      <span className="place-team" aria-hidden>
+        {TEAM_FACES.map((f) => <img key={f} src={lookSrc(f)} alt="" width={24} height={24} />)}
+      </span>
+    </Link>
+  );
+}
+
+function Side({ path, browser }: { path: string; browser: BrowserState | null }) {
+  const b = useBunker();
+  const update = useUpdate();
+  return (
+    <aside className="side">
+      <div className="side-drag" aria-hidden />
+      <Link href="/agents/chief" className="side-brand" aria-label="Chance Brokerage">
+        <ChanceMark size={20} />
+        <span>Brokerage</span>
+      </Link>
+      <nav className="places" aria-label="Brokerage">
+        <PlaceRow p={HOME} path={path} />
+        <AgentsPlace path={path} />
+        {b.session?.phase === "signed-in" ? <PlaceRow p={IMPROVE} path={path} /> : null}
+        <PlaceRow p={MARKET} path={path} />
+        <PlaceRow p={CONNECTORS} path={path} />
+        <BrowserPlace state={browser} />
+        <div className="places-label">Markets</div>
+        {MARKETS.map((p) => <PlaceRow key={p.href} p={p} path={path} />)}
+      </nav>
+      <div className="side-foot">
+        <nav className="places" aria-label="More">
+          <UpdatePlace u={update} />
+          {LOWER.map((p) => <PlaceRow key={p.href} p={p} path={path} />)}
+        </nav>
+        {b.session?.phase === "signed-in" ? (
+          <div className="side-account">
+            <span title={b.label ?? undefined}>{b.label ?? "Signed in"}</span>
+          </div>
+        ) : b.session?.onboarded ? <SignInNudge /> : null}
+      </div>
+    </aside>
+  );
+}
+
+/** Signed out, the way in sits at the foot of the sidebar: the same button the site shows a visitor. */
+function SignInNudge() {
+  return (
+    <div className="side-account">
+      <Link href="/signin" className="pill pill-chance side-in"><ChanceMark size={16} />Sign in</Link>
+    </div>
+  );
+}
+
+/** A money place: the web's screen, once this computer is connected to the account. */
+const money = (place: string, screen: ReactNode) => <MoneyGate place={place}>{screen}</MoneyGate>;
+
+/** Agents opens straight into a chat: the one open last, else Chief's. */
+function ToChat() {
+  useEffect(() => { nav.replace(lastChat()); }, []);
+  return null;
+}
+
+function Screen({ path }: { path: string }) {
+  if (path === "/agents") return <ToChat />;
+  if (path === "/connectors") return <Connectors />;
+  if (path === "/agents/new") return <NewAgent />;
+  if (path === "/agents/market") return money("market", <Market />);
+  if (path === "/agents/improve") return money("improve", <Improve />);
+  if (path === "/agents/plans") return money("plans", <Plans />);
+  if (path === "/signin") return money("signin", <ToChat />);
+  const room = path.match(/^\/agents\/rooms\/([^/]+)$/);
+  if (room) return <Desk at={{ room: decodeURIComponent(room[1]) }} />;
+  const agent = path.match(/^\/agents\/([^/]+)(?:\/([^/]+))?$/);
+  if (agent) return <Desk at={{ agent: decodeURIComponent(agent[1]), chat: agent[2] ? decodeURIComponent(agent[2]) : null }} />;
+  if (path === "/settings") return <Settings />;
+  if (path === "/home") return money("home", <Home />);
+  if (path === "/history") return money("history", <HistoryPage />);
+  if (path === "/perps") return money("perps", <PerpsPage />);
+  if (path === "/spot") return money("spot", <SpotPage />);
+  if (path === "/options") return money("options", <OptionsPage />);
+  if (path === "/predictions") return money("predictions", <PredictionsLayout><PredictionsPage /></PredictionsLayout>);
+  if (/^\/predictions\/[^/]+$/.test(path)) return money("predictions", <PredictionsLayout><PredictionPage /></PredictionsLayout>);
+  return null;
+}
+
+export function App() {
+  const b = useBunker();
+  const path = usePath();
+  const browser = useBrowser();
+  const s = b.session;
+  // Set up, signed in or not: the agents work either way, and a money place asks a computer that isn't to sign in.
+  const inApp = !!s && s.onboarded && s.phase !== "linking";
+  const gated = !!s && s.onboarded && MONEY.test(path);
+
+  // The start, and any place the app doesn't have, is Chief's chat.
+  useEffect(() => {
+    if (inApp && !KNOWN.test(path)) nav.replace("/agents/chief");
+  }, [inApp, path]);
+  // A notification the person clicked: its chat.
+  useEffect(() => window.brokerage.onNavigate((href) => nav.push(href)), []);
+
+  if (!s) return <div className="boot" aria-busy="true" />;
+  if (!inApp && !gated) return <Onboarding session={s} />;
+  return (
+    <div className="window">
+      <Side path={path} browser={browser} />
+      <main className="island">
+        <Screen path={path} />
+      </main>
+      {browser?.open ? <BrowserPanel state={browser} /> : null}
+    </div>
+  );
+}

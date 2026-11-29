@@ -1,0 +1,341 @@
+"use client";
+
+/**
+ * Candles for one perp: the REST snapshot, then live candles from the provider's one socket (the version that never
+ * freezes after a failed refetch). Coloured from the kit's tokens: long and short for the candles, quiet greys for
+ * everything else.
+ *
+ * The host needs a real height from layout (flex: 1; min-height: 0), never from its content: autoSize follows it.
+ */
+import { useEffect, useRef, useState } from "react";
+import {
+  CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineStyle, TickMarkType, createChart,
+  type CandlestickData, type HistogramData, type IChartApi, type ISeriesApi, type Time, type UTCTimestamp,
+} from "lightweight-charts";
+import { usePerps } from "@/components/providers/PerpsProvider";
+import { useResolvedTheme } from "@/components/providers/ThemeProvider";
+import { INTERVAL_MS } from "@/lib/hl/data";
+import type { Candle, ChartInterval, Side } from "@/lib/hl/types";
+import { fmtPx } from "./format";
+
+const BARS = 500;
+const FALLBACK_FONT = "system-ui, sans-serif";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const two = (n: number) => String(n).padStart(2, "0");
+/** This device's UTC offset right now, in seconds. */
+const localOffset = () => -new Date().getTimezoneOffset() * 60;
+
+/**
+ * The crosshair's time. Intraday: the real moment in this device's zone, with the offset that applied on that date,
+ * so bars from before a clock change read right. Daily: HL's day is a UTC day, so its UTC date and no time.
+ */
+function crossLabel(time: Time, s: ChartState): string {
+  if (typeof time !== "number") return "";
+  const d = new Date((time - s.shift) * 1000);
+  if (s.daily) return `${two(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} '${two(d.getUTCFullYear() % 100)}`;
+  return `${two(d.getDate())} ${MONTHS[d.getMonth()]} '${two(d.getFullYear() % 100)} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+/** Axis times, like the crosshair, as the real local clock. Day, month and year marks keep the chart's own labels. */
+function tickLabel(time: Time, type: TickMarkType, s: ChartState): string | null {
+  if (typeof time !== "number" || s.daily || (type !== TickMarkType.Time && type !== TickMarkType.TimeWithSeconds)) return null;
+  const d = new Date((time - s.shift) * 1000);
+  return `${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+type Colors = { up: string; down: string; grid: string; text: string; cross: string; label: string; font: string };
+
+/**
+ * The kit's token values as the host paints them. A token is light-dark(light, dark), so it's read through a probe's
+ * computed colour (resolved for the page's theme), never as the token's text.
+ */
+function readColors(el: HTMLElement): Colors {
+  const probe = document.createElement("span");
+  probe.style.display = "none";
+  el.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  const v = (name: string, fallback: string) => {
+    probe.style.color = `var(${name}, ${fallback})`;
+    return cs.color || fallback;
+  };
+  const colors = {
+    up: v("--color-long", "#0b7a52"),
+    down: v("--color-short", "#b0122c"),
+    grid: v("--color-surface-2", "#f2f2f2"),
+    text: v("--color-ink-3", "#605f5f"),
+    cross: v("--color-edge-3", "#c4c4c4"),
+    label: v("--color-ink", "#000000"),
+    font: getComputedStyle(el).getPropertyValue("--font-sans").trim() || FALLBACK_FONT,
+  };
+  probe.remove();
+  return colors;
+}
+
+/** A resolved colour ("rgb(r, g, b)" or "#rrggbb") at an alpha. Anything else is returned as is. */
+function withAlpha(color: string, a: number): string {
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+  if (hex) return `rgba(${parseInt(hex[1], 16)}, ${parseInt(hex[2], 16)}, ${parseInt(hex[3], 16)}, ${a})`;
+  const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/i.exec(color);
+  return rgb ? `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${a})` : color;
+}
+
+function themeOptions(c: Colors) {
+  return {
+    layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: c.text },
+    grid: { vertLines: { visible: false }, horzLines: { color: c.grid } },
+    crosshair: {
+      mode: CrosshairMode.Normal,
+      vertLine: { color: c.cross, style: LineStyle.Dashed, width: 1 as const, labelBackgroundColor: c.label },
+      horzLine: { color: c.cross, style: LineStyle.Dashed, width: 1 as const, labelBackgroundColor: c.label },
+    },
+  };
+}
+
+const candleColors = (c: Colors) => ({ upColor: c.up, downColor: c.down, wickUpColor: c.up, wickDownColor: c.down, borderVisible: false });
+
+type ChartState = {
+  chart: IChartApi;
+  candles: ISeriesApi<"Candlestick">;
+  vol: ISeriesApi<"Histogram"> | null;
+  colors: Colors;
+  /**
+   * Seconds added to every candle time so the chart (which lays out in UTC) puts its day and hour marks on local ones.
+   * One offset per snapshot, taken when it loads: per-bar offsets repeat an hour when clocks go back, which the chart
+   * can't draw. The labels undo it per bar (crossLabel, tickLabel), so they stay right across a clock change.
+   */
+  shift: number;
+  /** 1d: HL's candles are UTC days, so no shift and no time of day. */
+  daily: boolean;
+};
+
+export interface PriceChartProps {
+  /** Exact coin name from the universe ("BTC", "kPEPE"). */
+  coin: string;
+  interval: ChartInterval;
+  /** Decimals to label prices with (PerpMarket.pxDecimals). */
+  pxDecimals: number;
+  /** Dashed line at the open position's entry, in the side's colour. */
+  entry?: { price: number; side: Side } | null;
+  /** A quiet line where the open position would be liquidated. */
+  liquidation?: number | null;
+  /** Volume bars under the candles. Read once, when the chart mounts. */
+  volume?: boolean;
+  className?: string;
+}
+
+export function PriceChart({ coin, interval, pxDecimals, entry, liquidation, volume = true, className }: PriceChartProps) {
+  const perps = usePerps();
+  // The provider's functions may change identity between renders; the data effect should only follow coin and interval.
+  const src = useRef(perps);
+  src.current = perps;
+  const hostRef = useRef<HTMLDivElement>(null);
+  const stateRef = useRef<ChartState | null>(null);
+  const [failed, setFailed] = useState(false);
+  const theme = useResolvedTheme();
+
+  // Create once. StrictMode's mount / unmount / mount is fine: remove() fully disposes the first chart.
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    const colors = readColors(el);
+    // Canvas text caches its widths per font string. If our font isn't ready yet, start on the fallback and switch
+    // when it is, so the axis re-measures.
+    const fontReady = document.fonts ? document.fonts.check(`11px ${colors.font}`) : true;
+    const chart = createChart(el, {
+      autoSize: true,
+      ...themeOptions(colors),
+      layout: {
+        ...themeOptions(colors).layout,
+        fontSize: 11,
+        fontFamily: fontReady ? colors.font : FALLBACK_FONT,
+        // The credit is a link under the chart (the licence asks for one or the other).
+        attributionLogo: false,
+      },
+      // entireTextOnly: an axis label that would be cut by the chart's edge isn't drawn at all.
+      rightPriceScale: { borderVisible: false, entireTextOnly: true, scaleMargins: { top: 0.1, bottom: volume ? 0.25 : 0.1 } },
+      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 4 },
+      // A vertical swipe on a phone scrolls the page, not the price axis.
+      handleScroll: { vertTouchDrag: false },
+    });
+    const candles = chart.addSeries(CandlestickSeries, { ...candleColors(colors), priceLineStyle: LineStyle.Dotted });
+    let vol: ISeriesApi<"Histogram"> | null = null;
+    if (volume) {
+      vol = chart.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+      vol.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+    }
+    const state: ChartState = { chart, candles, vol, colors, shift: 0, daily: false };
+    stateRef.current = state;
+    chart.applyOptions({
+      localization: { timeFormatter: (t: Time) => crossLabel(t, state) },
+      timeScale: { tickMarkFormatter: (t: Time, type: TickMarkType) => tickLabel(t, type, state) },
+    });
+
+    if (!fontReady) {
+      document.fonts.load(`11px ${colors.font}`).then(() => {
+        if (stateRef.current === state) chart.applyOptions({ layout: { fontFamily: colors.font } });
+      }, () => {});
+    }
+
+    return () => {
+      chart.remove();
+      if (stateRef.current === state) stateRef.current = null;
+    };
+    // volume is read once, at mount, on purpose.
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The theme changed: repaint in its colours. Volume bars carry their own colour, so they're recoloured in place.
+  useEffect(() => {
+    const s = stateRef.current, el = hostRef.current;
+    if (!s || !el) return;
+    const was = s.colors;
+    const c = readColors(el);
+    if (c.up === was.up && c.down === was.down && c.grid === was.grid && c.text === was.text && c.cross === was.cross && c.label === was.label) return;
+    s.colors = c;
+    s.chart.applyOptions(themeOptions(c));
+    s.candles.applyOptions(candleColors(c));
+    if (s.vol) {
+      const upWas = withAlpha(was.up, 0.26);
+      s.vol.setData(s.vol.data().map((b) => {
+        const bar = b as HistogramData<Time>;
+        return bar.color === undefined ? bar : { ...bar, color: withAlpha(bar.color === upWas ? c.up : c.down, 0.26) };
+      }));
+    }
+  }, [theme]);
+
+  // Price labels at the market's tick, grouped like every other price on the page ("84,310", not "84310").
+  // minMove stays: the axis steps are built from it, so a sub-cent market still gets its ticks.
+  useEffect(() => {
+    const d = Math.max(0, Math.min(8, pxDecimals));
+    stateRef.current?.candles.applyOptions({ priceFormat: { type: "custom", formatter: (px: number) => fmtPx(px, d), minMove: 1 / 10 ** d } });
+  }, [pxDecimals, coin]);
+
+  // Data: snapshot + live candles. Re-runs on market or interval change.
+  useEffect(() => {
+    const s = stateRef.current;
+    if (!s) return;
+    const { chart, candles } = s;
+    let alive = true;
+    let seq = 0;
+    let hasData = false; // a snapshot is on screen
+    let inFlight = false; // a snapshot request is running
+    let lastT = 0; // open time (s) of the newest candle on screen
+    let lastClose = 0; // and its close
+    const step = INTERVAL_MS[interval] / 1000;
+    let pending = new Map<number, Candle>(); // live candles seen while a snapshot is in flight, newest per open time
+    let retry: ReturnType<typeof setTimeout> | undefined;
+
+    const bar = (c: Candle): CandlestickData<Time> => ({ time: (c.time + s.shift) as UTCTimestamp, open: c.open, high: c.high, low: c.low, close: c.close });
+    const volBar = (c: Candle): HistogramData<Time> => ({
+      time: (c.time + s.shift) as UTCTimestamp, value: c.volume,
+      color: withAlpha(c.close >= c.open ? s.colors.up : s.colors.down, 0.26),
+    });
+    const put = (c: Candle) => {
+      candles.update(bar(c));
+      s.vol?.update(volBar(c));
+    };
+    const apply = (c: Candle) => {
+      if (c.time < lastT) return; // older than what's on screen: update() would throw
+      // The socket only sends buckets that traded; HL's snapshot fills quiet ones flat at the last close. Do the same,
+      // or a quiet stretch collapses into one gap (bars are laid out by index, not time). At most a chart's worth.
+      if (lastT && c.time > lastT + step) {
+        for (let t = Math.max(lastT + step, c.time - BARS * step); t < c.time; t += step) {
+          put({ time: t, open: lastClose, high: lastClose, low: lastClose, close: lastClose, volume: 0 });
+        }
+      }
+      lastT = c.time;
+      lastClose = c.close;
+      put(c);
+    };
+    // First load, and again after every reconnect. A failed refetch keeps the old candles moving on live data and
+    // retries with backoff, so the chart never freezes on a network blip.
+    const load = async (attempt = 0) => {
+      clearTimeout(retry);
+      const mine = ++seq;
+      inFlight = true;
+      pending = new Map();
+      try {
+        const got = await src.current.loadCandles(coin, interval, BARS);
+        if (!alive || mine !== seq) return;
+        // The production build of the chart doesn't check order: sort and drop repeats so bad data can't draw wrong.
+        const rows = [...got].sort((a, b) => a.time - b.time).filter((c, i, a) => i === 0 || c.time !== a[i - 1].time);
+        s.shift = s.daily ? 0 : localOffset(); // a reload after a clock change picks up the new offset
+        candles.setData(rows.map(bar));
+        s.vol?.setData(rows.map(volBar));
+        lastT = rows.length ? rows[rows.length - 1].time : 0;
+        lastClose = rows.length ? rows[rows.length - 1].close : 0;
+        const first = !hasData;
+        hasData = true;
+        inFlight = false;
+        [...pending.values()].sort((a, b) => a.time - b.time).forEach(apply);
+        pending.clear();
+        if (first) chart.timeScale().scrollToRealTime(); // a refetch keeps the user's scroll
+        setFailed(false);
+      } catch {
+        if (!alive || mine !== seq) return;
+        inFlight = false;
+        pending.clear();
+        setFailed(true);
+        retry = setTimeout(() => { if (alive) void load(attempt + 1); }, Math.min(30_000, 2_000 * 2 ** attempt));
+      }
+    };
+
+    s.daily = interval === "1d";
+    s.shift = s.daily ? 0 : localOffset();
+    chart.applyOptions({ timeScale: { timeVisible: !s.daily } });
+    // Clear the old market first so its candles never sit under the new name.
+    candles.setData([]);
+    s.vol?.setData([]);
+    setFailed(false);
+    const unsubscribe = src.current.subscribeCandles(coin, interval, (c) => {
+      if (!alive) return;
+      if (inFlight) pending.set(c.time, c); // replayed on top of the snapshot when it lands
+      if (hasData) apply(c); // keep the chart moving meanwhile
+    }, () => { if (alive) void load(); });
+    void load();
+
+    return () => {
+      alive = false;
+      clearTimeout(retry);
+      unsubscribe();
+    };
+  }, [coin, interval]);
+
+  // Entry line, in the side's colour.
+  const entryPrice = entry?.price;
+  const entrySide = entry?.side;
+  useEffect(() => {
+    const s = stateRef.current;
+    if (!s || entryPrice == null || !entrySide) return;
+    const line = s.candles.createPriceLine({
+      price: entryPrice,
+      color: entrySide === "long" ? s.colors.up : s.colors.down,
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: "Entry",
+    });
+    return () => { stateRef.current?.candles.removePriceLine(line); };
+  }, [entryPrice, entrySide, theme]);
+
+  // Liquidation line: quiet, in the axis colour.
+  useEffect(() => {
+    const s = stateRef.current;
+    if (!s || liquidation == null || !(liquidation > 0)) return;
+    const line = s.candles.createPriceLine({
+      price: liquidation,
+      color: s.colors.text,
+      lineWidth: 1,
+      lineStyle: LineStyle.Dotted,
+      axisLabelVisible: true,
+      title: "Liquidation",
+    });
+    return () => { stateRef.current?.candles.removePriceLine(line); };
+  }, [liquidation, theme]);
+
+  return (
+    <div className={className} style={{ position: "relative", width: "100%", height: "100%", minHeight: 0 }}>
+      <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
+      {failed ? <p className="pc-note" role="status">Couldn&apos;t load the chart. Trying again.</p> : null}
+    </div>
+  );
+}

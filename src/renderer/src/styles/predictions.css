@@ -1,0 +1,867 @@
+/*
+ * Predictions: Polymarket in Bunker's terminal. The front page sits on the white island in tonal groups, like Home;
+ * a market opens as the Perps terminal (tiles on the page grey). Up and Yes are long, Down and No short; everything
+ * else is ink. Tone separates things; nothing is drawn with a line.
+ */
+
+/* ── event pictures: Polymarket's own, bare, rounded ── */
+.ev-mark {
+  display: block;
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--color-surface-3);
+}
+.ev-mark.is-blank {
+  display: inline-block;
+}
+
+/* ── the front page ── */
+.pm-home {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 30px 36px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+.pm-home-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pm-home-top .pm-find {
+  flex: 1;
+  min-width: 0;
+}
+.pm-acct-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 0 4px;
+}
+.pm-acct-amt {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pm-acct-sub {
+  font-size: 15px;
+  color: var(--color-ink-3);
+}
+
+/* Search: the box drives a floating list of events. */
+.pm-find {
+  position: relative;
+}
+.pm-find.is-big .input {
+  height: 56px;
+  font-size: 18px;
+}
+.pm-find-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: min(520px, 70dvh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.pm-find-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--radius-v);
+  text-align: left;
+}
+.pm-find-row[aria-selected="true"] {
+  background: var(--color-surface-2);
+}
+.pm-find-row.is-skel {
+  cursor: default;
+}
+.pm-find-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pm-find-title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-find-text small,
+.pm-find-vol {
+  font-size: 14px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A section opens with its name and, beside it, what it's showing. */
+.pm-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pm-sec-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 0 4px;
+}
+.pm-sec-sub {
+  font-size: 15px;
+  color: var(--color-ink-3);
+}
+.pm-clock {
+  color: var(--color-ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.pm-sec-tabs {
+  margin-left: auto;
+}
+
+/* The coins: one tonal tile each, its chance large, its split filled. */
+.pm-coins {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.pm-coin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 14px 12px;
+  border-radius: var(--radius-row);
+  background: var(--color-surface-2);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+.pm-coin:hover {
+  background: var(--color-surface-3);
+}
+.pm-coin-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pm-coin-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+.pm-coin-name small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pm-coin-odds {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 32px;
+}
+.pm-coin-odds b {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+.pm-coin-odds span {
+  font-size: 15px;
+  color: var(--color-ink-3);
+}
+/* The split: Up's share filled long, the rest short, with round ends. */
+.pm-split {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-short);
+}
+.pm-split-up {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--color-long);
+  transition: width 0.6s var(--ease);
+}
+
+/* Hot events: a tonal tile each, the picture and question, then the leading outcomes. */
+.pm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pm-ev {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 16px 14px;
+  border-radius: var(--radius-row);
+  background: var(--color-surface-2);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+a.pm-ev:hover {
+  background: var(--color-surface-3);
+}
+.pm-ev.is-skel {
+  gap: 12px;
+}
+.pm-ev-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+}
+.pm-ev-title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--color-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pm-ev-outs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.pm-ev-out {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--color-ink-2);
+}
+.pm-ev-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pm-ev-out b {
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pm-ev-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.pm-ev-foot .is-live {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.pm-list .row-sub {
+  font-variant-numeric: tabular-nums;
+}
+.pm-row-vol {
+  font-size: 14px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── a market: the Perps terminal, its first column the event's markets (or the coins) ── */
+.pm-term {
+  grid-template-columns: 300px minmax(0, 1fr) 360px;
+}
+.pm-term.is-single {
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-areas:
+    "chart side"
+    "trades side";
+}
+.pm-outcomes {
+  padding-top: 10px;
+}
+.pm-outcomes .ml-rows {
+  padding-top: 2px;
+}
+.pm-out-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pm-out-name {
+  font-size: 15px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.pm-out-chance {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.pm-coin-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+.pm-crypto .ml-row {
+  display: block;
+  min-height: 0;
+  padding: 0;
+}
+.pm-crypto .ml-row > .pm-coin-row {
+  min-height: 58px;
+  padding: 8px 12px;
+  border-radius: var(--radius-row);
+}
+.pm-crypto .ml-row:hover > .pm-coin-row {
+  background: var(--color-surface-2);
+}
+.pm-crypto .ml-row[aria-selected="true"] > .pm-coin-row {
+  background: var(--color-surface-3);
+}
+.ml-px b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-crumbs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -6px -8px 8px -10px;
+}
+.pm-mh {
+  padding-bottom: 12px;
+}
+.pm-mh .mh-id {
+  gap: 14px;
+  min-width: 0;
+}
+.pm-mh .mh-title {
+  min-width: 0;
+}
+.pm-mh-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 560px;
+  line-height: 1.25;
+}
+.pm-mh-chance,
+.pm-clockface {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.pm-mh-chance b,
+.pm-clockface b {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pm-clockface b.is-long {
+  color: var(--color-long);
+}
+.pm-clockface b.is-short {
+  color: var(--color-short);
+}
+.pm-mh-chance span,
+.pm-clockface span {
+  font-size: 15px;
+  color: var(--color-ink-3);
+}
+
+/* The live chart fills what the header and the strip leave. */
+.pm-live {
+  position: relative;
+  flex: 1;
+  min-height: 220px;
+  margin: 0 -6px;
+}
+
+/* The chart and, beside it, the order book (closable). */
+.pm-chart-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+}
+.pm-chart-row > .pc-host,
+.pm-chart-row > .pm-live {
+  flex: 1;
+  min-width: 0;
+}
+.pm-book {
+  flex: none;
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.pm-book-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  padding-left: 8px;
+}
+.pm-book-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.pm-book-title span {
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.pm-book-head .icon-btn {
+  margin-right: -6px;
+}
+.pm-book-cols,
+.pm-book-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  padding: 0 8px;
+  text-align: right;
+}
+.pm-book-cols {
+  min-height: 22px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.pm-book-cols > span:first-child,
+.pm-book-row > .pm-book-px {
+  text-align: left;
+}
+.pm-book-side {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pm-book-row {
+  position: relative;
+  align-items: center;
+  width: 100%;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  transition: background-color 0.14s ease;
+}
+.pm-book-row > span:not(.pm-book-depth) {
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pm-book-row:hover {
+  background: var(--color-surface-2);
+}
+/* Depth: how much is on offer up to this price, filled from the right in the side's own quiet tint. */
+.pm-book-depth {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 8px;
+  transition: width 0.3s var(--ease);
+}
+.pm-book-row.is-ask .pm-book-depth {
+  background: color-mix(in srgb, var(--color-short) 11%, transparent);
+}
+.pm-book-row.is-bid .pm-book-depth {
+  background: color-mix(in srgb, var(--color-long) 11%, transparent);
+}
+.pm-book-row.is-ask .pm-book-px {
+  color: var(--color-short);
+}
+.pm-book-row.is-bid .pm-book-px {
+  color: var(--color-long);
+}
+.pm-book-mid {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.pm-book-mid b {
+  margin-left: 5px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.pm-book-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 3px 8px;
+}
+/* A narrow terminal: the book keeps to price and shares, so the chart beside it keeps its room. */
+@media (min-width: 1180px) {
+  .pm-term .term-chart {
+    container-type: inline-size;
+  }
+}
+@container (max-width: 639px) {
+  .pm-book {
+    width: 164px;
+  }
+  .pm-book-cols,
+  .pm-book-row {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  }
+  .pm-book-cols > span:nth-child(3),
+  .pm-book-row > span:nth-child(4) {
+    display: none;
+  }
+}
+
+/* A bet in a fast window sells from the list: one tap sells every share at market. */
+.pm-sell-slot {
+  display: flex;
+  justify-content: flex-end;
+  width: 108px;
+  margin-left: auto;
+}
+.pm-sold {
+  padding: 6px 10px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+/* A narrow terminal keeps what a bet is worth and its Sell in view, and lets the price columns go first. */
+@media (min-width: 701px) {
+  .pm-term .term-trades {
+    container-type: inline-size;
+  }
+}
+@container (max-width: 879px) {
+  .pm-pos .pm-bet-title,
+  .pm-hist .pm-bet-title {
+    max-width: 220px;
+  }
+  .pm-pos .pm-col-avg,
+  .pm-hist .pm-col-avg {
+    display: none;
+  }
+}
+@container (max-width: 679px) {
+  .pm-pos .pm-bet-title,
+  .pm-hist .pm-bet-title {
+    max-width: 170px;
+  }
+  .pm-pos .pm-col-shares,
+  .pm-pos .pm-col-now,
+  .pm-hist .pm-col-shares {
+    display: none;
+  }
+}
+
+/* The windows around this one: how each ended, this one, the next. */
+.pm-strip {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-top: 10px;
+}
+.pm-win {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  color: var(--color-ink-3);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.pm-win:hover {
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+}
+.pm-win.is-here {
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+}
+.pm-win-bar {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-surface-3);
+}
+.pm-win.is-here .pm-win-bar {
+  background: var(--color-ink);
+}
+.pm-win.is-long .pm-win-bar {
+  background: var(--color-long);
+}
+.pm-win.is-short .pm-win-bar {
+  background: var(--color-short);
+}
+.pm-win-time {
+  font-size: 14px;
+}
+.pm-win-what {
+  min-height: 18px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pm-win.is-long .pm-win-what {
+  color: var(--color-long);
+}
+.pm-win.is-short .pm-win-what {
+  color: var(--color-short);
+}
+
+/* ── the ticket and the account ── */
+/* Pro has no sides to pick: its kinds sit on the left where Buy and Sell were. */
+.pm-type-pro {
+  justify-content: flex-end;
+}
+.pm-share-kinds {
+  margin: -4px 0 -6px;
+}
+.pm-tab-px {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.pm-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pm-field-head .tk-free {
+  margin-right: -6px;
+}
+.pm-open {
+  margin-top: 14px;
+  padding: 0;
+}
+.acct.is-opening {
+  gap: 12px;
+}
+
+/* ── your bets ── */
+.pm-collect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 8px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius-row);
+  background: var(--color-surface-2);
+  font-size: 15px;
+  color: var(--color-ink);
+}
+.pm-bet-text {
+  min-width: 0;
+}
+.pm-bet-title {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+a.pm-bet-title:hover {
+  color: var(--color-ink-3);
+}
+.pm-order-what b {
+  font-weight: 500;
+}
+.pm-tx {
+  color: inherit;
+  text-decoration: none;
+}
+.pm-tx:hover {
+  color: var(--color-ink);
+}
+
+/* ── narrower windows ── */
+@media (max-width: 1599px) {
+  .pm-term {
+    grid-template-columns: 248px minmax(0, 1fr) 352px;
+    grid-template-areas:
+      "markets chart side"
+      "markets trades side";
+  }
+  .pm-term.is-single {
+    grid-template-columns: minmax(0, 1fr) 352px;
+    grid-template-areas:
+      "chart side"
+      "trades side";
+  }
+  .pm-term .term-markets {
+    display: flex;
+  }
+}
+@media (max-width: 1279px) {
+  .pm-coins {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: 0 -36px;
+    padding: 0 36px;
+    scroll-padding: 0 36px;
+  }
+  .pm-coins::-webkit-scrollbar {
+    display: none;
+  }
+  .pm-coin {
+    flex: 0 0 176px;
+    scroll-snap-align: start;
+  }
+  .pm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1179px) {
+  .pm-term,
+  .pm-term.is-single {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "chart"
+      "markets"
+      "side"
+      "trades";
+  }
+  .pm-term .term-markets {
+    max-height: 340px;
+  }
+  /* One column: the chart tile grows with its header (which wraps here), and the charts keep a height of their own. */
+  .pm-term .term-chart {
+    height: auto;
+  }
+  .pm-term .pm-chart,
+  .pm-term .pm-live {
+    flex: none;
+    height: 300px;
+  }
+  /* One column: the book goes under the chart, as wide as it. */
+  .pm-chart-row {
+    flex: none;
+    flex-direction: column;
+  }
+  /* Five whole levels a side, plus the head and the spread. */
+  .pm-book {
+    width: auto;
+    height: 322px;
+  }
+  .pm-term.is-single {
+    grid-template-areas:
+      "chart"
+      "side"
+      "trades";
+  }
+}
+@media (max-width: 700px) {
+  /* A phone card: Sell is a full-width button under the bet; bets without one leave no gap. */
+  .pm-term .pt td.pm-sell-col:empty {
+    display: none;
+  }
+  .pm-term .pm-sell-slot,
+  .pm-term .pm-sell {
+    width: 100%;
+  }
+  .pm-home {
+    padding: 22px 16px 32px;
+    gap: 28px;
+  }
+  .pm-home-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pm-acct-line .pill {
+    margin-left: auto;
+  }
+  .pm-coins {
+    margin: 0 -16px;
+    padding: 0 16px;
+    scroll-padding: 0 16px;
+  }
+  .pm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-sec-tabs {
+    margin-left: 0;
+  }
+  .pm-mh-chance b,
+  .pm-clockface b {
+    font-size: 24px;
+  }
+  .pm-strip {
+    grid-auto-columns: 92px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pm-bet-title {
+    max-width: 180px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-split-up,
+  .pm-book-depth {
+    transition: none;
+  }
+}

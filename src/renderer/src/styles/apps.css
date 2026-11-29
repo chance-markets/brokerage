@@ -1,0 +1,630 @@
+/*
+ * Apps. The store and My apps are Home's rows; Papertrade is Perps' terminal with its two markets as a choice in the
+ * chart's header instead of a market column. Tone separates everything; nothing is drawn with a line.
+ */
+
+/*
+ * The App Store: three featured apps, each on a field of its own colour, then every app by kind on Home's grey, two to
+ * a row. Every app wears its own published icon in one rounded square; a tile or card opens its page.
+ */
+.page.store {
+  max-width: 1040px;
+  gap: 26px;
+}
+.store-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.store-find {
+  flex: none;
+  width: 300px;
+}
+.store-find > .input {
+  height: 44px;
+  font-size: 16px;
+}
+.store-find > .input::-webkit-search-cancel-button {
+  display: none;
+}
+.store-none {
+  padding: 0 6px;
+}
+
+/* An app's icon: its own square art, cut to one rounded square, with a lip in its own shade so a white one holds. */
+.app-icon {
+  position: relative;
+  display: block;
+  flex: none;
+  border-radius: 23%;
+  overflow: hidden;
+  transition: transform 0.22s var(--ease);
+}
+.app-icon > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.app-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.08));
+  pointer-events: none;
+}
+
+/* The name opens the app's page, and its press covers the whole card or tile; the action sits above it. */
+.store-open {
+  max-width: 100%;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.store-open::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: var(--radius-row);
+}
+.store-open:focus-visible {
+  outline: none;
+}
+.store-open:focus-visible::before {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* ── featured ── */
+.store-featured {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.store-feature {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 264px;
+  padding: 24px;
+  border-radius: var(--radius-v2);
+  background: light-dark(var(--tint-l), var(--tint-d));
+  transition: background-color 0.18s ease;
+}
+.store-feature:hover {
+  background: light-dark(color-mix(in oklab, var(--tint-l) 95%, #000), color-mix(in oklab, var(--tint-d) 93%, #fff));
+}
+.store-feature > .app-icon {
+  margin-bottom: 20px;
+}
+.store-feature-name {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+}
+.store-feature-name > .store-open::before {
+  border-radius: var(--radius-v2);
+}
+.store-feature-pitch {
+  margin-top: 6px;
+  max-width: 32ch;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--color-ink-2);
+  text-wrap: pretty;
+}
+.store-feature-act {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+/* ── every app, by kind ── */
+.store-shelves {
+  margin-top: 6px;
+}
+.store-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+.store-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.store-cat-name {
+  padding-left: 8px;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-2);
+}
+.store-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 10px 12px 10px 14px;
+  border-radius: var(--radius-row);
+  transition: background-color 0.18s ease;
+}
+/* A tile lifts off its group, as Home's rows do. */
+.store-tile:hover {
+  background: light-dark(var(--color-surface-1), var(--color-surface-3));
+}
+.store-tile-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+.store-tile-text > .row-sub {
+  max-width: 100%;
+}
+.store-tile-end {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.store-soon {
+  padding: 0 8px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.store-soon.is-said {
+  padding: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+/* A mark tips as the pointer finds it, as the networks' do. */
+@media (hover: hover) {
+  .store-tile:hover .app-icon,
+  .store-feature:hover > .app-icon {
+    transform: rotate(-7deg);
+  }
+}
+
+/* ── an app's page ── */
+.dialog.store-page {
+  width: 520px;
+}
+.store-about {
+  margin-top: 20px;
+  text-wrap: pretty;
+}
+.store-page-acts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.store-page-acts > .text-action {
+  margin-left: -12px;
+}
+.store-page-acts > :last-child {
+  margin-left: auto;
+}
+
+@media (max-width: 1180px) {
+  /* Too narrow for three across: the featured scroll sideways, a card and a bit at a time. */
+  /* Room above and below, so a card's focus ring isn't cut by the scroller. */
+  .store-featured {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: -6px -36px;
+    padding: 6px 36px;
+    scroll-padding: 0 36px;
+  }
+  .store-featured::-webkit-scrollbar {
+    display: none;
+  }
+  .store-feature {
+    flex: 0 0 min(330px, 82%);
+    scroll-snap-align: start;
+  }
+}
+@media (max-width: 760px) {
+  .store-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .store-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .store-find {
+    width: 100%;
+  }
+  .store-featured {
+    margin: -6px -16px;
+    padding: 6px 16px;
+    scroll-padding: 0 16px;
+    gap: 10px;
+  }
+  .store-feature {
+    min-height: 248px;
+    padding: 22px;
+  }
+  /* The kinds scroll sideways too, fading at the edge rather than stopping at a cut. */
+  .store-shelves {
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .store-shelves::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-icon,
+  .store-tile,
+  .store-feature {
+    transition: none;
+  }
+}
+
+/* Papertrade: chart over positions, beside the account over the ticket. Narrower windows stack like Perps. */
+@media (min-width: 1180px) {
+  .term.term-duo {
+    grid-template-columns: minmax(0, 1fr) 352px;
+    grid-template-areas:
+      "chart side"
+      "trades side";
+  }
+}
+
+/* A market's mark beside its name: in the header's choice, and over the ticket. */
+.ptx-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ptx-id {
+  gap: 24px;
+}
+.tk-type .ptx-coin {
+  min-height: 36px;
+  padding-left: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.pt-head:has(.pt-closeall) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pt-closeall {
+  height: 32px;
+  font-size: 14px;
+}
+.pt tr.is-pending td {
+  color: var(--color-ink-3);
+}
+.pt td small.is-oops {
+  color: var(--color-short);
+}
+
+/* PAPER: held, staked and earned side by side, then one row to stake, unstake or collect. */
+.ptx-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 10px 12px 14px;
+}
+.ptx-paper-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  column-gap: 18px;
+  max-width: 560px;
+}
+.ptx-paper-facts dt {
+  min-height: 24px;
+  font-size: 14px;
+}
+.ptx-paper-facts dd {
+  min-height: 30px;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.ptx-paper-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.tk-money.ptx-paper-amt {
+  width: 230px;
+  height: 44px;
+  padding: 0 6px 0 18px;
+}
+.tk-money.ptx-paper-amt input {
+  font-size: 17px;
+}
+.ptx-paper-amt .text-action {
+  height: 32px;
+  font-size: 14px;
+}
+
+.pt-app-none {
+  min-height: 70dvh;
+}
+
+@media (max-width: 700px) {
+  .ptx-paper-facts dd {
+    font-size: 17px;
+  }
+  .tk-money.ptx-paper-amt {
+    width: 100%;
+  }
+}
+
+/*
+ * Options: the chain fills the chart tile. Calls on the left, puts on the right, each strike once in the middle;
+ * the money's side of each strike sits on a quiet tone, and a row says where the price is.
+ */
+.oc-tile {
+  padding-bottom: 8px;
+}
+.oc-expiries {
+  padding: 0 2px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* More dates than fit: they fade at the edge rather than stop at a cut. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+.oc-expiries::-webkit-scrollbar {
+  display: none;
+}
+.oc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.oc {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+.oc th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 10px 8px;
+  background: var(--color-surface-1);
+  font-weight: 400;
+  color: var(--color-ink-3);
+  text-align: left;
+  white-space: nowrap;
+}
+/* Two sticky rows: the first is exactly 26px, and the second tucks 1px under it so nothing shows between. */
+.oc thead tr:first-child th {
+  padding-bottom: 0;
+  line-height: 20px;
+}
+.oc thead tr + tr th {
+  top: 25px;
+}
+/* Rows scrolling up fade into the header instead of being sliced by it. */
+.oc thead tr + tr th::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 12px;
+  background: linear-gradient(var(--color-surface-1), transparent);
+  pointer-events: none;
+}
+.oc-sides th {
+  font-size: 13px;
+}
+.oc-sides th:last-child {
+  text-align: right;
+}
+.oc th.n,
+.oc td.n {
+  text-align: right;
+}
+.oc td {
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+.oc td.is-itm {
+  background: var(--color-surface-2);
+}
+.oc .oc-k {
+  padding: 2px 14px;
+  text-align: center;
+  font-weight: 500;
+}
+.oc tr.is-picked .oc-k {
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+  border-radius: 10px;
+}
+.oc-iv {
+  padding-right: 10px !important;
+  color: var(--color-ink-3);
+  font-size: 13px;
+}
+/* The fill hugs the number, so a picked price sits dead centre in it; the cell keeps the column right-aligned. */
+.oc-px {
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+/* Asks in the loss tone and bids in the gain tone, as every book in Bunker draws them. */
+.oc-px.is-ask {
+  color: var(--color-short);
+}
+.oc-px.is-bid {
+  color: var(--color-long);
+}
+.oc-px:hover {
+  background: var(--color-surface-3, var(--color-surface-2));
+}
+.oc-px[aria-pressed="true"] {
+  color: var(--color-surface-1);
+  background: currentColor;
+}
+.oc-px.is-ask[aria-pressed="true"] {
+  background: var(--color-short);
+}
+.oc-px.is-bid[aria-pressed="true"] {
+  background: var(--color-long);
+}
+.oc-none {
+  display: inline-block;
+  padding: 7px 10px;
+  color: var(--color-edge-3);
+}
+.oc-index td {
+  padding: 6px 0;
+  text-align: center;
+}
+.oc-index span {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+  background: var(--color-surface-2);
+}
+
+/* The picked option's book beside the chain: Perps' book, its rows held while a side is thin. */
+.pc-row > .oc-scroll {
+  min-width: 0;
+}
+.ob-pad {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+}
+/* One column: the book goes under the chain (Perps' rules), and the chain keeps a height of its own. */
+@media (max-width: 1179px) {
+  .oc-tile:has(.pm-book) .oc-scroll {
+    flex: none;
+    height: min(420px, 56dvh);
+  }
+}
+
+/* The option a ticket is for, over its sides. */
+.ot-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 0 6px 2px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.acct-glyph {
+  color: var(--color-ink);
+}
+
+/*
+ * Closing an option: a limit's price unfolds under the choice, so the dialog grows into it instead of jumping. Folded,
+ * it gives back the gap the dialog's column puts before it.
+ */
+.oc-close-px {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -18px;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.26s var(--ease),
+    margin-top 0.26s var(--ease),
+    visibility 0.26s;
+}
+.oc-close-px.is-open {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+  visibility: visible;
+}
+.oc-close-px > div {
+  min-height: 0;
+  overflow: hidden;
+}
+/* An option past its expiry, where its Close was, until Derive settles it and the row goes. */
+.pt-settling {
+  display: inline-block;
+  padding: 6px 10px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .oc-close-px {
+    transition: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .oc {
+    font-size: 13px;
+  }
+  .oc-px,
+  .oc-none {
+    padding: 6px 8px;
+  }
+  .oc .oc-k {
+    padding: 2px 8px;
+  }
+  .oc-iv {
+    display: none;
+  }
+}

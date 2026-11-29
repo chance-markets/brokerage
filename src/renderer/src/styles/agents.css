@@ -1,0 +1,1384 @@
+/*
+ * Agents: the team (Home's rows), one agent's chat, its settings, making an agent, the marketplace, and the admin's
+ * review. Puffs stand bare; tone separates everything; the agent texts in bubbles of its own.
+ */
+
+/* ── the team ── */
+.page.agents {
+  gap: 22px;
+}
+.agents-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.agents-head .t-small {
+  margin-top: 4px;
+}
+.agents-actions {
+  display: flex;
+  gap: 10px;
+}
+.agent-list .row {
+  min-height: 72px;
+  padding: 10px 16px;
+}
+.agent-list a.row:hover {
+  background: light-dark(var(--color-surface-1), var(--color-surface-3));
+}
+.agent-face {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.agent-role {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.agent-when {
+  font-size: 13px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+/* Unread steps the name up; waiting for a yes steps the line up, in ink, never in a colour of its own. */
+.agent-row.is-unread .row-name {
+  font-weight: 600;
+}
+.agent-row.is-waiting .row-sub {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.agent-row.is-skel {
+  pointer-events: none;
+}
+
+.hosting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px 18px 22px;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-2);
+  flex-wrap: wrap;
+}
+.hosting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+/* ── one agent's chat ── */
+.page.chat {
+  max-width: 760px;
+  gap: 0;
+  padding-bottom: 0;
+  min-height: calc(100dvh - var(--place-h, 0px));
+}
+.chat-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0 14px;
+  background: var(--color-surface-1);
+}
+.chat-back,
+.chat-gear {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--color-ink);
+  transition: background-color 0.18s ease;
+}
+.chat-back:hover,
+.chat-gear:hover {
+  background: var(--wash-hover);
+}
+.chat-back svg,
+.chat-gear svg {
+  width: 20px;
+  height: 20px;
+}
+.chat-face {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: contain;
+}
+.chat-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.chat-name {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.chat-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+.chat-dots svg {
+  width: 8px;
+  height: 8px;
+  fill: var(--color-ink-3);
+  animation: chat-twinkle 1.1s var(--ease) infinite;
+}
+.chat-dots svg:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.chat-dots svg:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes chat-twinkle {
+  0%,
+  100% {
+    transform: scale(0.7) rotate(0deg);
+    opacity: 0.45;
+  }
+  45% {
+    transform: scale(1.15) rotate(45deg);
+    opacity: 1;
+  }
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  padding: 8px 0 24px;
+}
+.chat-hello {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 0 12px;
+  text-align: center;
+}
+.chat-hello > img {
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  margin-bottom: 6px;
+}
+.chat-openers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(420px, 100%);
+  margin-top: 18px;
+}
+
+.chat-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 16px 0 0 42px;
+  font-size: 15px;
+  color: var(--color-ink-2);
+}
+
+/* Waiting for the owner's yes. */
+.approve {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(460px, 100%);
+  margin-top: 6px;
+  padding: 16px 16px 14px 18px;
+  border-radius: 22px;
+  background: var(--color-surface-2);
+}
+.approve-what {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.approve-meta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.approve-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+/* Hold to send: the fill runs the whole track at an even pace; let go and it's gone at once. */
+.hold {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--color-on-ink) 26%, transparent);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.12s ease;
+}
+.hold.is-held .hold-fill {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.9s linear;
+}
+
+/* A question with up to three answers to pick, or the owner's own words. */
+.ask-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(480px, 100%);
+  margin-top: 4px;
+}
+.ask-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ask-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 11px 14px 11px 16px;
+  border-radius: 16px;
+  text-align: left;
+  background: var(--color-surface-2);
+  transition: background-color 0.18s ease;
+}
+.ask-option:hover,
+.ask-option:focus-visible {
+  background: var(--color-surface-3);
+}
+.ask-option-label {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.ask-option-detail {
+  grid-column: 1;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.ask-option > svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 16px;
+  height: 16px;
+  color: var(--color-ink-3);
+  transition: transform 0.22s var(--ease), color 0.18s ease;
+}
+.ask-option:hover > svg {
+  color: var(--color-ink);
+  transform: translate(1.5px, -1.5px);
+}
+.ask-other {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ask-other .input {
+  height: 44px;
+  font-size: 15px;
+}
+
+.chat-compose {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0 -8px;
+  padding: 10px 8px max(16px, env(safe-area-inset-bottom, 0px));
+  background: var(--color-surface-1);
+}
+.chat-compose textarea {
+  flex: 1;
+  min-height: 52px;
+  max-height: 200px;
+  padding: 14px 20px;
+  border: 0;
+  border-radius: 26px;
+  outline: none;
+  resize: none;
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  font-size: 16px;
+  line-height: 1.5;
+  transition: box-shadow 0.18s ease;
+}
+.chat-compose textarea::placeholder {
+  color: var(--color-hint);
+}
+.chat-compose textarea:focus {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+.chat-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  transition: background-color 0.18s ease;
+}
+.chat-send:hover:not(:disabled) {
+  background: var(--color-ink-hover);
+}
+.chat-send:disabled {
+  background: var(--color-surface-4);
+  color: var(--color-ink-3);
+}
+.chat-send svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ── an agent's settings ── */
+.agent-settings .dialog-body,
+.agent-settings {
+  --set-gap: 16px;
+}
+.set-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--set-gap);
+  padding-top: 18px;
+}
+/* Its words line up with the sources above: its own padding hangs out to the left. */
+.research-more {
+  align-self: flex-start;
+  margin-left: -12px;
+}
+.set-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}
+.input.area {
+  height: auto;
+  padding: 14px 18px;
+  border-radius: 20px;
+  line-height: 1.5;
+  resize: vertical;
+}
+select.input {
+  appearance: none;
+  padding-right: 18px;
+}
+.look-pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.look-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.look {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+.look:hover {
+  background: var(--color-surface-2);
+}
+.look[aria-pressed="true"] {
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.look img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--color-surface-2);
+}
+.rule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 12px;
+  flex-wrap: wrap;
+}
+.rule-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rule-name {
+  font-size: 15px;
+  font-weight: 500;
+}
+.rule-sub {
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.money-in {
+  position: relative;
+  display: block;
+}
+.money-in > span {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-ink-3);
+  pointer-events: none;
+}
+.money-in .input {
+  padding-left: 34px;
+}
+.skill-list,
+.routine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skill {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.skill:hover {
+  background: var(--color-surface-2);
+}
+.skill .check-text {
+  display: flex;
+  flex-direction: column;
+}
+.skill-name {
+  font-size: 15px;
+  font-weight: 500;
+}
+.skill-line {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+}
+.routine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px 10px 14px;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+}
+.routine-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.routine-name {
+  font-size: 15px;
+  font-weight: 500;
+}
+.routine-sub {
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.icon-action {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--color-ink-3);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.icon-action:hover {
+  background: var(--wash-hover);
+  color: var(--color-ink);
+}
+.icon-action svg {
+  width: 18px;
+  height: 18px;
+}
+.routine-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--color-surface-2);
+}
+.routine-form .input {
+  background: var(--color-surface-1);
+}
+.when {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.set-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 18px;
+}
+.set-foot .form-error,
+.set-foot .t-small {
+  margin: 0 auto 0 0;
+}
+.set-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.text-action.is-danger {
+  color: var(--color-short);
+}
+
+.back-link {
+  align-self: flex-start;
+  margin-left: -12px;
+  color: var(--color-ink-2);
+}
+
+.page.market {
+  gap: 18px;
+}
+.market-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.market-find {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.market-find .input-wrap .input {
+  padding-left: 46px;
+}
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.listing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 18px 18px;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-2);
+  text-align: left;
+  transition: background-color 0.18s ease;
+}
+.listing:hover,
+.listing:focus-visible {
+  background: var(--color-surface-3);
+}
+.listing > img {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  margin-bottom: 6px;
+}
+.listing-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.listing-pick {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+.listing-title {
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+.listing-by {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.market-empty {
+  min-height: 0;
+  padding: 28px 0;
+}
+.market-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.listing-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.listing-hero {
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  align-self: center;
+}
+.listing-part {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.listing-part h3 {
+  margin: 0;
+}
+.listing-instructions {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--color-ink-2);
+}
+.listing-routines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.listing-routines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.listing-go {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── an agent's own skills and connectors ── */
+.skill-add {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.skill-add .input.area {
+  flex: 1;
+  min-height: 52px;
+  padding-left: 18px;
+  resize: vertical;
+}
+.skill-own {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.skill-own .skill {
+  flex: 1;
+  min-width: 0;
+}
+.skill-own .icon-action {
+  margin-top: 6px;
+}
+/* ── an agent's connectors: each with its service's mark and its state; one more added by its link ── */
+.cx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cx-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cx-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cx-use {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+}
+.cx-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.cx-mark.is-letter {
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-ink-2);
+}
+.cx-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cx-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.cx-line {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cx-line.is-due {
+  color: var(--color-ink-2);
+}
+/* Its controls start under its name: past the box (20), the mark (28) and their gaps (12 each). */
+.cx-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-left: 72px;
+}
+.cx-acts:empty {
+  display: none;
+}
+.cx-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cx-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding-top: 4px;
+}
+.cx-add {
+  align-self: flex-start;
+}
+/* Where the services are added (the Connectors place), named by the first two it offers: one of the panel's own rows. */
+.set-row.cx-more {
+  grid-template-columns: auto minmax(0, 1fr) 14px;
+}
+.cx-more-marks {
+  display: flex;
+  gap: 4px;
+}
+.cx-more-marks img {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+.cx-own {
+  padding-top: 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+/* ── where an agent trades each kind of market, in order ── */
+.vn-part {
+  gap: 14px;
+}
+.vn-cat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vn-name {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+.vn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  border-radius: 16px;
+  background: light-dark(var(--color-surface-1), var(--color-surface-3));
+}
+.vn-row {
+  display: grid;
+  grid-template-columns: 14px 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 2px 0 12px;
+}
+.vn-row:not(:has(.vn-acts)) {
+  padding-right: 12px;
+}
+.vn-n {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--color-ink-3);
+}
+.vn-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--color-ink);
+}
+.vn-label {
+  overflow: hidden;
+  font-size: 14.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vn-acts {
+  display: flex;
+  align-items: center;
+}
+.vn-acts .icon-action {
+  width: 32px;
+  height: 32px;
+}
+.vn-acts .icon-action:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+.vn-acts svg.is-up {
+  transform: rotate(180deg);
+}
+.vn-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin-left: -12px;
+}
+
+/* ── Connectors, the place: the account's connectors, then the services to add ── */
+.page.connectors {
+  gap: 22px;
+}
+/* The account's part inside the desktop app's Connectors: its sections, spaced like the page around them. */
+.cx-embedded {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.cx-notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--color-ink);
+}
+/* A service that just connected, and the one question it brings: where the team trades first. */
+.cx-setup {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--color-surface-2);
+}
+.cx-setup-acts {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+.cx-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cx-section-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.cx-account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: 22px;
+  background: var(--color-surface-2);
+}
+.cx-account-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 10px 10px 14px;
+}
+.cx-account-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cx-card {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 20px;
+  background: var(--color-surface-2);
+}
+/* A name that wraps on a narrow screen keeps its lines together. */
+.cx-card .cx-name {
+  line-height: 1.3;
+}
+/* What the desktop app adds: two of its services' own marks, one tucked under the other's corner. */
+.cx-pair {
+  position: relative;
+  width: 40px;
+  height: 40px;
+}
+.cx-pair .cx-mark {
+  position: absolute;
+  border-radius: 7px;
+}
+.cx-pair .cx-mark:first-child {
+  top: 0;
+  left: 0;
+}
+.cx-pair .cx-mark:last-child {
+  right: 0;
+  bottom: 0;
+  box-shadow: 0 0 0 2px var(--color-surface-2);
+}
+.cx-card .cx-mark.is-letter svg {
+  width: 20px;
+  height: 20px;
+}
+.cx-line.is-wrap {
+  white-space: normal;
+}
+.cx-own-form {
+  max-width: 460px;
+}
+@media (max-width: 560px) {
+  .cx-account-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .cx-account-acts {
+    grid-column: 2;
+  }
+}
+/* A text action lines its words up with what's above it: its own padding hangs out to the left, as the back link's. */
+.cx-acts > .text-action,
+.cx-add {
+  margin-left: -12px;
+}
+@media (max-width: 560px) {
+  .skill-add {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ── admin: the marketplace's review ── */
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-2);
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.review-head img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.review-instructions {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.review .input {
+  background: var(--color-surface-1);
+}
+.review-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.review-skill summary {
+  cursor: pointer;
+}
+.review-skill-body {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--color-surface-1);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.review-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .limits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agent-role {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-dots svg {
+    animation: none;
+  }
+}
+
+/* ── Self Improvement ── */
+.improve-row.is-waiting .row-sub {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.page.improve {
+  gap: 18px;
+}
+.lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* A lesson waiting for the owner: a tone step off the island, its answer at the foot. */
+.lesson {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px 16px;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-2);
+}
+.lesson.is-skel {
+  gap: 12px;
+}
+.lesson-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lesson-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+.lesson-who img {
+  flex: none;
+  object-fit: contain;
+}
+.lesson-text {
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+.lesson-edit {
+  font-size: 17px;
+}
+.lesson-why {
+  text-wrap: pretty;
+}
+.lesson-proof {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: light-dark(var(--color-surface-1), var(--color-surface-3));
+}
+.lesson-proof li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+.lesson-at {
+  flex: none;
+  color: var(--color-hint);
+  font-variant-numeric: tabular-nums;
+}
+.lesson-acts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 6px;
+}
+.learned-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.learned-group > .t-label {
+  padding: 0 4px;
+}
+.venue-group .row.learned {
+  min-height: 0;
+  padding: 14px 16px;
+  align-items: flex-start;
+}
+.learned .row-text {
+  gap: 4px;
+}
+.learned-text {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+.learned .row-sub {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.learned .lesson-who {
+  color: var(--color-ink-3);
+}
+.improve-empty {
+  gap: 10px;
+}
+.improve-empty .t-line {
+  max-width: 34ch;
+}
+
+/* A message from a teammate (another agent): on the agents' side, on a tone of its own, with its face and name. */
+.from-agent {
+  align-self: flex-start;
+  max-width: min(640px, 88%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px 14px;
+  border-radius: 18px;
+  background: var(--color-surface-2);
+}
+.from-agent-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+}
+.from-agent-who img {
+  flex: none;
+  object-fit: contain;
+}
+.from-agent-text {
+  color: var(--color-ink);
+}
+
+/* ── @ and /: suggestions above the chat box (teammates, their chats, markets, commands) ── */
+.mention-menu {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% - 2px);
+  z-index: 20;
+  max-height: min(380px, 52vh);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-sheet);
+}
+.mention-group {
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.mention {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 24px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  text-align: left;
+  color: var(--color-ink);
+}
+.mention.is-active {
+  background: var(--color-surface-2);
+}
+.mention-menu.is-commands .mention {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.mention-menu.is-commands .mention-mark {
+  display: none;
+}
+.mention-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.mention-mark img {
+  object-fit: contain;
+}
+.mention-logo {
+  border-radius: 50%;
+}
+/* A connector's mark is the service's own square icon. */
+.mention-logo.is-square {
+  border-radius: 6px;
+}
+.mention-letter {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.mention-label {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 34ch;
+}
+.mention-sub {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: right;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}

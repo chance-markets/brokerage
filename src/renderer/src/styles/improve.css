@@ -1,0 +1,414 @@
+/*
+ * Self Improvement: the lessons the agents learn, looked after by the Teacher. Surfaces separate by tone, never by
+ * drawn lines or shadows; every colour is Brokerage's own (app/globals.css). The page is the same on the web and in the
+ * desktop app, which syncs this sheet.
+ */
+
+/* The house checkbox, for this page (its home sheet doesn't travel to the desktop app). */
+.improve .check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  font-size: 15px;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+.improve .check input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.improve .check-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--color-surface-3);
+  color: var(--color-on-ink);
+  transition: background-color 0.16s ease;
+}
+.improve .check-box svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.improve .check:hover .check-box {
+  background: var(--color-edge-3);
+}
+.improve .check input:checked + .check-box {
+  background: var(--color-ink);
+}
+.improve .check input:checked + .check-box svg {
+  opacity: 1;
+  transform: none;
+}
+.improve .check input:focus-visible + .check-box {
+  box-shadow: 0 0 0 2px var(--color-surface-1), 0 0 0 4px var(--color-ink);
+}
+.improve .check input:checked ~ .check-text {
+  color: var(--color-ink);
+}
+
+/* ── the page ── */
+
+.page.improve {
+  gap: 18px;
+}
+.improve-places {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+/* An approval: the Teacher cheers, for a few seconds. */
+.improve-moment {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 20px 6px 8px;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-2);
+}
+.improve-moment .t-label {
+  text-wrap: pretty;
+}
+
+.improve-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.improve-find {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.improve-select {
+  width: auto;
+  min-width: 150px;
+  flex: none;
+}
+.improve-none {
+  padding: 8px 4px;
+}
+
+/* ── to review ── */
+
+.improve-bulk {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  min-height: 40px;
+  padding: 0 4px;
+}
+.improve-bulk-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+.lesson.is-picked {
+  background: var(--color-surface-3);
+}
+.lesson-top .lesson-pick {
+  min-height: 0;
+  margin-right: 2px;
+}
+/* On a card, the box steps a tone further off the card so it reads at a glance. */
+.lesson .check-box {
+  background: var(--color-surface-4);
+}
+.lesson-kind {
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.lesson-top .lesson-ago {
+  margin-left: auto;
+}
+.lesson .lesson-top {
+  justify-content: flex-start;
+}
+
+/* ── learned and history ── */
+
+.improve-rows .row.learned {
+  gap: 16px;
+}
+.learned-text {
+  display: block;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--color-ink);
+  background: none;
+  cursor: pointer;
+  text-wrap: pretty;
+  transition: color 0.16s ease;
+}
+.learned-text:hover {
+  color: var(--color-ink-2);
+}
+.learned-text:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.learned-status {
+  margin-left: 8px;
+}
+.learned-acts {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 14px;
+}
+
+/* ── options ── */
+
+.improve-options {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.improve-teacher {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 4px 8px 0;
+}
+.improve-teacher .t-line {
+  max-width: 46ch;
+}
+.improve-set .row {
+  min-height: 72px;
+}
+.improve-opt.is-stack {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.improve-opt.is-stack .row-text {
+  flex: 1 1 320px;
+}
+.improve-opt .tabs {
+  background: var(--color-surface-3);
+}
+/* An option's line says what it does in full: it wraps, never trails off. */
+.improve-opt .row-sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-wrap: pretty;
+}
+.improve-set .improve-select {
+  background: var(--color-surface-3);
+}
+.improve-look {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.improve-looks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.improve-looks > .t-label {
+  padding: 0 4px;
+}
+.improve-rows .look-row {
+  min-height: 64px;
+  gap: 14px;
+}
+.look-row .agent-face {
+  width: 32px;
+  height: 32px;
+}
+
+/* ── one lesson, opened ── */
+
+.dialog.lesson-dialog {
+  width: 640px;
+}
+.lesson-open {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lesson-open.is-skel {
+  gap: 12px;
+}
+.lesson-for {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+.lesson-moments,
+.lesson-scores,
+.lesson-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.moment {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+}
+.moment-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.moment-head img {
+  flex: none;
+  object-fit: contain;
+}
+/* The chat as it went: the owner's words on the right, the agent's on the left; the moment itself in full ink. */
+.moment-line {
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink-3);
+  overflow-wrap: anywhere;
+}
+.moment-line.is-owner {
+  align-self: flex-end;
+  background: var(--color-surface-3);
+}
+.moment-line.is-agent {
+  align-self: flex-start;
+}
+.moment-line.is-key {
+  color: var(--color-ink);
+  background: light-dark(var(--color-surface-1), var(--color-surface-4));
+}
+.moment-line.is-owner.is-key {
+  background: light-dark(var(--color-surface-1), var(--color-surface-4));
+}
+.moment-calls {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-hint);
+}
+.lesson-scores dl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+}
+.lesson-scores dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+}
+.lesson-scores dt {
+  font-size: 15px;
+  color: var(--color-ink-2);
+}
+.lesson-scores dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.lesson-scores dd::first-letter {
+  text-transform: uppercase;
+}
+.lesson-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+/* What the agent is told, word for word: its prompt is data, so it reads as text it's given. */
+.prompt-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-ink-3);
+  overflow-wrap: anywhere;
+}
+.prompt-block .prompt-head {
+  color: var(--color-hint);
+}
+.prompt-block .is-mine {
+  margin: 0 -6px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  color: var(--color-ink);
+  font-weight: 600;
+  background: light-dark(var(--color-surface-1), var(--color-surface-4));
+}
+.lesson-open-acts {
+  margin-top: 2px;
+}
+
+@media (max-width: 560px) {
+  /* All four places on one line across the width, a size smaller. */
+  .improve-places {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    width: 100%;
+  }
+  .improve-places .tab {
+    height: 36px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  .improve-select {
+    min-width: 0;
+    flex: 1 1 140px;
+  }
+  .improve-teacher {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .improve-rows .row.learned {
+    flex-wrap: wrap;
+  }
+  .learned-acts {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .improve-look {
+    width: 100%;
+  }
+  .improve-opt {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+}

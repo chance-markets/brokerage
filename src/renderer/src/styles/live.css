@@ -1,0 +1,17 @@
+/* Live Star Puffs (components/kit/live.ts): a faceless plate, and the face drawn over its star. */
+.lp { position: relative; display: block; width: var(--s); height: var(--s); flex: none; }
+.lp-body { position: absolute; inset: 0; transform-origin: 50% 94.5%; will-change: transform; }
+.lp-body img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+.lp-face { position: absolute; }
+.lp-face svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.lp-floor {
+  position: absolute; left: 20%; right: 20%; top: calc(94.5% - 5px); height: 10px;
+  background: var(--contact); pointer-events: none;
+}
+.lp svg .e-blink, .lp svg .e-happy, .lp svg .m-open, .lp svg .m-o { display: none; }
+.lp svg[data-eyes="blink"] .e-open, .lp svg[data-eyes="happy"] .e-open { display: none; }
+.lp svg[data-eyes="blink"] .e-blink, .lp svg[data-eyes="happy"] .e-happy { display: inline; }
+.lp svg .eye { transform-box: fill-box; transform-origin: center; transition: transform 0.18s var(--spring); }
+.lp svg[data-eyes="wide"] .eye { transform: scale(1.14); }
+.lp svg[data-mouth="open"] .m-smile, .lp svg[data-mouth="o"] .m-smile { display: none; }
+.lp svg[data-mouth="open"] .m-open, .lp svg[data-mouth="o"] .m-o { display: inline; }

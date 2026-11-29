@@ -1,0 +1,577 @@
+/* Money in motion: the little route on sign-in, the journey inside a move, and the forms that start one. */
+
+/* ── the journey: one stop per place the money passes ── */
+.jr {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.jr-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 16px;
+  padding-bottom: 22px;
+}
+.jr-stop:last-child {
+  padding-bottom: 0;
+}
+.jr-node {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+.jr-node .ring {
+  position: absolute;
+  inset: 0;
+}
+.jr-node .ring circle {
+  fill: var(--color-raised);
+  stroke: var(--color-surface-4);
+  stroke-width: 2;
+}
+.jr-node .core {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-surface-4);
+  position: relative;
+}
+.jr-stop.is-done .jr-node .core {
+  width: 22px;
+  height: 22px;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  display: grid;
+  place-items: center;
+}
+.jr-stop.is-done .jr-node .core svg {
+  width: 13px;
+  height: 13px;
+}
+.jr-stop.is-active .jr-node .core {
+  background: var(--color-ink);
+}
+.jr-stop.is-stopped .jr-node .core {
+  background: var(--color-rose-v);
+}
+.jr-track {
+  position: absolute;
+  inset: 0;
+}
+.jr-track circle {
+  fill: none;
+  stroke: var(--color-surface-3);
+  stroke-width: 2;
+}
+.jr-spin {
+  position: absolute;
+  inset: 0;
+  animation: kit-spin 1.6s linear infinite;
+}
+.jr-spin circle {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 22 200;
+}
+/* The rail between two stops: grey ahead, ink behind, a stretch of light while the money is on it. */
+.jr-rail {
+  position: absolute;
+  left: 14.5px;
+  top: 34px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-surface-3);
+  overflow: hidden;
+}
+.jr-rail.is-done {
+  background: var(--color-ink);
+}
+.jr-rail.is-flow > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 45%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent, light-dark(rgba(0, 0, 0, 0.55), rgba(255, 255, 255, 0.6)) 60%, transparent);
+  animation: rail-down 2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+@keyframes rail-down {
+  0% {
+    transform: translateY(-110%);
+  }
+  70%,
+  100% {
+    transform: translateY(240%);
+  }
+}
+.jr-body {
+  min-width: 0;
+  padding-top: 4px;
+}
+.jr-title {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.jr-stop.is-todo .jr-title {
+  color: var(--color-ink-3);
+  font-weight: 400;
+}
+.jr-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+}
+.jr-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+.jr-links a:hover {
+  color: var(--color-ink);
+}
+.jr-links a svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.22s var(--ease);
+}
+.jr-links a:hover svg {
+  transform: translate(1.5px, -1.5px);
+}
+.jr-note {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+/* The seconds tick in place: every digit the same width. */
+.jr-clock b {
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── move forms ── */
+.form-host {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.form-host .t-title {
+  flex: 1;
+}
+.quote {
+  padding: 4px 4px 0;
+}
+.quote .facts dd.is-quiet {
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.quote-lands {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0 0;
+}
+.quote-lands span {
+  font-size: 16px;
+  color: var(--color-ink-3);
+}
+.quote-lands b {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.wallet-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 8px 0 18px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  font-size: 16px;
+  color: var(--color-ink);
+}
+.wallet-line .addr {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* Which wallet: its own icon and name, as it gives them, before its address. */
+.wallet-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 6px;
+  object-fit: contain;
+}
+.wallet-line .wallet-name {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.wallet-line .wallet-name + .addr {
+  color: var(--color-ink-3);
+}
+.wallet-line .t-small {
+  margin-left: auto;
+}
+.max {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--color-lift);
+  transition: background-color 0.18s ease;
+}
+.max:hover {
+  background: var(--color-lift-hover);
+}
+.form-error {
+  font-size: 15px;
+  color: var(--color-rose-v);
+  padding-left: 4px;
+}
+
+/* ── toasts ── */
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast-in {
+  animation: toast-rise 0.32s var(--ease);
+  transition:
+    transform 0.3s var(--ease),
+    opacity 0.3s ease;
+}
+.toast-in.is-leaving {
+  transform: translateY(8px);
+  opacity: 0;
+}
+@keyframes toast-rise {
+  from {
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-rail.is-flow > i {
+    animation: none;
+    display: none;
+  }
+  .jr-spin {
+    animation-duration: 3s;
+  }
+  .net-pick-chev {
+    transition: none;
+  }
+  .toast-in {
+    animation: none;
+  }
+}
+
+/* ── the network a deposit comes from: the chosen one, which opens the list ranked by what the wallet holds ── */
+.net-pick-chev {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--color-ink-3);
+  transition: transform 0.22s var(--ease);
+}
+.net-pick[aria-expanded="true"] .net-pick-chev {
+  transform: rotate(180deg);
+}
+.net-pick-list {
+  gap: 4px;
+}
+/* A network shown rather than picked: the only one a wallet deposits from. */
+.choice.is-static {
+  cursor: default;
+}
+.choice.is-static:hover {
+  background: var(--color-surface-2);
+}
+
+/* ── deposit from Starknet ── */
+.choice.is-wide {
+  grid-column: 1 / -1;
+}
+.choice-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.sn-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  object-fit: contain;
+}
+.sn-line {
+  padding: 0 4px;
+  line-height: 1.45;
+}
+.sn-receive {
+  align-self: center;
+}
+.choice:disabled {
+  cursor: default;
+}
+.choice:disabled:hover {
+  background: var(--color-surface-2);
+}
+.choice:disabled .choice-name {
+  color: var(--color-ink-3);
+}
+.choice:disabled .choice-mark {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.receive {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--color-surface-2);
+}
+.receive-addr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-ink);
+  word-break: break-all;
+}
+.receive-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.receive-foot .text-action {
+  margin-right: -10px;
+  flex: none;
+}
+
+/* ── Send through NEAR Intents ── */
+/* The Send picker: each way out with its own mark, bare. */
+.tab-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.tab-mark > img,
+.tab-mark > svg {
+  flex: none;
+  border-radius: 5px;
+}
+.tabs.send-to .tab {
+  padding: 0 10px;
+}
+/* A phone keeps each way out to one word, so all three fit whole. */
+@media (max-width: 520px) {
+  .tabs.send-to .tab-more {
+    display: none;
+  }
+}
+/* A token with its network's mark on its corner, cut out of the surface it sits on. */
+.ni-token {
+  position: relative;
+  flex: none;
+  display: inline-block;
+}
+.ni-coin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.ni-chain {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  border-radius: 50%;
+  background: var(--color-surface-1);
+  outline: 2px solid var(--color-surface-1);
+}
+.ni-pick .ni-chain {
+  background: var(--color-surface-2);
+  outline-color: var(--color-surface-2);
+}
+.ni-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  color: var(--color-ink-3);
+}
+.ni-change svg {
+  width: 16px;
+  height: 16px;
+}
+.ni-pick:hover .ni-change {
+  color: var(--color-ink);
+}
+.ni-pick:hover .ni-chain {
+  background: var(--color-surface-3);
+  outline-color: var(--color-surface-3);
+}
+.ni-back {
+  align-self: flex-start;
+  margin-left: -12px;
+}
+.ni-list {
+  display: flex;
+  flex-direction: column;
+  max-height: min(420px, 52dvh);
+  margin: 0 -8px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.ni-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px;
+  border-radius: 14px;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+.ni-row:hover {
+  background: var(--color-surface-2);
+}
+.ni-row:hover .ni-chain {
+  background: var(--color-surface-2);
+  outline-color: var(--color-surface-2);
+}
+li[aria-selected="true"] > .ni-row {
+  background: var(--color-surface-2);
+}
+li[aria-selected="true"] > .ni-row .ni-chain {
+  background: var(--color-surface-2);
+  outline-color: var(--color-surface-2);
+}
+.ni-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.ni-row-text b {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.ni-row-text small {
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.ni-row-px {
+  font-size: 15px;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.ni-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ni-wait > .skel:nth-child(odd) {
+  margin-left: 8px;
+}
+.ni-wait-note {
+  color: var(--color-ink-2);
+}
+.ni-none {
+  padding: 16px 8px;
+  font-size: 15px;
+  color: var(--color-ink-3);
+}
+
+/* ── Deposit from another network: the coin's amount, then where to send it ── */
+/* The amount in the coin's own units: its symbol after the number, a step quieter. */
+.money.is-unit {
+  padding-right: 26px;
+}
+.money.is-unit > span {
+  flex: none;
+  font-size: 22px;
+}
+/* The one-time address: its code beside it, the words and the copy under the amount to send. */
+.ni-box {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+/* Dark on light in both themes, with its quiet zone, so any phone camera reads it. */
+.qr {
+  display: block;
+  flex: none;
+}
+.qr-paper {
+  fill: #ffffff;
+}
+.qr-ink {
+  fill: #0b0b0f;
+}
+.ni-send {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.ni-send-what {
+  padding: 0 4px;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--color-ink-2);
+}
+.ni-send-what b {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+@media (max-width: 560px) {
+  .ni-box {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .ni-send {
+    width: 100%;
+  }
+}

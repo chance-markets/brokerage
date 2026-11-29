@@ -1,0 +1,461 @@
+/*
+ * Spot: Shielded Spot's tiles and grid (spot.css), with the account's own head over what it holds, a Buy | Sell
+ * ticket, and each token's network on its mark. Only what differs is here.
+ */
+
+/* A token's mark with its network's on the corner, cut out of whatever it sits on. */
+.oc-mark {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.oc-mark > .sp-mark,
+.oc-mark > .coin-mark {
+  display: block;
+}
+/* A token with no mark of its own: its letter stands in the middle of the mark's place. */
+.oc-mark > .coin-mark.letter {
+  display: grid;
+}
+.oc-net {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-surface-1);
+  box-shadow: 0 0 0 2px var(--color-surface-1);
+  transition:
+    background-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.oc-net svg {
+  display: block;
+}
+/* The cut follows the surface under it as rows light up. */
+button.sp-row:hover .oc-net,
+.sw-pick-row.is-active .oc-net,
+button.sp-swap:hover .oc-net {
+  background: var(--color-surface-2);
+  box-shadow: 0 0 0 2px var(--color-surface-2);
+}
+.sp-row[aria-pressed="true"] .oc-net,
+.sw-pick-row[aria-selected="true"] .oc-net {
+  background: var(--color-surface-3);
+  box-shadow: 0 0 0 2px var(--color-surface-3);
+}
+.sw-token .oc-net {
+  right: -2px;
+  bottom: -2px;
+  background: var(--color-lift);
+  box-shadow: 0 0 0 1.5px var(--color-lift);
+}
+.sw-token:hover .oc-net,
+.sw-token[aria-expanded="true"] .oc-net {
+  background: var(--color-lift-hover);
+  box-shadow: 0 0 0 1.5px var(--color-lift-hover);
+}
+
+/*
+ * ── the page, as an exchange lays it out: the chart with the tokens held under it | the trade, the account and the
+ * trades made ──
+ * Wide, the page fits the window and the chart takes what's left; narrower, it scrolls and each tile takes its own height.
+ */
+.sp.oc {
+  grid-template-columns: minmax(0, 1fr) 372px;
+  grid-template-rows: auto auto minmax(0, 1fr) clamp(200px, 27vh, 300px);
+  grid-template-areas:
+    "chart swap"
+    "chart acct"
+    "chart swaps"
+    "hold swaps";
+}
+.oc-acct {
+  grid-area: acct;
+}
+@media (max-width: 1439px) {
+  .sp.oc {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: auto auto auto auto;
+  }
+  .sp.oc .sp-hold {
+    max-height: 380px;
+  }
+}
+/* Narrower: the chart, the trade beside the account over the trades made, then the tokens held. */
+@media (max-width: 1179px) {
+  .sp.oc {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "chart chart"
+      "swap acct"
+      "swap swaps"
+      "hold hold";
+  }
+  .sp.oc .sp-side {
+    display: contents;
+  }
+  .sp.oc .sp-side > .sw {
+    grid-area: swap;
+  }
+}
+@media (max-width: 759px) {
+  .sp.oc {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "chart"
+      "swap"
+      "acct"
+      "hold"
+      "swaps";
+  }
+}
+
+/* ── the account, beside the trade: what it's worth with Deposit, then the balance and the tokens in words ── */
+.oc-acct {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 16px 20px;
+}
+.oc-acct-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+.oc-acct-total {
+  min-width: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.oc-acct-total .acct-wait {
+  font-size: 18px;
+}
+.oc-acct-line {
+  margin: 4px 0 0;
+  min-height: 21px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.oc-acct .acct-move {
+  margin: 10px -10px 0;
+}
+
+/* ── the tokens held, under the chart: one row of figures each (name, amount, price, value) ── */
+.oc-hold {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 8px 8px;
+  container-type: inline-size;
+}
+.oc-hold .sp-hold-list {
+  display: flex;
+  flex-direction: column;
+}
+.oc-held-cols,
+.sp-row.oc-held {
+  grid-template-columns: 32px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr);
+}
+.oc-held-cols {
+  display: grid;
+  gap: 12px;
+  padding: 0 12px 6px;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.oc-held-cols span:first-child {
+  grid-column: 1 / span 2;
+}
+.oc-held-cols span:not(:first-child) {
+  text-align: right;
+}
+.sp-row.oc-held {
+  min-height: 54px;
+}
+.oc-held-num {
+  min-width: 0;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sp-row.oc-held .sp-row-amt small {
+  display: none;
+}
+/* Narrow: each token reads as its worth over its amount, as the list always did. */
+@container (max-width: 559px) {
+  .oc-held-cols {
+    display: none;
+  }
+  .sp-row.oc-held {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    min-height: 60px;
+  }
+  .oc-held-num {
+    display: none;
+  }
+  .sp-row.oc-held .sp-row-amt small {
+    display: block;
+  }
+}
+.oc-hold-empty {
+  flex-direction: row;
+  gap: 14px;
+  min-height: 96px;
+}
+.oc-hold-note {
+  padding: 28px 16px;
+  font-size: 15px;
+  color: var(--color-ink-3);
+  text-align: center;
+}
+
+/* ── the chart's range and its look, side by side under it ── */
+.oc-tf {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+/* ── the trade ── */
+.oc-ticket .sw-head {
+  padding-left: 0;
+}
+/* Dollars are typed as dollars. */
+.oc-cur {
+  flex: none;
+  margin-right: -2px;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--color-ink-3);
+}
+/* What a trade that asks once is asking about: a caution, in the palette's amber, not an error's rose. */
+.oc-steep {
+  padding-left: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-amber-v);
+  text-wrap: pretty;
+}
+
+/* ── the token list ── */
+.sw-pick-group {
+  padding: 12px 12px 6px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  list-style: none;
+}
+.sw-pick-group:first-child {
+  padding-top: 4px;
+}
+.sw-pick-row.is-skel {
+  cursor: default;
+}
+.sw-pick-row.is-skel .sw-pick-name,
+.sw-pick-row.is-skel .sw-pick-amt {
+  gap: 6px;
+}
+.sw-pick-amt small.is-long {
+  color: var(--color-long);
+}
+.sw-pick-amt small.is-short {
+  color: var(--color-short);
+}
+
+/* ── the token picker: a dialog of its own, its list scrolling inside it, and the networks beside it ── */
+.dialog.oc-picker {
+  width: 520px;
+  height: min(720px, calc(100dvh - 32px));
+  padding-bottom: 18px;
+}
+.dialog.oc-picker.has-nets {
+  width: 780px;
+}
+.oc-picker .dialog-body {
+  flex: 1;
+  min-height: 0;
+  margin-top: 18px;
+  gap: 14px;
+}
+/* Crypto or Stocks, over the list. */
+.oc-picker .oc-kinds {
+  align-self: flex-start;
+}
+.oc-picker-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.has-nets .oc-picker-body {
+  grid-template-columns: 212px minmax(0, 1fr);
+  gap: 18px;
+}
+/* Stocks have no networks to narrow to: the list takes the dialog's whole width, which stays as it was. */
+.has-nets.is-stocks .oc-picker-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.oc-picker .sw-pick {
+  min-height: 0;
+}
+/* The list takes the room it needs and scrolls past that, so a line under it stays by the search. */
+.oc-picker .sw-pick-rows {
+  flex: 0 1 auto;
+}
+.oc-picker .sw-pick .input-wrap {
+  margin: 0;
+}
+.oc-picker .sw-pick-none {
+  overflow-wrap: anywhere;
+}
+/* The networks, listed the way the sidebar lists places: on its grey, the one chosen on white. */
+.oc-nets {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: var(--radius-row);
+  background: var(--color-surface-0);
+}
+.oc-net-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: var(--place-h);
+  padding: 0 12px;
+  border-radius: var(--radius-v);
+  color: var(--color-ink-2);
+  font-size: 16px;
+  text-align: left;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+.oc-net-pick:hover {
+  background: var(--color-surface-3);
+  color: var(--color-ink);
+}
+.oc-net-pick[aria-checked="true"] {
+  background: var(--color-surface-1);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.oc-net-mark {
+  flex: none;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  transition: transform 0.22s var(--ease);
+}
+.oc-net-mark svg {
+  display: block;
+}
+/* The one-colour mark is a phone's, for the networks not chosen. */
+.oc-net-mark .is-quiet {
+  display: none;
+  color: var(--color-ink-3);
+}
+@media (hover: hover) {
+  .oc-net-pick:hover > .oc-net-mark {
+    transform: rotate(-7deg);
+  }
+}
+/* All of them: the first four marks, together. */
+.oc-all {
+  grid-template-columns: repeat(2, 11px);
+  gap: 2px;
+  place-content: center;
+}
+/* Spot's own mark (Home's tile, a move into or out of Spot): the same four, two by two, at a mark's size. */
+.spot-mark {
+  display: grid;
+  grid-template-columns: repeat(2, 14px);
+  grid-template-rows: repeat(2, 14px);
+  gap: 2px;
+  width: 30px;
+  height: 30px;
+}
+.spot-mark svg {
+  display: block;
+}
+
+@media (max-width: 680px) {
+  .has-nets .oc-picker-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 12px;
+  }
+  /* On a phone the networks are rows of their marks, five to a row: the chosen one in full colour, the rest quiet. */
+  .oc-nets {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    justify-items: center;
+    gap: 4px 0;
+    padding: 0;
+    background: none;
+  }
+  .oc-net-pick {
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .oc-net-pick:hover,
+  .oc-net-pick[aria-checked="true"] {
+    background: none;
+  }
+  /* Not chosen: each mark in one quiet colour, the same in either theme whatever its own colours are. */
+  .oc-net-pick[aria-checked="false"] .oc-net-mark svg:not(.is-quiet) {
+    display: none;
+  }
+  .oc-net-pick[aria-checked="false"] .oc-net-mark .is-quiet {
+    display: block;
+  }
+  .oc-net-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 560px) {
+  .dialog.oc-picker {
+    height: calc(100dvh - 20px);
+    padding-bottom: 12px;
+  }
+}
+
+@media (max-width: 759px) {
+  .oc-cur {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-net,
+  .oc-net-pick,
+  .oc-net-mark {
+    transition: none;
+  }
+}

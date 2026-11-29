@@ -1,0 +1,44 @@
+appId: cc.chance.brokerage
+productName: Chance Brokerage
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asarUnpack:
+  - "**/*.node"
+# New versions: the app reads latest-mac.yml here and downloads the zip beside it (scripts/release-mac.sh puts them
+# there, with the DMG people download).
+publish:
+  provider: generic
+  url: https://downloads.chance.cc/brokerage
+mac:
+  category: public.app-category.finance
+  icon: build/icon.png
+  # Needed for notarization; Electron's default entitlements keep the app working under it.
+  hardenedRuntime: true
+  # One build for every Mac, Apple silicon and Intel. The zip is what the app updates itself from.
+  artifactName: Chance-Brokerage-${version}-${arch}.${ext}
+  target:
+    - target: dmg
+      arch: [universal]
+    - target: zip
+      arch: [universal]
+# The installer window: the app on the left, the Applications folder on the right with the team waiting by it
+# (build/background.tiff, 1x and 2x; the icons' centres match its art).
+dmg:
+  background: build/background.tiff
+  iconSize: 128
+  contents:
+    - x: 170
+      y: 222
+    - x: 505
+      y: 222
+      type: link
+      path: /Applications
+win:
+  icon: build/icon.png
+  target: nsis
+nsis:
+  oneClick: true

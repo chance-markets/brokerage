@@ -1,0 +1,1116 @@
+/*
+ * What only the desktop has: its first run, its settings, Self Improvement, and the window's own edges. Every colour,
+ * radius and size is Brokerage's (app/globals.css); surfaces separate by tone, never by drawn lines or shadows.
+ */
+
+:root {
+  --font-geist: "Geist Sans";
+}
+
+body {
+  background: var(--color-surface-0);
+}
+
+.boot {
+  min-height: 100dvh;
+  background: var(--color-surface-0);
+}
+
+/*
+ * The window drags from anywhere that isn't content: the sidebar, the edges around the island, the top of each page
+ * and each chat's header (macOS keeps its buttons at the top left). Whatever can be clicked or typed in never drags.
+ */
+.side-drag,
+.ob-drag,
+.window,
+.side,
+.chat-head,
+.rail-head,
+.agents-head,
+.market-head,
+.page > .t-title {
+  -webkit-app-region: drag;
+}
+.island,
+.scrim {
+  -webkit-app-region: no-drag;
+}
+.side-drag {
+  height: 30px;
+  flex: none;
+}
+.ob-drag {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 44px;
+  z-index: 1;
+}
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary,
+dialog,
+[role="button"],
+[role="radio"],
+[role="tab"],
+[role="switch"],
+[role="dialog"],
+[contenteditable] {
+  -webkit-app-region: no-drag;
+}
+
+/* ── first run ── */
+
+.ob-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 72px 24px 56px;
+  background: var(--color-surface-0);
+}
+.ob-brand {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--color-ink);
+  z-index: 2;
+  pointer-events: none;
+}
+/* One onboarding step. Not ".ob": the web's options order book carries that class. */
+.ob-step {
+  width: min(100%, 560px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+.ob-ai,
+.ob-team {
+  width: min(100%, 620px);
+}
+.ob-head {
+  margin: 6px 0 0;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-wrap: balance;
+  max-width: 18ch;
+}
+.ob-ai .ob-head,
+.ob-team .ob-head {
+  max-width: 22ch;
+}
+.ob-line {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-hint);
+  text-wrap: pretty;
+}
+.ob-step .pill-lg {
+  margin-top: 8px;
+  min-width: 240px;
+}
+.cast {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  min-height: 120px;
+}
+.ob-code {
+  margin: 6px 0 0;
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  padding: 14px 28px;
+  border-radius: var(--radius-v);
+  background: var(--color-surface-2);
+}
+.ob-wait {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-hint);
+  font-size: 15px;
+}
+.ob-people {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  text-align: left;
+}
+.ob-people li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-row);
+  background: var(--color-surface-1);
+}
+.ob-person {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--color-hint);
+}
+.ob-person b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* ── the AI picker ── */
+
+.ai-pick {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+.ai-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-row {
+  border-radius: var(--radius-row);
+  background: var(--color-surface-1);
+  transition: background 0.16s ease;
+}
+.dsk-settings .ai-row {
+  background: var(--color-surface-2);
+}
+.ai-row.is-on {
+  background: var(--color-surface-3);
+}
+.ai-row.is-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.ai-choose {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 18px 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.ai-choose:disabled {
+  cursor: default;
+}
+.ai-choose:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+/* The pick: a ring that fills, centred on its row. */
+.ai-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--color-edge-3);
+  display: grid;
+  place-items: center;
+}
+.ai-dot::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  transform: scale(0);
+  transition: transform 0.16s ease;
+}
+.ai-row.is-on .ai-dot {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.ai-row.is-on .ai-dot::after {
+  transform: scale(1);
+}
+.ai-choose:disabled .ai-dot {
+  opacity: 0.4;
+}
+.ai-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ai-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.ai-line {
+  font-size: 13px;
+  color: var(--color-hint);
+}
+/* What's left of the AI's plan, as it last said: a tone up from the line above, and the ink itself when it's used up. */
+.ai-limit {
+  color: var(--color-ink-2);
+}
+.ai-limit.is-out {
+  color: var(--color-ink);
+  font-weight: 550;
+}
+.ai-state {
+  font-size: 13px;
+  color: var(--color-hint);
+  white-space: nowrap;
+}
+.ai-state.is-ready {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.ai-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  /* Under the name: the row's padding, the dot, the mark and their gaps. */
+  padding: 0 18px 14px 86px;
+}
+/* A device code to type on the page that opened: large, spaced out, easy to read across. */
+.ai-code {
+  flex-basis: 100%;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.ai-code-value {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  user-select: all;
+}
+.ai-more {
+  align-self: flex-start;
+  margin: 6px 0 0 4px;
+}
+.ai-acts .form-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+.ai-key {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 260px;
+}
+.ai-key .input {
+  flex: 1;
+}
+.ai-tune {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* ── settings ── */
+
+.dsk-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 24px;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-0);
+}
+.dsk-sec-head {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.dsk-sec-line {
+  margin: 0;
+  color: var(--color-hint);
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+.dsk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dsk-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 15px;
+}
+.dsk-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 24px;
+  font-size: 15px;
+}
+.dsk-facts dt {
+  color: var(--color-hint);
+}
+.dsk-facts dd {
+  margin: 0;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.dsk-mono {
+  font-variant-numeric: tabular-nums;
+}
+.dsk-quiet {
+  color: var(--color-hint);
+  font-size: 14px;
+}
+/* A lone text action sits at its own width, its words on the section's edge. */
+.dsk-sec > .text-action {
+  align-self: flex-start;
+  margin-left: -12px;
+}
+.dsk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.dsk-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dsk-confirm p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-ink);
+  max-width: 60ch;
+}
+.dsk-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+
+/* ── the web's screens, where the desktop differs ── */
+
+/* Agents here run on the person's own AI: Brokerage's free daily steps don't apply, and the title sits level with
+   its buttons. */
+.page.agents > .agents-head {
+  align-items: center;
+}
+.page.agents > .agents-head .t-small {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-dot::after,
+  .ai-row {
+    transition: none;
+  }
+}
+
+/* The AI's own mark, bare, in the text's colour; dimmed with its row when it can't be picked. */
+.ai-mark {
+  color: var(--color-ink);
+}
+.ai-choose:disabled .ai-mark {
+  opacity: 0.4;
+}
+
+/* An agent's AI, in its chat's header: its mark and name, quiet until hovered. */
+.engine {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  flex: none;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+  background: var(--color-surface-2);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.engine:hover {
+  color: var(--color-ink);
+  background: var(--color-surface-3);
+}
+.engine:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.engine-dialog .ai-list {
+  margin-top: 4px;
+}
+.engine-dialog .ai-row {
+  background: var(--color-surface-2);
+}
+.engine-dialog .ai-row.is-on {
+  background: var(--color-surface-3);
+}
+.engine-dialog .ai-choose {
+  grid-template-columns: 18px 22px minmax(0, 1fr) auto;
+}
+.engine-dialog .ai-tune {
+  margin-top: 16px;
+}
+.engine-note {
+  margin-top: 12px;
+}
+.engine-acts {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+/*
+ * A money place on a computer that isn't connected (or a screen that stopped): the puff, one line, the way in (and
+ * the code while it waits), in the middle of the island.
+ */
+.page:has(> .money-gate) {
+  flex: 1;
+}
+.money-gate .ob-code {
+  margin-top: 20px;
+}
+.money-gate .ob-wait {
+  margin-top: 16px;
+}
+.money-gate .text-action {
+  margin-top: 12px;
+}
+.money-gate .form-error {
+  margin-top: 12px;
+}
+
+/* The first run: what signing in brings, a line each with its own marks; signing in first, skipping quieter. */
+.ob-gains {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 480px);
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.ob-gain {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+}
+.ob-gain-marks {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  color: var(--color-ink);
+}
+.ob-gain-marks > svg {
+  flex: none;
+}
+.ob-gain-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.ob-gain-copy b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.ob-gain-copy span {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-hint);
+}
+.ob-ways {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.ob-skip {
+  font-size: 14.5px;
+  color: var(--color-ink-3);
+}
+.ob-skip:hover {
+  color: var(--color-ink);
+}
+
+/* Signed out: the way in, kept at hand at the foot of the sidebar. */
+
+/* ── connectors ── */
+
+/*
+ * A maker's own icon, cut to one rounded square with a lip in its own shade so a white one holds, as Brokerage's App
+ * Store shows apps. Without one, the name's first letter, bare; "your own" is a bare plus in the same place.
+ */
+.cn-mark {
+  position: relative;
+  flex: none;
+  width: var(--s, 40px);
+  height: var(--s, 40px);
+  border-radius: 23%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  transition: transform 0.22s var(--ease);
+}
+.cn-mark > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.cn-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.08));
+  pointer-events: none;
+}
+.cn-mark.is-letter {
+  overflow: visible;
+  color: var(--color-ink-2);
+  font-size: calc(var(--s, 40px) * 0.62);
+  font-weight: 600;
+  line-height: 1;
+}
+.cn-mark.is-letter::after {
+  content: none;
+}
+/* The capital sits on the square's true middle: its box is trimmed to the cap height and the baseline. */
+.cn-mark.is-letter > span {
+  display: block;
+  text-box: trim-both cap alphabetic;
+}
+.cn-mark.is-plus {
+  overflow: visible;
+  color: var(--color-ink-2);
+}
+.cn-mark.is-plus::after {
+  content: none;
+}
+
+/* One entry: its mark, its name over one line, and what can be done with it at the end. */
+.cn-item,
+.cn-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-row);
+  background: var(--color-surface-1);
+}
+.cn-item {
+  min-height: 72px;
+}
+.cn-row {
+  min-height: 64px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.cn-item.is-skel {
+  background: var(--color-surface-1);
+}
+.cn-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cn-name {
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cn-sub {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.cn-sub.is-oops {
+  color: var(--color-rose-v);
+}
+.cn-sub.is-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cn-sub.is-busy > .spin {
+  width: 14px;
+  height: 14px;
+}
+.cn-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cn-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--pill-sm);
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+.cn-done.is-quiet {
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.cn-done > svg {
+  flex: none;
+}
+.cn-key {
+  margin-top: 8px;
+}
+.cn-key > .input {
+  height: 44px;
+  font-size: 16px;
+}
+/* A mark tips as the pointer finds its entry, as the App Store's do. */
+@media (hover: hover) {
+  .cn-item:hover .cn-mark:not(.is-plus) {
+    transform: rotate(-7deg);
+  }
+}
+
+/* The screen: the computer's connectors, then the catalog two to a row, kept to the window for a handful of them. */
+.page.cn-page {
+  gap: 16px;
+  padding-bottom: 24px;
+}
+.cn-grid > .cn-item {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.cn-mine {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cn-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cn-trust .tab {
+  padding: 0 12px;
+}
+.cn-remove {
+  color: var(--color-ink-3);
+}
+
+/* The first run: the same entries, one to a row, the width of the AI picker. */
+.cn-pick {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.cn-pick > .cn-item {
+  min-height: 64px;
+  padding: 10px 14px;
+}
+
+/* Your own: a link or a command. */
+.dialog.cn-own {
+  width: 520px;
+}
+.cn-area {
+  width: 100%;
+  min-height: 76px;
+  border: 0;
+  border-radius: var(--radius-row);
+  padding: 14px 22px;
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  resize: none;
+  outline: none;
+  transition: box-shadow 0.18s ease;
+}
+.cn-area::placeholder {
+  color: var(--color-hint);
+}
+.cn-area:focus {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.cn-note {
+  margin: 0;
+  padding-left: 4px;
+  font-size: 15px;
+  color: var(--color-ink-2);
+}
+.dialog.cn-own .actions {
+  margin-top: 6px;
+}
+
+@media (max-width: 1020px) {
+  .cn-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-mark,
+  .cn-area {
+    transition: none;
+  }
+}
+
+/* Skipped signing in: the accounts to bring, as wide as the picker. */
+.ob-accounts {
+  width: min(100%, 720px);
+}
+.ob-accounts .ob-head {
+  max-width: 22ch;
+}
+
+/* ── the agents' browser ── */
+
+/*
+ * A third column on the page's grey, beside the island: who's browsing and the page's address on the grey, as the
+ * sidebar's words are, over the page itself in a white island of its own. The live page is a view the main process lays
+ * exactly over .bw-page, with the same corners; under it, the page's last picture, for while something covers it.
+ */
+:root {
+  --bw-w: clamp(320px, 30vw, 560px);
+}
+.window:has(> .bw) {
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--bw-w);
+}
+/* The page doesn't bounce under the live page, which can't bounce with it. */
+html:has(.bw) {
+  overscroll-behavior: none;
+}
+.bw {
+  position: sticky;
+  top: calc(var(--banner-h) + var(--inset));
+  align-self: start;
+  height: calc(100dvh - var(--banner-h) - var(--inset) * 2);
+  margin: var(--inset) var(--inset) var(--inset) 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  animation: bw-in 0.26s var(--ease);
+}
+@keyframes bw-in {
+  from {
+    transform: translateX(18px);
+  }
+}
+.bw-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 0 4px 8px;
+}
+.bw-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The face of the agent browsing, bare; it bobs while a step of its runs, as it does in the team's list. */
+.bw-face,
+.place-web-face {
+  flex: none;
+  object-fit: contain;
+  transform-origin: 50% 90%;
+}
+.bw-face {
+  width: 26px;
+  height: 26px;
+  margin-right: -2px;
+}
+.bw-face.is-busy,
+.place-web-face.is-busy {
+  animation: rail-busy 1.5s var(--ease) infinite;
+}
+.bw-close,
+.bw-out {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  color: var(--color-ink-2);
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+.bw-close {
+  width: 36px;
+  height: 36px;
+}
+.bw-out {
+  width: 30px;
+  height: 30px;
+}
+.bw-close:hover,
+.bw-out:hover {
+  color: var(--color-ink);
+  background: var(--wash-hover);
+}
+.bw-close svg {
+  width: 18px;
+  height: 18px;
+}
+.bw-out svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.22s var(--ease);
+}
+.bw-out:hover svg {
+  transform: translate(1.5px, -1.5px);
+}
+/* Where the page is: its site in ink, the rest quieter, on one line; it can be selected and copied. */
+.bw-where {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 3px 8px 8px;
+  font-size: 14px;
+  color: var(--color-hint);
+  -webkit-app-region: no-drag;
+}
+.bw-where > .spin {
+  width: 14px;
+  height: 14px;
+}
+.bw-address {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+.bw-address b {
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.bw-page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  /* The island's corners; the main process gives the live page the same (view.ts). */
+  border-radius: var(--radius-v2);
+  overflow: hidden;
+  background: var(--color-surface-1);
+  -webkit-app-region: no-drag;
+}
+.bw-still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.bw-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 28px 48px;
+  text-align: center;
+}
+.bw-empty p {
+  margin: 0;
+  max-width: 24ch;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-ink-3);
+  text-wrap: balance;
+}
+
+/* A newer version of the app, above History: in full ink, with the version after it; its arrow dips on hover. */
+.place-new {
+  color: var(--color-ink);
+}
+a.place.place-new:hover > svg {
+  transform: translateY(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  a.place.place-new:hover > svg {
+    transform: none;
+  }
+}
+
+/* Its row in the sidebar: a switch for the panel, not a place, so it's in ink while the panel is open. */
+button.place {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+button.place:hover {
+  background: var(--color-surface-3);
+  color: var(--color-ink);
+}
+button.place:hover > svg {
+  transform: rotate(-7deg);
+}
+.place-web[aria-pressed="true"] {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.place-web-face {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+}
+
+/* With the browser open, the island is as narrow as on a small window: the chat's header keeps the agent's name
+   whole, and the connectors line up one to a row. */
+.window:has(> .bw) .chat-rules {
+  display: none;
+}
+.window:has(> .bw) .cn-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* With the browser open, an agent's settings float over the chat, clear of the browser. */
+@media (min-width: 1241px) {
+  .window:has(> .bw) .desk:has(> .set-panel) {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  .window:has(> .bw) .set-panel {
+    position: fixed;
+    align-self: auto;
+    z-index: 30;
+    top: calc(var(--banner-h) + var(--inset) + 10px);
+    bottom: calc(var(--inset) + 10px);
+    width: min(392px, calc(100vw - 2 * var(--inset) - 20px));
+    height: auto;
+    margin: 0;
+  }
+}
+.window:has(> .bw) .set-panel {
+  right: calc(var(--bw-w) + var(--inset) + 10px);
+}
+
+/* The narrowest window, where the sidebar is a bar over the island: the browser floats over the island's right side. */
+@media (max-width: 900px) {
+  .window:has(> .bw) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bw {
+    position: fixed;
+    /* Fixed, it takes its height from top and bottom: aligned to the start, it would shrink to its words. */
+    align-self: auto;
+    z-index: 30;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: min(380px, calc(100vw - 16px));
+    height: auto;
+    margin: 0;
+    padding: 0 8px 8px;
+    border-radius: var(--radius-v2);
+    background: var(--color-surface-2);
+  }
+  .window:has(> .bw) .set-panel {
+    right: calc(var(--inset) + 10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bw,
+  .bw-face.is-busy,
+  .place-web-face.is-busy {
+    animation: none;
+  }
+  .bw-out svg {
+    transition: none;
+  }
+}

@@ -1,0 +1,1374 @@
+/*
+ * Perps: the terminal as white tiles on the page grey, the island split into its parts. Markets | the chart over
+ * your trades | the account over the order ticket. Tone separates everything; nothing is drawn with a line.
+ */
+
+.island:has(> .term) {
+  background: transparent;
+  border-radius: 0;
+}
+
+.term {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr) 360px;
+  grid-template-rows: minmax(0, 1fr) minmax(220px, 33%);
+  grid-template-areas:
+    "markets chart side"
+    "markets trades side";
+  gap: var(--inset);
+  height: calc(100dvh - var(--banner-h) - var(--inset) * 2);
+  min-height: 700px;
+}
+
+.tile {
+  background: var(--color-surface-1);
+  border-radius: var(--radius-v2);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── markets ── */
+.term-markets {
+  grid-area: markets;
+  padding: 14px 8px 8px;
+}
+.ml {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.ml-search {
+  margin: 0 4px 10px;
+}
+/* Crypto or Tradfi, under the search: the same pill tabs as everywhere else, the width of the column. */
+.tabs.ml-groups {
+  flex: none;
+  width: auto;
+  margin: 0 4px 8px;
+}
+.ml-search .input {
+  height: 44px;
+  font-size: 16px;
+  padding-right: 64px;
+}
+.ml-key {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-hint);
+  pointer-events: none;
+}
+.ml-note {
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.ml-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  outline: none;
+  scrollbar-width: thin;
+}
+.ml-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 12px;
+  border-radius: var(--radius-row);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.ml-row.is-skel {
+  cursor: default;
+}
+.ml-row.is-skel .ml-name,
+.ml-row.is-skel .ml-px {
+  gap: 6px;
+}
+.ml-row.is-active {
+  background: var(--color-surface-2);
+}
+.ml-row[aria-selected="true"] {
+  background: var(--color-surface-3);
+}
+.ml-name,
+.ml-px {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.ml-name {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.ml-px {
+  align-items: flex-end;
+  font-size: 15px;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ml-name small,
+.ml-px small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ml-px small.is-long {
+  color: var(--color-long);
+}
+.ml-px small.is-short {
+  color: var(--color-short);
+}
+.coin-mark {
+  display: block;
+  flex: none;
+  color: var(--color-ink);
+}
+/* A Tradfi company's own mark, in the same ink as the crypto marks: its shape only, no tile. */
+.coin-mark.is-tradfi {
+  background: currentColor;
+  -webkit-mask: var(--mark) center / 84% no-repeat;
+  mask: var(--mark) center / 84% no-repeat;
+}
+.coin-mark.letter {
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-ink-3);
+}
+
+/* The switcher's menu: the same list, floating. */
+.ms-menu {
+  position: fixed;
+  z-index: 45;
+  width: min(360px, calc(100vw - 32px));
+  padding: 10px 6px 6px;
+}
+.ml-menu {
+  min-height: 0;
+}
+
+/* ── chart ── */
+.term-chart {
+  grid-area: chart;
+  padding: 18px 20px 12px;
+  overflow: hidden;
+}
+.mh {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  padding: 0 2px 14px;
+}
+.mh-id {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.mh-static,
+.ms-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mh-switch {
+  display: none;
+}
+.ms-btn {
+  margin: -6px -4px -6px -8px;
+  padding: 6px 10px 6px 8px;
+  border-radius: var(--radius-row);
+  text-align: left;
+  transition: background-color 0.18s ease;
+}
+.ms-btn:hover,
+.ms-btn[aria-expanded="true"] {
+  background: var(--color-surface-2);
+}
+.ms-chev {
+  width: 18px;
+  height: 18px;
+  color: var(--color-ink-3);
+  transition: transform 0.22s var(--ease);
+}
+.ms-btn[aria-expanded="true"] .ms-chev {
+  transform: rotate(180deg);
+}
+.mh-title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.mh-coin {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+.mh-title small {
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.mh-px {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mh-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 30px;
+}
+.mh-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.mh-stat span {
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.mh-stat b {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mh-stat b.is-long {
+  color: var(--color-long);
+}
+.mh-stat b.is-short {
+  color: var(--color-short);
+}
+.pc-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 -6px;
+}
+/* The chart and, beside it, the order book (closable): the same book as on Predictions, styled there. */
+.pc-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+}
+.pc-row > .pc-host {
+  min-width: 0;
+}
+.pm-book-mid .pb-pct {
+  margin-left: 6px;
+  color: var(--color-ink-3);
+}
+/* The book's filters, as on Hyperliquid: price grouping on the left, the unit on the right. Native pickers, quietly
+   dressed, with the house chevron; the text lines up with the columns under them. */
+.pb-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 2px;
+}
+.pb-pick {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.pb-pick select {
+  -webkit-appearance: none;
+  appearance: none;
+  max-width: 132px;
+  height: 28px;
+  padding: 0 24px 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+.pb-pick select:hover {
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+}
+.pb-pick select:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.pb-pick select:disabled {
+  cursor: default;
+}
+.pb-pick::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1.5px solid var(--color-ink-3);
+  border-bottom: 1.5px solid var(--color-ink-3);
+  border-radius: 0 0 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+/* Wide terminals measure the chart tile, so a narrow one keeps the book to price and size (see predictions.css). */
+@media (min-width: 1180px) {
+  .term-chart {
+    container-type: inline-size;
+  }
+}
+.pc-skel {
+  position: absolute;
+  inset: 8px 6px 4px;
+  width: auto;
+  height: auto;
+  border-radius: 18px;
+  background: var(--color-surface-2);
+}
+.pc-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  color: var(--color-ink-3);
+  pointer-events: none;
+}
+.tf {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 10px;
+}
+.tf-live {
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.tf-credit {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--color-hint);
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+.tf-credit:hover {
+  color: var(--color-ink);
+}
+
+/* ── your trades ── */
+.term-trades {
+  grid-area: trades;
+  padding: 12px 8px 6px 12px;
+}
+.pt-head {
+  padding: 0 4px 6px 0;
+}
+.pt-count {
+  margin-left: 7px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.pt-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.pt-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+}
+.pt-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+}
+.pt-skel-end {
+  margin-left: auto;
+}
+.pt-note {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 12px;
+  font-size: 15px;
+  color: var(--color-ink-3);
+}
+.pt {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 15px;
+  color: var(--color-ink);
+}
+.pt th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface-1);
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+}
+.pt td {
+  padding: 9px 12px;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.14s ease;
+}
+.pt tbody tr:hover td {
+  background: var(--color-surface-2);
+}
+.pt tbody tr td:first-child {
+  border-radius: 16px 0 0 16px;
+}
+.pt tbody tr td:last-child {
+  border-radius: 0 16px 16px 0;
+}
+.pt .n {
+  text-align: right;
+}
+.pt td small {
+  display: block;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.pt td.is-long,
+.pt small.is-long {
+  color: var(--color-long);
+}
+.pt td.is-short,
+.pt small.is-short {
+  color: var(--color-short);
+}
+.pt .is-quiet {
+  color: var(--color-ink-3);
+}
+.pt-mkt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pt-mkt-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.pt-coin {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+  text-align: left;
+  transition: color 0.18s ease;
+}
+button.pt-coin:hover {
+  color: var(--color-ink-3);
+}
+.pt-act {
+  width: 1%;
+}
+.pt-when {
+  color: var(--color-ink-3);
+}
+
+/* ── the account and the ticket ── */
+.term-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: var(--inset);
+  min-height: 0;
+}
+.acct {
+  flex: none;
+  padding: 20px 22px;
+}
+.acct-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.acct-name {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.acct-addr {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.18s ease;
+}
+.acct-addr svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.22s var(--ease);
+}
+.acct-addr:hover {
+  color: var(--color-ink);
+}
+.acct-addr:hover svg {
+  transform: translate(1px, -1px);
+}
+.acct-value {
+  margin-top: 16px;
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.acct-wait {
+  display: inline-block;
+  padding: 8px 0 6px;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--color-ink-3);
+}
+.acct-line {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+}
+.acct-line b {
+  font-weight: 500;
+}
+.acct-line b.is-long {
+  color: var(--color-long);
+}
+.acct-line b.is-short {
+  color: var(--color-short);
+}
+.acct-retry {
+  margin-top: 12px;
+  align-self: flex-start;
+}
+.acct-move {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px -10px 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-row);
+  font-size: 15px;
+  color: var(--color-ink);
+  text-align: left;
+  transition: background-color 0.18s ease;
+}
+.acct-move:hover {
+  background: var(--color-surface-2);
+}
+.acct-move > span:not(.puff) {
+  flex: 1;
+  min-width: 0;
+}
+.acct-move:hover .row-chev {
+  transform: translateX(2px);
+}
+.acct-actions {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tk {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px 20px;
+  gap: 14px;
+  scrollbar-width: thin;
+}
+.tk-type {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tk-free {
+  padding: 6px 8px;
+  margin-right: -6px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+button.tk-free:hover {
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+}
+.tk-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tk-label {
+  padding-left: 6px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.tk-money {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 58px;
+  padding: 0 9px 0 22px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  transition: box-shadow 0.18s ease;
+}
+.tk-money > span[aria-hidden] {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+}
+.tk-money input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.tk-money input::placeholder {
+  color: var(--color-edge-3);
+}
+.tk-money:focus-within {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.tk-money.is-oops {
+  box-shadow: inset 0 0 0 2px var(--color-rose-v);
+}
+.tk-money > span.tk-unit {
+  padding-right: 13px;
+  font-size: 15px;
+  font-weight: 400;
+}
+/* Margin, cross or isolated, over the leverage it goes with. A market that allows one, or an open trade, just says it. */
+.tk-mode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+.tk-mode-fixed {
+  padding-right: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+/* Leverage: a slider over the market's whole range, its value beside the label, quick picks under the thumb. */
+.lev {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 4px 0;
+}
+.lev-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.lev-head .tk-label {
+  padding-left: 2px;
+}
+.lev-value {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.lev-slider {
+  --thumb: 24px;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.lev-slider:disabled {
+  cursor: default;
+}
+/* The fill ends under the thumb's centre at every value, with round ends on the whole track. */
+.lev-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-ink) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--p)),
+    var(--color-surface-3) 0
+  );
+}
+.lev-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-surface-3);
+}
+.lev-slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-ink);
+}
+.lev-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((6px - var(--thumb)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-knob);
+  box-shadow: var(--knob-shadow);
+}
+.lev-slider::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-knob);
+  box-shadow: var(--knob-shadow);
+}
+.lev-slider:focus-visible {
+  outline: none;
+}
+.lev-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--color-surface-1), 0 0 0 4px var(--color-ink);
+}
+.lev-slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--color-surface-1), 0 0 0 4px var(--color-ink);
+}
+.lev-marks {
+  position: relative;
+  height: 24px;
+  margin: 0 0 2px;
+}
+.lev-mark {
+  position: absolute;
+  top: 0;
+  left: calc(12px + (100% - 24px) * var(--p));
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color 0.18s ease;
+}
+.lev-mark:hover,
+.lev-mark[aria-pressed="true"] {
+  color: var(--color-ink);
+}
+.tk-note {
+  padding-left: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+}
+.tk-facts {
+  padding: 0 6px;
+}
+.tk-facts dt,
+.tk-facts dd {
+  min-height: 32px;
+  font-size: 15px;
+}
+.tk-facts dd.is-quiet {
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.tk-coins {
+  margin-right: 8px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.tk-go {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+.tk-why {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-ink-3);
+  text-align: center;
+  text-wrap: balance;
+}
+.tk-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+}
+.tk-step p {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--color-ink-2);
+}
+.tk-err {
+  justify-content: center;
+  padding-left: 0;
+  text-align: center;
+}
+
+/* ── narrower: the market column folds into the switcher ── */
+@media (max-width: 1599px) {
+  .term {
+    grid-template-columns: minmax(0, 1fr) 352px;
+    grid-template-areas:
+      "chart side"
+      "trades side";
+  }
+  .term-markets {
+    display: none;
+  }
+  .mh-static {
+    display: none;
+  }
+  .mh-switch {
+    display: block;
+  }
+}
+
+/* ── one column: chart, account, ticket, trades ── */
+@media (max-width: 1179px) {
+  .term {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "chart"
+      "side"
+      "trades";
+  }
+  .term-chart {
+    height: min(580px, 74dvh);
+  }
+  .tk {
+    overflow: visible;
+  }
+  .term-trades {
+    min-height: 240px;
+  }
+  /* An open book goes under the chart, as wide as it, and the tile grows to hold both. */
+  .term-chart:has(.pm-book) {
+    height: auto;
+  }
+  .term-chart:has(.pm-book) .pc-row {
+    flex: none;
+    flex-direction: column;
+  }
+  .term-chart:has(.pm-book) .pc-host {
+    flex: none;
+    height: min(420px, 56dvh);
+  }
+}
+
+/* Tablet: the account and the ticket side by side under the chart. */
+@media (min-width: 760px) and (max-width: 1179px) {
+  .term-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .term-chart {
+    padding: 16px 14px 10px;
+  }
+  .mh {
+    gap: 10px 20px;
+  }
+  .mh-px {
+    font-size: 24px;
+  }
+  .mh-stats {
+    gap: 8px 20px;
+  }
+  .tf-credit {
+    margin-left: 0;
+  }
+  .acct,
+  .tk {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .acct-value {
+    font-size: 34px;
+  }
+  /* Trades as small stacked cards: each value beside its label. */
+  .pt thead {
+    display: none;
+  }
+  .pt,
+  .pt tbody,
+  .pt tr,
+  .pt td {
+    display: block;
+    width: 100%;
+  }
+  .pt tr {
+    margin-bottom: 8px;
+    padding: 6px 0;
+    border-radius: var(--radius-row);
+    background: var(--color-surface-2);
+  }
+  .pt tbody tr:hover td {
+    background: transparent;
+  }
+  /* A card is as wide as the screen: its values wrap under their label rather than push it sideways. */
+  .pt td,
+  .pt .n {
+    display: flow-root;
+    padding: 5px 14px;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pt td::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: 12px;
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--color-ink-3);
+    text-align: left;
+  }
+  .pt td.pt-act {
+    width: 100%;
+    padding-top: 8px;
+  }
+  .pt td.pt-act::before {
+    content: none;
+  }
+  .pt td small {
+    display: inline;
+    margin-left: 8px;
+  }
+  /* What an order waits for reads as its own line under the type. */
+  .pt td small.pt-cond {
+    display: block;
+    margin-left: 0;
+  }
+  .pt-mkt {
+    justify-content: flex-end;
+  }
+  .pt-mkt-text {
+    align-items: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-chev,
+  .acct-addr svg {
+    transition: none;
+  }
+}
+
+/* ── Pro orders: the kind, paired fields, options ── */
+.tk-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin: -6px 0 -2px;
+}
+.tk-kind {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  transition: color 0.18s ease;
+}
+.tk-kind:hover {
+  color: var(--color-ink-2);
+}
+.tk-kind[aria-checked="true"] {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.tk-kind:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+}
+/* Two fields side by side: trigger and limit, a range, take profit and stop loss. */
+.tk-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.tk-money.is-sm {
+  height: 48px;
+  padding: 0 4px 0 16px;
+}
+.tk-money.is-sm input {
+  font-size: 17px;
+}
+.tk-money.is-sm > span.tk-unit {
+  padding-right: 12px;
+  font-size: 14px;
+}
+.tk-hint {
+  padding-left: 8px;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.tk-hint.gain,
+.facts dd.gain {
+  color: var(--color-long);
+}
+.facts dd.loss {
+  color: var(--color-rose-v);
+}
+.tk-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0 4px;
+}
+.tk-select {
+  position: relative;
+  display: block;
+}
+.tk-select select {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 48px;
+  padding: 0 44px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.tk-select select:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+/* The house chevron, drawn here so the native control keeps its own keyboard and picker. */
+.tk-select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  margin-top: -6px;
+  border-right: 2px solid var(--color-ink-3);
+  border-bottom: 2px solid var(--color-ink-3);
+  border-radius: 0 0 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* ── the house checkbox: a tonal square that fills with ink ── */
+.check {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  font-size: 15px;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+.check input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.check-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--color-surface-3);
+  color: var(--color-on-ink);
+  transition: background-color 0.16s ease;
+}
+.check-box svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.16s ease,
+    transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.check:hover .check-box {
+  background: var(--color-edge-3);
+}
+.check input:checked + .check-box {
+  background: var(--color-ink);
+}
+.check input:checked + .check-box svg {
+  opacity: 1;
+  transform: none;
+}
+.check input:focus-visible + .check-box {
+  box-shadow: 0 0 0 2px var(--color-surface-1), 0 0 0 4px var(--color-ink);
+}
+.check input:checked ~ .check-text {
+  color: var(--color-ink);
+}
+
+/* ── open trades: take profit and stop loss, and the two ways to close ── */
+.pt-tpsl {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font: inherit;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color 0.18s ease;
+}
+.pt-tpsl:hover {
+  background: var(--color-surface-2);
+}
+.pt-tpsl .is-quiet,
+.pt-tpsl-sep,
+.pt-add {
+  color: var(--color-ink-3);
+}
+.pt-tpsl:hover .pt-add {
+  color: var(--color-ink);
+}
+.pt-closes {
+  display: inline-flex;
+  gap: 2px;
+}
+.pt-close {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+.pt-close:hover {
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+}
+/* Busy: the word stays, a small spinner comes in before it. */
+.pt-close .spin {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.pt-tpsl:focus-visible,
+.pt-close:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 0;
+}
+@media (max-width: 700px) {
+  .pt-tpsl {
+    margin: -4px -8px -4px 0;
+  }
+  /* On a phone card, the two closes share the row. */
+  .pt-closes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .pt-close {
+    height: 40px;
+    background: var(--color-lift);
+    color: var(--color-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .check-box,
+  .check-box svg {
+    transition: none;
+  }
+}
+
+/* ── sharing a trade: the profit opens its card ── */
+.pt-pnl {
+  display: inline-block;
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font: inherit;
+  color: inherit;
+  text-align: right;
+  white-space: nowrap;
+  transition: background-color 0.18s ease;
+}
+.pt-pnl:hover {
+  background: var(--color-surface-2);
+}
+.pt-pnl:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 0;
+}
+.pt-pnl-go {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  vertical-align: -1px;
+  color: var(--color-ink-3);
+  transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.2, 1), color 0.18s ease;
+}
+.pt-pnl:hover .pt-pnl-go {
+  color: var(--color-ink);
+  transform: translate(1px, -1px);
+}
+.pnl-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--color-surface-2);
+}
+.pnl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pnl-skel {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.pnl-scenes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 2px;
+}
+.pnl-scene {
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  opacity: 0.62;
+  transition: opacity 0.18s ease;
+}
+.pnl-scene img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pnl-scene:hover,
+.pnl-scene[aria-checked="true"] {
+  opacity: 1;
+}
+.pnl-scene[aria-checked="true"] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.pnl-scene:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.pnl-opts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+}
+.pnl-actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+.pnl-actions .pill svg {
+  width: 18px;
+  height: 18px;
+}
+.pnl-more {
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-pnl-go {
+    transition: none;
+  }
+}

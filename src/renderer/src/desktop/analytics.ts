@@ -1,0 +1,26 @@
+/**
+ * PostHog in the desktop app: started once the session says it may run (a packaged app on the real server, never a
+ * stand-in or a walkthrough), straight to PostHog's US host, with nothing loaded from anywhere else: no scripts, so
+ * no session replays or error capture here. Events are the shared ones (src/lib/analytics.ts), marked as the app's.
+ */
+import posthog from "posthog-js";
+import { POSTHOG_TOKEN } from "@/lib/analytics";
+
+let started = false;
+
+export function startAnalytics(): void {
+  if (started) return;
+  started = true;
+  posthog.init(POSTHOG_TOKEN, {
+    api_host: "https://us.i.posthog.com",
+    defaults: "2026-08-30",
+    person_profiles: "identified_only",
+    persistence: "localStorage",
+    mask_all_text: true,
+    mask_all_element_attributes: true,
+    disable_session_recording: true,
+    disable_external_dependency_loading: true,
+    capture_exceptions: false,
+  });
+  posthog.register({ app: "desktop", platform: navigator.platform });
+}

@@ -1,0 +1,110 @@
+/**
+ * Where this computer stands with the account, told to the window whenever it changes: signed out, waiting for the
+ * person to approve the link on the site, or signed in (and whether the account's agents are hosted by Chance).
+ */
+import { hostname } from "node:os";
+import { app, BrowserWindow, shell } from "electron";
+import type { DesktopMe, LinkPoll, LinkStart } from "@shared/contract";
+import type { LinkView, Session } from "@shared/ipc";
+import { ApiFail, request, whenSignedOut } from "./server";
+import { carryTeam } from "./claim";
+import { secrets, store } from "./store";
+
+let linking: { start: LinkStart; timer: ReturnType<typeof setTimeout> | null } | null = null;
+
+export function session(): Session {
+  const s = store.get();
+  const signed = !!secrets.token();
+  return {
+    phase: signed ? "signed-in" : linking ? "linking" : "welcome",
+    server: s.server,
+    account: signed ? s.account ?? null : null,
+    hosted: signed ? !!s.hosted : false,
+    balance6: signed ? s.balance6 ?? null : null,
+    ai: s.ai,
+    onboarded: s.onboarded,
+    mock: s.mock,
+    accountId: signed ? s.accountId ?? null : null,
+    analytics: app.isPackaged && !s.mock && !process.env.BROKERAGE_TOUR,
+  };
+}
+
+export function broadcast(): void {
+  const s = session();
+  for (const w of BrowserWindow.getAllWindows()) w.webContents.send("session", s);
+}
+
+/** Forget the computer's token (the server already did, or the person disconnected). */
+function signOut(): void {
+  secrets.setToken(null);
+  store.set({ device: null, account: null, hosted: false, ownAi: false, balance6: null, sessions: {} });
+  broadcast();
+}
+whenSignedOut(signOut);
+
+/** Read the account again: its label, wallet, and whether its agents are hosted. */
+export async function refreshMe(): Promise<void> {
+  try {
+    const me = await request<DesktopMe>("/api/desktop/me");
+    store.set({ account: me.account, accountId: typeof me.id === "string" ? me.id : null, hosted: !!me.hosting?.active, ownAi: !!me.aiSource?.own, balance6: typeof me.balance6 === "string" ? me.balance6 : null });
+    broadcast();
+  } catch { /* signed out, or offline: the next read tries again */ }
+}
+
+function stopLinking(): void {
+  if (linking?.timer) clearTimeout(linking.timer);
+  linking = null;
+}
+
+/** A new link code: shown in the app, approved on the site (the page opens in the browser). */
+export async function startLink(): Promise<LinkView> {
+  stopLinking();
+  const start = await request<LinkStart>("/api/desktop/link", { auth: false, body: { name: `Chance Brokerage on ${hostname().replace(/\.local$/, "")}` } });
+  linking = { start, timer: null };
+  broadcast();
+  void shell.openExternal(start.url);
+  const poll = async () => {
+    if (!linking || linking.start !== start) return;
+    if (Date.now() > start.expiresAt) { stopLinking(); broadcast(); return; }
+    try {
+      const r = await request<LinkPoll>("/api/desktop/link/poll", { auth: false, body: { device: start.device, secret: start.secret } });
+      if (r.status === "ready") {
+        stopLinking();
+        secrets.setToken(r.token);
+        store.set({ device: start.device, account: { label: r.account.label, wallet: r.account.wallet, trading: null } });
+        await refreshMe();
+        // What the computer kept before signing in goes into the account with it.
+        await carryTeam();
+        broadcast();
+        return;
+      }
+    } catch (e) {
+      // Expired or turned down on the site: back to the start.
+      if (e instanceof ApiFail && (e.status === 410 || e.status === 404)) { stopLinking(); broadcast(); return; }
+    }
+    if (linking && linking.start === start) linking.timer = setTimeout(() => void poll(), Math.max(1, start.every) * 1000);
+  };
+  linking.timer = setTimeout(() => void poll(), Math.max(1, start.every) * 1000);
+  return { code: start.code, url: start.url, expiresAt: start.expiresAt };
+}
+
+export function openLink(): void {
+  if (linking) void shell.openExternal(linking.start.url);
+}
+
+export function cancelLink(): void {
+  stopLinking();
+  broadcast();
+}
+
+/** Sign this computer out: the server forgets its token first (when it can be reached), then this computer does. */
+export async function disconnect(): Promise<void> {
+  stopLinking();
+  const device = store.get().device;
+  if (secrets.token() && device) {
+    await request(`/api/desktop/devices/${encodeURIComponent(device)}`, { method: "DELETE", timeoutMs: 10_000 }).catch(() => {
+      // Offline, or already disconnected: the site's Settings can still remove this computer.
+    });
+  }
+  signOut();
+}

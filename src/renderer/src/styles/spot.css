@@ -1,0 +1,665 @@
+/*
+ * Shielded Spot: white tiles on the page grey, as Perps. What the private balance holds | the token's price | the swap
+ * over the swaps made. Tone separates everything; nothing is drawn with a line. Inner pieces (the market header, the
+ * chart host, the range row, the ticket's fields and facts) are the terminal's own.
+ */
+
+.island:has(> .sp) {
+  background: transparent;
+  border-radius: 0;
+}
+
+.sp {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 372px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "hold chart swap"
+    "hold chart swaps";
+  gap: var(--inset);
+  height: calc(100dvh - var(--banner-h) - var(--inset) * 2);
+  min-height: 680px;
+}
+/* The two groups only matter where the holdings sit over the swap; elsewhere each tile takes its own place. */
+.sp-main,
+.sp-side {
+  display: contents;
+}
+.sp-hold {
+  grid-area: hold;
+}
+.sp-chart {
+  grid-area: chart;
+}
+.sw {
+  grid-area: swap;
+}
+.sp-swaps {
+  grid-area: swaps;
+}
+
+/* A token's own mark: bare and round, or whole where the mark itself isn't round. */
+.sp-mark {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.sp-mark.is-square {
+  border-radius: 0;
+  object-fit: contain;
+}
+
+/* ── what the private balance holds ── */
+.sp-hold {
+  padding: 20px 8px 8px;
+  overflow: hidden;
+}
+.sp-hold-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 14px 14px;
+}
+.sp-hold-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  color: var(--color-ink-3);
+}
+.sp-hold-label svg {
+  width: 15px;
+  height: 15px;
+}
+.sp-hold-total {
+  font-size: 36px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sp-hold-total.is-long {
+  font-size: 28px;
+}
+.sp-hold-total .acct-wait {
+  font-size: 20px;
+}
+.sp-hold-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.sp-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-hold-group {
+  padding: 16px 14px 6px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.sp-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: var(--radius-row);
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+button.sp-row:hover {
+  background: var(--color-surface-2);
+}
+.sp-row[aria-pressed="true"] {
+  background: var(--color-surface-3);
+}
+.sp-row.is-skel {
+  cursor: default;
+}
+.sp-row-name,
+.sp-row-amt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.sp-row.is-skel .sp-row-name,
+.sp-row.is-skel .sp-row-amt {
+  gap: 6px;
+}
+.sp-row-name {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.sp-row-amt {
+  align-items: flex-end;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sp-row-amt.is-price {
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.sp-row-name small,
+.sp-row-amt small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── the token on screen ── */
+.sp-chart {
+  padding: 18px 20px 12px;
+  overflow: hidden;
+}
+.sp-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ── the swaps made ── */
+.sp-swaps {
+  padding: 12px 8px 6px;
+}
+.sp-swaps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 4px 6px 12px;
+}
+.sp-swap-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-swap {
+  min-height: 60px;
+  padding: 8px 12px;
+}
+.sp-swap.is-skel {
+  cursor: default;
+}
+button.sp-swap:hover .row-chev {
+  transform: translateX(2px);
+}
+.sp-swap-mark {
+  width: 36px;
+}
+/* What's sold, with what's bought on its corner, cut out of the tile it sits on. */
+.sp-pair {
+  position: relative;
+  display: block;
+  width: 36px;
+  height: 34px;
+}
+.sp-pair-a {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.sp-pair-b {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-surface-1);
+}
+button.sp-swap:hover .sp-pair-b {
+  box-shadow: 0 0 0 2px var(--color-surface-2);
+}
+.sp-swaps-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px 14px;
+  text-align: center;
+}
+
+/* ── the swap ── */
+.sw {
+  padding: 14px 18px 20px;
+  gap: 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.sw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding-left: 6px;
+}
+/* How far the price may move, beside the title: the setting, and the way to change it. */
+.sw-set {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  margin-right: -6px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease;
+}
+.sw-set:hover,
+.sw-set[aria-expanded="true"] {
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+}
+.sw-set svg {
+  width: 18px;
+  height: 18px;
+}
+.sw-sides {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sw-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sw-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 20px;
+  padding: 0 6px;
+}
+.sw-held {
+  min-width: 0;
+  font-size: 14px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sw-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 64px;
+  padding: 0 8px 0 22px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  transition: box-shadow 0.18s ease;
+}
+.sw-field:has(input:focus) {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.sw-field.is-oops {
+  box-shadow: inset 0 0 0 2px var(--color-rose-v);
+}
+.sw-field input,
+.sw-out {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.sw-field input::placeholder {
+  color: var(--color-edge-3);
+}
+.sw-out {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sw-out.is-empty {
+  color: var(--color-edge-3);
+}
+.sw-field .max {
+  flex: none;
+}
+/* The token on a side: a pill resting on the field, its mark bare. */
+.sw-token {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--color-lift);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+  transition: background-color 0.18s ease;
+}
+.sw-token:hover,
+.sw-token[aria-expanded="true"] {
+  background: var(--color-lift-hover);
+}
+.sw-chev {
+  width: 16px;
+  height: 16px;
+  color: var(--color-ink-3);
+  transition: transform 0.22s var(--ease);
+}
+.sw-token[aria-expanded="true"] .sw-chev {
+  transform: rotate(180deg);
+}
+.sw-usd {
+  min-height: 20px;
+  padding: 0 6px 0 22px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+/* Paying with the other token: the arrows turn half a turn each time, so the change reads as one motion. */
+.sw-flip {
+  align-self: center;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -17px 0;
+  border-radius: 50%;
+  color: var(--color-ink-2);
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+.sw-flip:hover {
+  background: var(--wash-hover);
+  color: var(--color-ink);
+}
+.sw-flip svg {
+  width: 20px;
+  height: 20px;
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 0.42s var(--ease);
+}
+.sw-facts {
+  padding: 0 6px;
+  column-gap: 16px;
+}
+.sw-facts dt,
+.sw-facts dd {
+  white-space: nowrap;
+}
+.sw-rate {
+  margin-right: -6px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.18s ease;
+}
+.sw-rate:hover {
+  background: var(--color-surface-2);
+}
+.sw-facts-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 7px 6px;
+}
+.sw-err {
+  padding-left: 6px;
+}
+/* The one action, right under what it does. While a quote is on its way its rows hold their place, so it doesn't jump. */
+.sw-go {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+/* ── panels by a control: the token list, the price setting ── */
+.sp-pop {
+  position: fixed;
+  z-index: 45;
+  overflow: hidden;
+  padding: 10px 6px 6px;
+  transform-origin: top right;
+  /* On screen from its first frame if this never runs: it only settles into place. */
+  animation: menu-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sw-pick {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sw-pick .input-wrap {
+  margin: 0 4px;
+}
+.sw-pick .input {
+  height: 44px;
+  font-size: 16px;
+}
+.sw-pick-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  outline: none;
+  scrollbar-width: thin;
+}
+.sw-pick-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--radius-row);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.sw-pick-row.is-active {
+  background: var(--color-surface-2);
+}
+.sw-pick-row[aria-selected="true"] {
+  background: var(--color-surface-3);
+}
+.sw-pick-name,
+.sw-pick-amt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.sw-pick-name {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.sw-pick-amt {
+  align-items: flex-end;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sw-pick-name small,
+.sw-pick-amt small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sw-pick-none {
+  padding: 8px 14px 12px;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.sw-slip {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 8px 8px;
+}
+.sw-slip .t-label {
+  padding-left: 4px;
+}
+.sw-slip .tabs {
+  background: var(--color-surface-2);
+}
+.sw-custom {
+  height: 44px;
+}
+.sw-slip-note {
+  padding-left: 8px;
+}
+
+/*
+ * ── narrower: the chart beside the swap, what's held and the swaps under them ──
+ * Heights follow what's in each tile here (the page scrolls), so the swap is never squeezed, and it stays top right.
+ */
+@media (max-width: 1439px) {
+  .sp {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "chart swap"
+      "hold swaps";
+  }
+  .sp-chart {
+    min-height: 540px;
+  }
+  .sw {
+    overflow: visible;
+  }
+  .sp-swaps {
+    min-height: 200px;
+  }
+  /* Only what's held, where the list isn't a whole column: every other token is in the swap's own list. */
+  .sp-others {
+    display: none;
+  }
+}
+
+/* ── one column: the chart, the holdings beside the swap, the swaps ── */
+@media (max-width: 1179px) {
+  .sp {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "chart"
+      "side"
+      "swaps";
+  }
+  .sp-chart {
+    min-height: 0;
+    height: min(520px, 72dvh);
+  }
+  .sp-side {
+    grid-area: side;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--inset);
+  }
+  /* Inside the pair the tiles just take the two columns (the page's area names don't exist here). */
+  .sp-side > .sp-hold,
+  .sp-side > .sw {
+    grid-area: auto;
+  }
+}
+
+/* ── phone: what's held, the chart, the swap, the swaps ── */
+@media (max-width: 759px) {
+  .sp {
+    grid-template-areas:
+      "hold"
+      "chart"
+      "swap"
+      "swaps";
+  }
+  .sp-side {
+    display: contents;
+  }
+  .sp-hold {
+    padding: 18px 6px 6px;
+  }
+  .sp-hold-head {
+    padding: 0 12px 10px;
+  }
+  .sp-hold-total {
+    font-size: 32px;
+  }
+  .sp-chart {
+    height: 420px;
+    padding: 16px 14px 10px;
+  }
+  .sw {
+    padding: 12px 14px 16px;
+  }
+  .sw-field {
+    padding-left: 18px;
+  }
+  .sw-field input,
+  .sw-out {
+    font-size: 22px;
+  }
+  .sw-usd {
+    padding-left: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-flip svg,
+  .sw-chev,
+  .sp-pop {
+    transition: none;
+    animation: none;
+  }
+}
