@@ -129,12 +129,34 @@ export async function initialize(c: AcpConnection): Promise<Json> {
 /** Brokerage's MCP server, as ACP describes one: the bridge on this computer, with its token. */
 const mcpServers = (mcp: TurnInput["mcp"]) => [{ type: "http", name: "brokerage", url: mcp.url, headers: [{ name: "Authorization", value: `Bearer ${mcp.token}` }] }];
 
-/** A tool call that's one of Brokerage's: named for one of its tools, and not one of the tool's own kinds. */
+/**
+ * The names a tool call goes by: whole words of its title and its other name fields (never what goes in, or comes
+ * out), each also without the server's prefix the tools put on it ("mcp__brokerage__get_balances",
+ * "brokerage_get_balances", "brokerage: get_balances").
+ */
+function namesOf(call: Json): Set<string> {
+  const texts: string[] = [];
+  const walk = (v: unknown, depth: number) => {
+    if (typeof v === "string") texts.push(v);
+    else if (v && typeof v === "object" && depth < 2) for (const [k, x] of Object.entries(v)) if (!SKIP.has(k)) walk(x, depth + 1);
+  };
+  walk(call, 0);
+  const out = new Set<string>();
+  for (const w of texts.flatMap((t) => t.toLowerCase().split(/[^a-z0-9_.-]+/))) {
+    if (!w) continue;
+    out.add(w);
+    out.add(w.replace(/^(mcp__)?brokerage(__|_|-|\.)/, ""));
+  }
+  return out;
+}
+/** A tool call's parts that hold what goes in or comes out: an agent's words, never its name. */
+const SKIP = new Set(["rawInput", "rawOutput", "content", "locations", "toolCallId", "status"]);
+
+/** A tool call that's one of Brokerage's: not one of the tool's own kinds, and named for one of its tools exactly. */
 function isBrokerage(call: Json, tools: string[]): boolean {
-  const title = String(call.title ?? "").toLowerCase();
-  const kind = String(call.kind ?? "other");
-  if (OWN_KINDS.has(kind)) return false;
-  return tools.some((t) => title.includes(t.toLowerCase()));
+  if (OWN_KINDS.has(String(call.kind ?? "other"))) return false;
+  const names = namesOf(call);
+  return tools.some((t) => names.has(t.toLowerCase()));
 }
 
 /** The option to pick for a permission request: allow once for Brokerage's tools, refuse anything else. */
@@ -226,7 +248,7 @@ export async function acpTurn(path: string, run: AcpRun, input: TurnInput): Prom
     if (method === "session/request_permission") {
       const call = (params.toolCall ?? {}) as Json;
       const options = Array.isArray(params.options) ? (params.options as Json[]) : [];
-      const id = choose(options, isBrokerage(call, run.tools) || (!OWN_KINDS.has(String(call.kind ?? "other")) && run.tools.some((t) => JSON.stringify(call).toLowerCase().includes(t.toLowerCase()))));
+      const id = choose(options, isBrokerage(call, run.tools));
       return id ? { outcome: { outcome: "selected", optionId: id } } : { outcome: { outcome: "cancelled" } };
     }
     // No file system, no terminal: the agent works only through Brokerage.

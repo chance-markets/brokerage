@@ -57,8 +57,8 @@ export { HoldButton } from "./Hold";
 function Inputs({ rows }: { rows: [string, string][] }) {
   return (
     <dl className="io-rows">
-      {rows.map(([k, v]) => (
-        <div key={k} className="io-row">
+      {rows.map(([k, v], i) => (
+        <div key={`${i}:${k}`} className="io-row">
           <dt>{k}</dt>
           <dd>{v}</dd>
         </div>
@@ -70,10 +70,13 @@ function Inputs({ rows }: { rows: [string, string][] }) {
 /** A call waiting for the owner's yes: who asks, what it does, what goes in, and Allow or Deny. */
 function Approve({ call, who, onAnswer }: { call: CallView; who: { name: string; look: Look | null }; onAnswer: (yes: boolean) => void }) {
   const [busy, setBusy] = useState<"yes" | "no" | null>(null);
-  const [open, setOpen] = useState(false);
+  // An outside service's call shows everything it sends, open from the start.
+  const [open, setOpen] = useState(!!call.source);
   const go = (yes: boolean) => { if (busy) return; setBusy(yes ? "yes" : "no"); onAnswer(yes); };
   const sending = call.app === "wallet";
   const rows = call.input ?? [];
+  // Where it happens: Brokerage's app, or the outside service (a connector's, or a page's site) it goes to.
+  const where = call.source ?? (call.name.startsWith("x_") ? "A connector you added" : appName(call.app));
   return (
     <div className="approve" role="group" aria-label={`${who.name} needs your yes`}>
       <p className="approve-who">
@@ -82,7 +85,7 @@ function Approve({ call, who, onAnswer }: { call: CallView; who: { name: string;
         {who.name} needs your yes
       </p>
       <p className="approve-what">{call.summary ?? call.title}</p>
-      <p className="approve-meta">{call.name.startsWith("x_") ? "A connector you added" : appName(call.app)}{call.usd != null ? ` · ${usd(call.usd)}` : ""}</p>
+      <p className="approve-meta">{where}{call.usd != null ? ` · ${usd(call.usd)}` : ""}</p>
       {rows.length ? (
         <>
           <button type="button" className="approve-more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -93,8 +96,8 @@ function Approve({ call, who, onAnswer }: { call: CallView; who: { name: string;
         </>
       ) : null}
       <div className="approve-actions">
-        {sending
-          ? <HoldButton label="Hold to send" onDone={() => go(true)} />
+        {sending || call.hold
+          ? <HoldButton label={sending ? "Hold to send" : "Hold to allow"} onDone={() => go(true)} />
           : <button type="button" className="pill pill-ink" onClick={() => go(true)} aria-busy={busy === "yes" || undefined}>{busy === "yes" ? <span className="spin" aria-hidden /> : null}Allow</button>}
         <button type="button" className="text-action" onClick={() => go(false)} disabled={!!busy}>Deny</button>
       </div>

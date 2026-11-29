@@ -40,6 +40,8 @@ const WAIT_MS = 60_000;
 const IDLE_MS = 45_000;
 
 let holder: Holder | null = null;
+/** Turns that have had the browser: each one's first use finds it empty of what earlier pages left. */
+const began = new Set<string>();
 /** Turns the owner stopped: they don't browse again before they end. */
 const stopped = new Set<string>();
 /** The person opened the panel themselves (it stays until they close it). */
@@ -96,6 +98,10 @@ async function acquire(who: BrowserTurn, signal?: AbortSignal): Promise<string |
     await sleep(400);
   }
   if (stopped.has(who.turn)) return STOPPED;
+  if (!began.has(who.turn)) {
+    began.add(who.turn);
+    await web.forget();
+  }
   if (!holder) {
     holder = { ...who, used: Date.now(), abort: new AbortController() };
     auto = true;
@@ -126,6 +132,7 @@ export function stopBrowsing(): void {
 /** A turn ended: its hold on the browser goes with it. */
 function end(turn: string): void {
   stopped.delete(turn);
+  began.delete(turn);
   for (const k of asked.keys()) if (k.startsWith(`${turn}\u0000`)) asked.delete(k);
   if (holder?.turn === turn) release();
 }
@@ -180,7 +187,7 @@ async function prepare(name: string, args: Record<string, unknown>, who: Browser
     // Sending a form is the owner's call; any other click isn't.
     if (!it.submits) return { ask: false, summary: `Click ${label}` };
     asked.set(askKey(who.turn, name, args), { url: here.url, label: it.label });
-    return { ask: true, summary: `Send the form on ${host} with ${label}`, input: [["Page", cut(here.url, 120)], ["Button", it.label || it.kind]] };
+    return { ask: true, summary: `Send the form on ${host} with ${label}`, source: host, input: [["Page", cut(here.url, 120)], ["Button", it.label || it.kind]] };
   }
   const text = typeof args.text === "string" ? args.text : "";
   if (!text.trim()) return no("Say what to type.");
@@ -193,6 +200,7 @@ async function prepare(name: string, args: Record<string, unknown>, who: Browser
   return {
     ask: true,
     summary: list ? `Choose ${quoted(text, 80)} in ${label} on ${host}` : `Type ${quoted(text, 80)} into ${label} on ${host}${submit ? ", then send it" : ""}`,
+    source: host,
     input: [
       ["Page", cut(here.url, 120)],
       [list ? "List" : "Box", it.label || it.kind],

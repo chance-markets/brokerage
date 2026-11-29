@@ -99,10 +99,10 @@ function Connect({ session, onSkip }: { session: Session; onSkip: () => void }) 
   return (
     <div className="ob-step ob-connect">
       <LiveCast who={["chief"]} size={128} mood={waiting ? "listen" : "idle"} />
-      <h1 className="ob-head">Approve this computer</h1>
+      <h1 className="ob-head">Connect this computer</h1>
       {link && !expired ? (
         <>
-          <p className="ob-line">Brokerage opened in your browser. If the code there matches, approve it.</p>
+          <p className="ob-line">Type this code in the page that opened in your browser.</p>
           <p className="ob-code" aria-label={`Code ${link.code.split("").join(" ")}`}>{link.code}</p>
           <p className="ob-wait" role="status"><span className="spin" aria-hidden />Waiting for your approval</p>
           <button type="button" className="text-action" onClick={() => void window.brokerage.link.open()}>Open the page again</button>

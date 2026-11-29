@@ -95,7 +95,7 @@ function SignIn({ line }: { line: string }) {
         <Puff who="chief" pose={waiting ? "phone" : "hello"} size={150} />
         {waiting ? (
           <>
-            <p className="t-line">Approve this computer in your browser. The code there should match.</p>
+            <p className="t-line">Type this code in the page that opened in your browser.</p>
             <p className="ob-code" aria-label={`Code ${link.code.split("").join(" ")}`}>{link.code}</p>
             <p className="ob-wait" role="status"><span className="spin" aria-hidden />Waiting for your approval</p>
             <button type="button" className="text-action" onClick={() => void window.brokerage.link.open()}>Open the page again</button>

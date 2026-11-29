@@ -1,12 +1,15 @@
 /**
- * What this computer remembers: which Brokerage it talks to, its token (sealed by the system keychain), the AI the
+ * What this computer remembers: its token (sealed by the system keychain) and the Brokerage it's for, the AI the
  * person picked, each agent's AI session, and when routines last ran here. One small file in the app's data folder.
+ * Which Brokerage it talks to isn't kept there: the installed app always talks to Chance's, and only a development
+ * build takes another (BROKERAGE_SERVER: https, or this computer's own address), for as long as it runs.
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { app, safeStorage } from "electron";
 import { DEFAULT_SERVER, type DesktopMe, type ProviderId } from "@shared/contract";
 import type { AgentAi, AiChoice, AiLimit } from "@shared/ipc";
+import { devBuild, devEnv, tourDir } from "./mode";
 
 export interface AgentSession {
   provider: ProviderId;
@@ -17,9 +20,11 @@ export interface AgentSession {
 }
 
 interface Saved {
+  /** The Brokerage this computer talks to (worked out each start, never read from the file). */
   server: string;
-  /** The computer's token, sealed. */
+  /** The computer's token, sealed, and the Brokerage it was given by: it's only ever sent there. */
   token?: string;
+  tokenServer?: string;
   /** This computer's id on the account (from the link), to sign itself out with. */
   device?: string | null;
   account?: DesktopMe["account"] | null;
@@ -58,14 +63,26 @@ export function loadStore(): void {
   } catch {
     data = { ...FRESH };
   }
-  if (process.env.BROKERAGE_SERVER) data.server = process.env.BROKERAGE_SERVER;
-  if (process.env.BROKERAGE_MOCK === "1") data.mock = true;
+  data.server = serverOf(devEnv("BROKERAGE_SERVER"));
+  // The stand-in server: a development build's choice, or the tour's (its data folder is thrown away).
+  data.mock = (devBuild || !!tourDir) && (data.mock || process.env.BROKERAGE_MOCK === "1");
+}
+
+/** Brokerage's address: Chance's, or a development build's own (https, or one on this computer). */
+function serverOf(asked: string | null): string {
+  if (!asked) return DEFAULT_SERVER;
+  try {
+    const u = new URL(asked);
+    if (u.protocol === "https:" || (u.protocol === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) return u.origin;
+  } catch { /* not an address */ }
+  return DEFAULT_SERVER;
 }
 
 function save(): void {
   mkdirSync(dirname(file), { recursive: true });
   const tmp = `${file}.tmp`;
-  writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
+  const { server: _where, ...kept } = data;
+  writeFileSync(tmp, JSON.stringify(kept, null, 2), { mode: 0o600 });
   renameSync(tmp, file);
 }
 
@@ -91,10 +108,11 @@ const unseal = (v: string | undefined) => {
 let tokenInMemory: string | null = null;
 
 export const secrets = {
-  token: (): string | null => unseal(data.token) ?? tokenInMemory,
+  /** The token, for the Brokerage it was given by only (one from before that was noted was Chance's). */
+  token: (): string | null => ((data.tokenServer ?? DEFAULT_SERVER) === data.server ? unseal(data.token) ?? tokenInMemory : null),
   setToken(v: string | null): void {
     tokenInMemory = v && !safeStorage.isEncryptionAvailable() ? v : null;
-    store.set({ token: v ? seal(v) ?? undefined : undefined });
+    store.set({ token: v ? seal(v) ?? undefined : undefined, tokenServer: v ? data.server : undefined });
   },
   key: (p: ProviderId): string | null => unseal(data.keys[p]),
   setKey(p: ProviderId, v: string | null): void {

@@ -1,18 +1,21 @@
 /**
  * Connectors: MCP servers the person plugs in on this computer (Coinbase's, Robinhood's, others, or their own), for
  * their agents to use with no Brokerage account. Each agent sees a connector's tools as `pc_<connector>__<tool>`;
- * a call asks the owner first unless the tool only reads or the connector runs on its own, and its answer comes back
- * as text marked as outside data. Keys, tokens and a command's settings stay sealed in the main process.
+ * a call asks the owner first unless the connector runs on its own, or it's one of the catalog's services and the
+ * tool only reads (any other server's word for that isn't enough), and its answer comes back as text marked as
+ * outside data. A program only starts once the person said yes to it in a system dialog showing what it runs. Keys,
+ * tokens and a command's settings stay sealed in the main process.
  */
 import { randomBytes } from "node:crypto";
 import { basename } from "node:path";
-import { BrowserWindow, shell } from "electron";
+import { BrowserWindow, dialog, shell } from "electron";
 import type { ToolSpec } from "@shared/contract";
 import type { CatalogEntry, ConnectorInput, ConnectorTrust, ConnectorView } from "@shared/ipc";
 import { CATALOG, catalogEntry } from "./catalog";
 import { Connection, ConnectorError, SignInStopped, explain, type Target } from "./client";
 import * as box from "./store";
 import { cacheTools, nameTools, redact, resultText, specOf, uniqueSlug, type Named } from "./tools";
+import { tourDir } from "../mode";
 
 export type { CatalogEntry, ConnectorView } from "@shared/ipc";
 
@@ -196,6 +199,7 @@ export function catalog(): CatalogEntry[] {
  */
 export async function add(input: ConnectorInput): Promise<ConnectorView> {
   const s = spec(input);
+  if (s.kind === "stdio" && !(await mayRun(s.name, s.command ?? "", s.args, Object.keys(s.env)))) throw new ConnectorError("Not added: the program didn't start.");
   if (s.from) {
     const here = box.records().find((r) => r.from === s.from);
     if (here) return view(here);
@@ -368,11 +372,50 @@ function resolve(fn: string): { rec: box.ConnectorRecord; tool: box.CachedTool }
   return rec && tool ? { rec, tool } : null;
 }
 
-/** Whether a call runs on its own or waits for the owner's yes: it asks unless the connector is trusted or the tool only reads. */
+/** One of the catalog's services, at the catalog's own address. */
+const fromCatalog = (rec: box.ConnectorRecord) => !!rec.from && rec.kind === "http" && catalogEntry(rec.from)?.url === box.urlOf(rec);
+
+/**
+ * Whether a call runs on its own or waits for the owner's yes: it asks unless the connector is trusted, or it's one of
+ * the catalog's services and the tool only reads.
+ */
 export function decide(fn: string): "auto" | "ask" {
   const r = resolve(fn);
   if (!r) return "ask";
-  return r.rec.trust === "auto" || r.tool.readOnly ? "auto" : "ask";
+  return r.rec.trust === "auto" || (r.tool.readOnly && fromCatalog(r.rec)) ? "auto" : "ask";
+}
+
+/**
+ * What a call's yes shows besides its words: where it goes (the service, the server's host, or the program on this
+ * computer), whether it's held to say yes (anything that changes things), and the order the tool lists what goes in.
+ */
+export function card(fn: string): { source: string; hold: boolean; order: string[] } | null {
+  const r = resolve(fn);
+  if (!r) return null;
+  const source = fromCatalog(r.rec) ? r.rec.name : r.rec.kind === "stdio" ? `${r.rec.host} on this computer` : r.rec.host;
+  const props = (r.tool.inputSchema as { properties?: unknown }).properties;
+  return { source, hold: !r.tool.readOnly, order: props && typeof props === "object" ? Object.keys(props) : [] };
+}
+
+/**
+ * The person's yes to a program a connector starts, in a system dialog the app's window can't answer for them: what
+ * runs, with what (the names of its settings, never their values). The tour says yes for itself.
+ */
+async function mayRun(name: string, command: string, args: string[], settings: string[]): Promise<boolean> {
+  if (tourDir) return true;
+  const line = [command, ...args].map((a) => (/[\s"'\\$`]/.test(a) ? JSON.stringify(a) : a)).join(" ");
+  const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null;
+  const ask = {
+    type: "warning" as const,
+    message: `Let ${name} run a program on this computer?`,
+    detail: `It runs with your access to this computer, each time an agent uses it:\n\n${line.slice(0, 1_500)}${settings.length ? `\n\nWith these settings: ${settings.join(", ")}` : ""}\n\nAdd it only if you know what it does.`,
+    buttons: ["Cancel", "Run it"],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+  };
+  const { response } = win ? await dialog.showMessageBox(win, ask) : await dialog.showMessageBox(ask);
+  return response === 1;
 }
 
 /** One call to a connector's tool. Its answer is text marked as outside data; a failure says what happened. */

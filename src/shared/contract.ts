@@ -72,7 +72,8 @@ export interface RunSpec {
 export interface CallBody { callId: string; name: string; args: Record<string, unknown>; approved?: boolean; timeZone?: string }
 export type CallAnswer =
   | { state: "done"; result: string }
-  | { state: "ask"; summary: string; usd?: number | null; app?: string | null }
+  /** It needs the owner's yes: what its card shows (all that goes in, and where it goes when that's outside Brokerage). */
+  | { state: "ask"; summary: string; usd?: number | null; app?: string | null; input?: [string, string][]; source?: string; hold?: boolean }
   | { state: "blocked"; result: string }
   /** message_agent: the teammate's turn runs on this computer, on its own AI; its reply is the call's answer. */
   | { state: "delegate"; to: { id: string; name: string }; text: string; expectsReply: boolean };

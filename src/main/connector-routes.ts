@@ -10,12 +10,6 @@ import { CATALOG } from "./connectors/catalog";
 import { connectorsOf } from "./local/api";
 import { ApiFail } from "./server";
 
-/** The approval line for a connector's call: what it is, and the first few things that go in. */
-function summaryOf(title: string, args: Record<string, unknown>): string {
-  const words = Object.entries(args).slice(0, 3).map(([k, v]) => `${k.replace(/_/g, " ")}: ${(typeof v === "string" ? v : JSON.stringify(v) ?? "").slice(0, 60)}`).join(", ");
-  return words ? `${title} (${words})` : title;
-}
-
 /** One of this computer's connectors, as the agent screens see it: marked as kept here. */
 export const here = <T extends object>(c: T): T & { where: "computer" } => ({ ...c, where: "computer" as const });
 
@@ -33,7 +27,9 @@ export function wireConnectors(): void {
     return connectors.list().filter((c) => on.has(c.id)).map((c) => ({ id: c.id, name: c.name, tools: c.tools.length }));
   };
   connectorHooks.decide = (fn) => connectors.decide(fn);
-  connectorHooks.summary = (fn, args) => summaryOf(titles.get(fn) ?? fn, args);
+  // The approval's line is the tool itself; all that goes in shows under it, in the tool's own order.
+  connectorHooks.summary = (fn) => titles.get(fn) ?? fn;
+  connectorHooks.card = (fn) => connectors.card(fn);
   connectorHooks.call = (fn, args, signal) => connectors.call(fn, args, signal);
   connectorsOf.get = (agentId) => connectors.forAgent(agentId);
   connectorsOf.set = (agentId, ids) => connectors.setForAgent(agentId, ids);

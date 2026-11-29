@@ -7,7 +7,8 @@ import type { AgentView, TeamView } from "@shared/views";
 import { catalogNames, connectorRoute } from "./connector-routes";
 import * as connectors from "./connectors";
 import { localRequest, type LocalInit } from "./local/api";
-import { request } from "./server";
+import { ApiFail, request } from "./server";
+import { windowMay } from "./window-routes";
 import { secrets } from "./store";
 
 /** An agent as the screens see it here: the account's connectors it uses, and this computer's. */
@@ -39,6 +40,7 @@ async function connectorsSignedIn<T>(path: string, method: string, body: Record<
 }
 
 export async function route<T>(path: string, init: LocalInit = {}): Promise<T> {
+  if (!windowMay(path)) throw new ApiFail("That isn't a route the app can call.", 403);
   const method = (init.method ?? (init.body !== undefined ? "POST" : "GET")).toUpperCase();
   const body = (init.body && typeof init.body === "object" ? init.body : {}) as Record<string, unknown>;
   if (secrets.token()) {

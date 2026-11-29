@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { IconEye } from "@/components/kit/house-icons";
@@ -29,9 +29,34 @@ function Picture({ src, alt }: { src?: string | Blob; alt?: string }) {
   );
 }
 
-/** Links leave Brokerage in a new tab; a table scrolls on its own when it's wider than the chat. */
+/** The words inside a link, as plain text. */
+const textOf = (n: ReactNode): string => (typeof n === "string" || typeof n === "number" ? String(n) : Array.isArray(n) ? n.map(textOf).join("") : "");
+
+/**
+ * Links leave Brokerage in a new tab, and when their words don't already say where they go, the site they go to
+ * shows beside them. Brokerage's page for connecting a computer is never a link here: its code is typed, from the app.
+ */
+function A({ href, children }: { href?: string; children?: ReactNode }) {
+  if (!href) return <>{children}</>;
+  let url: URL | null = null;
+  try { url = new URL(href); } catch { /* a page of this site */ }
+  if (url && !/^(https?|mailto):$/.test(url.protocol)) return <>{children}</>;
+  const ours = !url || /(^|\.)chance\.cc$/i.test(url.hostname);
+  if (ours && /^\/connect\/?$/i.test(url ? url.pathname : href.split(/[?#]/)[0])) return <>{children}</>;
+  const host = url && url.protocol !== "mailto:" ? url.hostname.replace(/^www\./i, "").toLowerCase() : null;
+  // Words that are the address itself already say where it goes: the site they name has to be the link's own.
+  const named = textOf(children).trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#\s]/)[0];
+  return (
+    <>
+      <a href={href} target="_blank" rel="noreferrer noopener">{children}</a>
+      {host && named !== host ? <span className="md-host">{host}</span> : null}
+    </>
+  );
+}
+
+/** A table scrolls on its own when it's wider than the chat. */
 const PARTS: Components = {
-  a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer noopener">{children}</a>,
+  a: ({ href, children }) => <A href={href}>{children}</A>,
   img: ({ src, alt }) => <Picture src={src} alt={alt} />,
   table: ({ children }) => <div className="md-table"><table>{children}</table></div>,
 };

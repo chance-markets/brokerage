@@ -3,11 +3,12 @@
  * person to approve the link on the site, or signed in (and whether the account's agents are hosted by Chance).
  */
 import { hostname } from "node:os";
-import { app, BrowserWindow, shell } from "electron";
+import { app, BrowserWindow, session as sessions, shell } from "electron";
 import type { DesktopMe, LinkPoll, LinkStart } from "@shared/contract";
 import type { LinkView, Session } from "@shared/ipc";
 import { ApiFail, request, whenSignedOut } from "./server";
 import { carryTeam } from "./claim";
+import { tourDir } from "./mode";
 import { secrets, store } from "./store";
 
 let linking: { start: LinkStart; timer: ReturnType<typeof setTimeout> | null } | null = null;
@@ -25,7 +26,7 @@ export function session(): Session {
     onboarded: s.onboarded,
     mock: s.mock,
     accountId: signed ? s.accountId ?? null : null,
-    analytics: app.isPackaged && !s.mock && !process.env.BROKERAGE_TOUR,
+    analytics: app.isPackaged && !s.mock && !tourDir,
   };
 }
 
@@ -34,9 +35,13 @@ export function broadcast(): void {
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send("session", s);
 }
 
-/** Forget the computer's token (the server already did, or the person disconnected). */
+/**
+ * Forget the computer's token (the server already did, or the person disconnected), and what the window kept for the
+ * account: the venues' trading keys go with it.
+ */
 function signOut(): void {
   secrets.setToken(null);
+  void sessions.defaultSession.clearStorageData({ storages: ["indexdb"] }).catch(() => {});
   store.set({ device: null, account: null, hosted: false, ownAi: false, balance6: null, sessions: {} });
   broadcast();
 }
@@ -56,10 +61,21 @@ function stopLinking(): void {
   linking = null;
 }
 
-/** A new link code: shown in the app, approved on the site (the page opens in the browser). */
+/** The page where the code is typed: on Brokerage itself, whatever address came back with the link. */
+function connectPage(url: unknown): string {
+  const server = new URL(store.get().server);
+  try {
+    const u = new URL(String(url));
+    if (u.origin === server.origin) return u.toString();
+  } catch { /* not an address */ }
+  return new URL("/connect", server).toString();
+}
+
+/** A new link code: shown in the app, typed in on the site (the page opens in the browser). */
 export async function startLink(): Promise<LinkView> {
   stopLinking();
-  const start = await request<LinkStart>("/api/desktop/link", { auth: false, body: { name: `Chance Brokerage on ${hostname().replace(/\.local$/, "")}` } });
+  const got = await request<LinkStart>("/api/desktop/link", { auth: false, body: { name: `Chance Brokerage on ${hostname().replace(/\.local$/, "")}` } });
+  const start = { ...got, url: connectPage(got.url) };
   linking = { start, timer: null };
   broadcast();
   void shell.openExternal(start.url);

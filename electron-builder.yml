@@ -8,6 +8,16 @@ files:
   - package.json
 asarUnpack:
   - "**/*.node"
+# Only this app's own code runs as this app: no running it as plain Node, no NODE_OPTIONS or inspector, only its
+# signed, checked app.asar, and its cookies kept encrypted.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
 # New versions: the app reads latest-mac.yml here and downloads the zip beside it (scripts/release-mac.sh puts them
 # there, with the DMG people download).
 publish:
@@ -16,8 +26,10 @@ publish:
 mac:
   category: public.app-category.finance
   icon: build/icon.png
-  # Needed for notarization; Electron's default entitlements keep the app working under it.
+  # Needed for notarization. The runtime allows only what JavaScript's compiler needs (build/entitlements.mac.plist).
   hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
   # One build for every Mac, Apple silicon and Intel. The zip is what the app updates itself from.
   artifactName: Chance-Brokerage-${version}-${arch}.${ext}
   target:

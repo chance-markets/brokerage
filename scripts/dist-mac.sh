@@ -4,7 +4,8 @@
 # Set up once (the person's own steps, nothing secret passes through here):
 #   Xcode > Settings > Accounts > the team > Manage Certificates > + > Developer ID Application
 #   xcrun notarytool store-credentials brokerage-notary --apple-id <Apple ID> --team-id <team id>
-# Without them it stops and says which is missing; `npm run dist:mac` still makes the unsigned builds.
+# Without them it stops and says which is missing; `bun run dist:mac` still makes the unsigned builds. The build
+# tools are this project's own, as the lockfile pins them (run `bun install --frozen-lockfile` first).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if ! security find-identity -v -p codesigning | grep -q "Developer ID Application"; then
@@ -17,5 +18,5 @@ if ! xcrun notarytool history --keychain-profile brokerage-notary >/dev/null 2>&
 fi
 # Only the profile: naming a keychain file makes notarytool miss it (macOS keeps it in its own keychain store).
 export APPLE_KEYCHAIN_PROFILE="brokerage-notary"
-npx electron-vite build
-npx electron-builder --mac -c.mac.notarize=true
+./node_modules/.bin/electron-vite build
+./node_modules/.bin/electron-builder --mac -c.mac.notarize=true

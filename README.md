@@ -42,11 +42,18 @@ On a Mac with [Node.js 22](https://nodejs.org) and [Bun](https://bun.sh):
 ```bash
 git clone https://github.com/chance-markets/brokerage-desktop.git
 cd brokerage-desktop
-bun install
+bun install --frozen-lockfile
 bun run dev
 ```
 
 That opens the app. `bun run dist:mac` makes your own copy of it in `release/`.
+
+## Privacy
+
+The app sends usage data (pages and clicks, never your money or chats) so we can see what gets used. Turn it off in
+Settings, under Privacy. Running it from source with `bun run dev` sends nothing.
+
+Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ## License
 

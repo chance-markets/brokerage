@@ -73,10 +73,14 @@ export interface CallView {
   decision: "auto" | "ask" | "blocked";
   state: "pending" | "running" | "done" | "refused" | "denied";
   result: string | null;
-  /** What went in: each field's name and value in a few words. */
+  /** What went in: each field's name and value (all of it while it waits on the owner's yes). */
   input?: [string, string][];
   /** The money moves it started. */
   moves?: string[];
+  /** Where it happens when that's outside Brokerage: a connector's service, its server's host, or a page's site. */
+  source?: string;
+  /** Its yes is a press and hold. */
+  hold?: boolean;
 }
 
 export interface MessageView {

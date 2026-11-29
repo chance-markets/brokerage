@@ -963,11 +963,13 @@ button.work-step-head:hover {
 }
 .io-row dt {
   color: var(--color-ink-3);
+  overflow-wrap: anywhere;
 }
 .io-row dd {
   margin: 0;
   color: var(--color-ink);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
   font-variant-numeric: tabular-nums;
 }
 .work-note .md {
@@ -1030,6 +1032,10 @@ button.work-step-head:hover {
   padding: 8px 10px;
   border-radius: 10px;
   background: light-dark(var(--color-surface-1), var(--color-surface-3));
+  /* All of what goes in, however long: a long one scrolls inside the card. */
+  max-height: min(50vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .chat .approve-actions {
   gap: 4px;
@@ -1103,6 +1109,13 @@ button.work-step-head:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+/* Where a link goes, when its words don't say: quiet, after it. */
+.md-host {
+  margin-left: 0.35em;
+  font-size: 0.86em;
+  color: var(--color-ink-3);
+  overflow-wrap: anywhere;
 }
 /* A money move an agent started, under its words: the same row as History, on its own small group. */
 .move-card {

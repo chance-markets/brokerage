@@ -5,16 +5,18 @@
  */
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { BrowserWindow, app, ipcMain, nativeTheme, net, protocol, shell, type WebContents } from "electron";
+import { BrowserWindow, Menu, app, ipcMain, nativeTheme, net, protocol, session as sessions, shell, type MenuItemConstructorOptions, type WebContents } from "electron";
 import type { ProviderId } from "@shared/contract";
 import { chatKey, type AiChoice, type ChatTarget, type ConnectorInput, type ConnectorTrust, type ProviderState } from "@shared/ipc";
 import { answer, forget, liveChat, resumeTurn, startTurn, stop, stopAll } from "./agents";
 import { route } from "./api";
+import { windowMay } from "./window-routes";
 import { closeBrowser, wireBrowser } from "./browser";
 import { carryTeam } from "./claim";
 import { wireConnectors } from "./connector-routes";
 import * as connectors from "./connectors";
 import { loadLocal } from "./local/store";
+import { devBuild, devEnv, tourDir } from "./mode";
 import * as notify from "./notify";
 import { loadShellPath, findBin } from "./paths";
 import { PROVIDERS, PROVIDER_IDS, cancelSignIn } from "./providers";
@@ -26,14 +28,23 @@ import { broadcast, cancelLink, disconnect, openLink, refreshMe, session, startL
 import { loadStore, secrets, store, aiFor } from "./store";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const dev = !!process.env.ELECTRON_RENDERER_URL;
+/** Development: the window comes from the dev server (only a development build takes that address). */
+const rendererUrl = devEnv("ELECTRON_RENDERER_URL")?.replace(/\/$/, "") ?? null;
+const dev = !!rendererUrl;
 const rendererDir = join(here, "../renderer");
+
+// The app people install can't be driven from outside: it won't start with a debugging port or an inspector (its
+// fuses turn off Node's inspector, NODE_OPTIONS and running as plain Node too), and nothing in its environment turns
+// off checking that Brokerage's servers are who they say.
+if (app.isPackaged) {
+  if (["remote-debugging-port", "remote-debugging-pipe", "inspect", "inspect-brk", "inspect-port"].some((s) => app.commandLine.hasSwitch(s))) process.exit(1);
+  delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+}
 
 // Vite's module scripts load in CORS mode, so the app's own scheme has to allow it.
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 
-// Development only: a walk through the screens on the stand-in server, in a throwaway data folder.
-const tourDir = process.env.BROKERAGE_TOUR;
+// The tour: a walk through the screens on the stand-in server, in a throwaway data folder.
 if (tourDir) {
   app.setPath("userData", join(app.getPath("temp"), `brokerage-tour-${Date.now()}`));
   process.env.BROKERAGE_MOCK = "1";
@@ -63,6 +74,8 @@ function createWindow(path = ""): void {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // No developer tools in the app people install: nobody can be talked into pasting code into its console.
+      devTools: devBuild,
       // The tour's window sits behind whatever the person is doing: it must keep painting (and finishing its
       // transitions) there, or its pictures show a frame from a step before.
       backgroundThrottling: !tourDir,
@@ -79,13 +92,13 @@ function createWindow(path = ""): void {
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (e, url) => {
-    const mine = dev ? url.startsWith(process.env.ELECTRON_RENDERER_URL!) : url.startsWith("app://brokerage/");
+    const mine = rendererUrl ? url.startsWith(rendererUrl) : url.startsWith("app://brokerage/");
     if (!mine) {
       e.preventDefault();
       if (/^https:\/\//.test(url)) void shell.openExternal(url);
     }
   });
-  void win.loadURL(dev ? `${process.env.ELECTRON_RENDERER_URL!.replace(/\/$/, "")}${path}` : path ? `app://brokerage${path}` : "app://brokerage/index.html");
+  void win.loadURL(rendererUrl ? `${rendererUrl}${path}` : path ? `app://brokerage${path}` : "app://brokerage/index.html");
   // Replies from the chat the person comes back to are read: their notifications go.
   win.on("focus", () => notify.seen());
   win.webContents.on("did-navigate-in-page", () => notify.seen());
@@ -111,7 +124,7 @@ const VENUES = [
   "https://gamma-api.polymarket.com", "https://data-api.polymarket.com", "https://polymarket-clob-v2.pzp.money", "wss://ws-subscriptions-clob.polymarket.com",
   "wss://api.derive.xyz",
 ];
-const POLICY = `default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self' ${VENUES.join(" ")} https://us.i.posthog.com`;
+const POLICY = `default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self' ${VENUES.join(" ")} https://us.i.posthog.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'`;
 
 /** The window's own files: a route without a file extension is the page itself. */
 function serveApp(): void {
@@ -130,12 +143,41 @@ function serveApp(): void {
   });
 }
 
+/**
+ * The installed app's menus: the app, editing (copy and paste need it), zoom and the window. No reload and no
+ * developer tools; a development build keeps Electron's own menus.
+ */
+function setMenus(): void {
+  if (devBuild) return;
+  const template: MenuItemConstructorOptions[] = [
+    ...(process.platform === "darwin" ? [{ role: "appMenu" } as const] : [{ role: "fileMenu" } as const]),
+    { role: "editMenu" },
+    { label: "View", submenu: [{ role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] },
+    { role: "windowMenu" },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+/**
+ * The window asks for nothing but to copy: no camera, microphone, location, notifications (those come from this
+ * process), reading the clipboard or the rest.
+ */
+function guardWindowSession(): void {
+  const s = sessions.defaultSession;
+  const may = (permission: string) => permission === "clipboard-sanitized-write";
+  s.setPermissionRequestHandler((_wc, permission, callback) => callback(may(permission)));
+  s.setPermissionCheckHandler((_wc, permission) => may(permission));
+  s.setDevicePermissionHandler(() => false);
+  s.setDisplayMediaRequestHandler((_request, callback) => callback(null));
+}
+
 /* ── live feeds, passed on to the window as they arrive ── */
 
 const feeds = new Map<number, AbortController>();
 let nextFeed = 1;
 
 async function openStream(to: WebContents, path: string): Promise<{ id: number; status: number; error?: string }> {
+  if (!windowMay(path)) return { id: 0, status: 403, error: "That isn't a route the app can open." };
   const ctl = new AbortController();
   let res: Response;
   try {
@@ -326,6 +368,8 @@ function handlers(): void {
     return session();
   });
   ipcMain.handle("setMock", async (_e, on: boolean) => {
+    // Development only: the installed app always talks to Brokerage itself.
+    if (!devBuild) return session();
     // Another server: this computer signs in again there.
     await disconnect();
     store.set({ mock: !!on });
@@ -346,11 +390,13 @@ app.whenReady().then(async () => {
   wireConnectors();
   wireBrowser();
   await loadShellPath();
+  setMenus();
+  guardWindowSession();
   if (!dev) serveApp();
   handlers();
   createWindow();
   if (store.get().onboarded) notify.askOnce();
-  if (tourDir) void import("./tour").then((t) => t.tour(tourDir));
+  if (tourDir) { const dir = tourDir; void import("./tour").then((t) => t.tour(dir)); }
   startRoutines();
   startRunner();
   startUpdates({ window: () => win, tour: !!tourDir });
