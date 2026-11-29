@@ -11,7 +11,7 @@ import { Popover } from "@/components/kit/Popover";
 import { ASK_KEY } from "@/components/home/HomePrompt";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { cx } from "@/lib/cx";
-import { agentHref, appName, lookFigure, lookSrc, rulesWords, usd, whenShort, type AgentView, type CallView, type ChatRef, type HeldView, type Look, type MessageView, type RoomView } from "@/lib/harness";
+import { agentHref, appName, lookFigure, lookSrc, rulesWords, usd, whenShort, type AgentView, type CallView, type ChatRef, type HeldView, type Look, type MessageView, type RoomView, type TeammateAsk } from "@/lib/harness";
 import { AgentEngine } from "./AgentEngine";
 import { AgentSettings } from "./AgentSettings";
 import { Md } from "./Md";
@@ -304,6 +304,28 @@ function Turn({ msgs, who, named, routine, live, draft, onAnswer, visitor }: {
   );
 }
 
+/**
+ * A teammate's yes or question from work this chat handed it: it waits in the teammate's own chat, and shows here as
+ * that teammate's turn, answered the same way (the answer goes to its chat, and it goes on there).
+ */
+function TeammateWait({ t, onAnswer }: { t: TeammateAsk; onAnswer: (a: { approve: boolean } | { reply: string }) => void }) {
+  return (
+    <div className="turn">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {t.look ? <img className="turn-face" src={lookSrc(t.look)} alt="" width={26} height={26} /> : <span className="turn-face" />}
+      <div className="turn-body">
+        {t.ask ? (
+          <>
+            <span className="turn-who">{t.name} asks</span>
+            <Md text={t.ask.question} />
+            <AskCard ask={t.ask} onAnswer={(r) => onAnswer({ reply: r })} />
+          </>
+        ) : <Approve call={t.call} who={{ name: t.name, look: t.look }} onAnswer={(yes) => onAnswer({ approve: yes })} />}
+      </div>
+    </div>
+  );
+}
+
 /* ── the header's menus ── */
 
 /** The agent's chats, to move between them, start another, or name or put away the one that's open. */
@@ -563,6 +585,9 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
   const waitingFor = pending.length ? (pending[pending.length - 1].by ?? (a ? { agentId: a.id, name: a.name, look: a.look } : null)) : null;
   // Next to it, what the owner's computer holds for them in this chat's turn.
   const held = heldLine(c.chat?.computer ?? []);
+  // A teammate this chat handed work to, waiting on the owner in its own chat: its yes first, else its question.
+  const teammates = c.chat?.teammates ?? [];
+  const teammateWaits = teammates.find((t) => !t.ask) ?? teammates[0] ?? null;
   // A visitor with no messages left answers by signing in: the question waits in the chat that comes with them.
   const answer = (id: string, x: { approve: boolean } | { reply: string }) => {
     if (visitor && c.left === 0 && "reply" in x && x.reply) login();
@@ -682,6 +707,7 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
         }) : null}
 
         {c.working && !liveInTail && working ? <Turn msgs={[]} who={working} named={!!room} live draft={c.draft} onAnswer={() => {}} visitor={visitor} /> : null}
+        {teammates.map((t) => <TeammateWait key={t.call.id} t={t} onAnswer={(x) => void c.answerTeammate(t, x)} />)}
         {c.queued.map((q) => <QueuedMessage key={q.id} q={q} onRemove={() => c.unqueue(q.id)} />)}
         {c.errorKind === "credits" ? <CreditsOut /> : c.errorKind === "own-ai-off" ? (
           <OwnAiOff
@@ -716,6 +742,7 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
           onDrop={(e) => { if (takeFiles(e.dataTransfer.files)) e.preventDefault(); }}
         >
           {waitingFor ? <Status who={waitingFor} line={`${waitingFor.name} is waiting for your yes`} />
+            : teammateWaits ? <Status who={teammateWaits} line={teammateWaits.ask ? `${teammateWaits.name} is asking you something` : `${teammateWaits.name} is waiting for your yes`} />
             : held ? <Status who={held.who} line={held.line} />
             : working ? <Status who={working} line={<>{room ? `${working.name} is thinking` : `${working.name} is working`}<Dots /></>} />
             : c.away ? <Status who={a ?? null} line={<>{c.away === "answering" ? "Your computer is answering" : "Waiting for your computer"}<Dots /></>} />
