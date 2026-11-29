@@ -121,14 +121,17 @@ function HotEvents() {
 
   return (
     <>
-      <section className="pm-sec" aria-labelledby="pm-hot-title">
-        <div className="pm-sec-head"><h2 id="pm-hot-title" className="t-name">Hot on Polymarket</h2></div>
-        {!feed && error ? <p className="pt-note">{error}</p> : null}
-        <div className="pm-grid">
-          {!feed && !error ? [0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="pm-ev is-skel" aria-hidden><Skeleton w={44} h={44} r={12} /><Skeleton w="80%" h={18} /><Skeleton w="60%" h={14} /><Skeleton w="70%" h={14} /></div>) : null}
-          {hot.map((e) => <EventTile key={e.slug} e={e} />)}
-        </div>
-      </section>
+      {/* Loaded with nothing hot (Polymarket's front page didn't answer): no heading over an empty space. */}
+      {feed && !hot.length ? null : (
+        <section className="pm-sec" aria-labelledby="pm-hot-title">
+          <div className="pm-sec-head"><h2 id="pm-hot-title" className="t-name">Hot on Polymarket</h2></div>
+          {!feed && error ? <p className="pt-note">{error}</p> : null}
+          <div className="pm-grid">
+            {!feed && !error ? [0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="pm-ev is-skel" aria-hidden><Skeleton w={44} h={44} r={12} /><Skeleton w="80%" h={18} /><Skeleton w="60%" h={14} /><Skeleton w="70%" h={14} /></div>) : null}
+            {hot.map((e) => <EventTile key={e.slug} e={e} />)}
+          </div>
+        </section>
+      )}
       {busy.length ? (
         <section className="pm-sec" aria-labelledby="pm-busy-title">
           <div className="pm-sec-head"><h2 id="pm-busy-title" className="t-name">Busiest today</h2></div>
