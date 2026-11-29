@@ -21,8 +21,8 @@
     "dist:win": "electron-vite build && electron-builder --win --x64"
   },
   "dependencies": {
-    "@fontsource/geist-sans": "^5.3.0",
-    "@modelcontextprotocol/sdk": "1.30.0",
+    "@fontsource/geist-sans": "5.3.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@nktkas/hyperliquid": "0.33.3",
     "@web3icons/react": "4.1.22",
     "electron-updater": "6.8.11",
@@ -37,19 +37,21 @@
     "viem": "2.56.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/node": "^26.4.1",
-    "@types/qrcode": "^1.5.5",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.0.0",
-    "electron": "^44.1.1",
-    "electron-builder": "^26.15.3",
-    "electron-vite": "^5.0.0",
-    "tailwindcss": "^4.3.3",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "44.11.6",
+    "electron-builder": "26.18.0",
+    "electron-vite": "5.0.0",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
-    "vite": "^8.2.2",
-    "vitest": "^4.1.11"
+    "vite": "8.4.0",
+    "vitest": "4.1.12"
   },
-  "trustedDependencies": ["electron"]
+  "trustedDependencies": [
+    "electron"
+  ]
 }
