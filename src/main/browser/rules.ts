@@ -56,6 +56,30 @@ export function checkUrl(raw: unknown): Checked {
   return { ok: true, url: u.toString() };
 }
 
+/** The search the agents are told to use: what's typed into it goes to the search engine, nowhere else. */
+const SEARCH = new Set(["html.duckduckgo.com", "duckduckgo.com", "www.duckduckgo.com"]);
+
+/**
+ * Why opening an address could carry something an agent read out to the site, or null when it can't: words after a
+ * "?" or "#", or a long run of letters and digits in the path (how data hides in an address). A search on the search
+ * engine the agents are given is fine. For a checked address (checkUrl).
+ */
+export function carriesData(url: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return "It isn't a web address.";
+  }
+  if (SEARCH.has(u.hostname.toLowerCase()) && /^\/(html\/?)?$/.test(u.pathname) && u.hash.length <= 1) return null;
+  if (u.search.length > 1) return "The address carries words after its \"?\".";
+  if (u.hash.length > 1) return "The address carries words after its \"#\".";
+  if (u.pathname.split("/").some((part) => part.length >= 32 && /^[A-Za-z0-9+=_.%~]+$/.test(part) && !/^[a-z.]+$/.test(part))) {
+    return "The address carries a long code in its path.";
+  }
+  return null;
+}
+
 /** Google's sign-in, which opens in the person's own browser instead. */
 export function isGoogleSignIn(url: string): boolean {
   try {

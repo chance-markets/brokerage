@@ -6,6 +6,11 @@ import type { CallView, MessageView, TeammateAsk } from "./views";
 import type { DesktopMe, ProviderId } from "./contract";
 import type { Look } from "./harness/types";
 
+/** A venue with trading keys on this computer: Hyperliquid, and Derive (Options). */
+export type TradeVenue = "hl" | "dv";
+/** A trading key as the window knows it: its address (lowercase) and when it expires (each venue's own unit). */
+export interface TradeKey { address: string; expiry: number }
+
 /** What a chat is with: an agent (its main chat, or another of its chats), or a room of several. */
 export type ChatTarget = { agent: string; thread?: string | null } | { room: string };
 
@@ -191,6 +196,21 @@ export interface DesktopApi {
     open(): Promise<void>;
     cancel(): Promise<void>;
     disconnect(): Promise<void>;
+  };
+
+  /**
+   * The venues' trading keys, kept by the main process: the window gets a key's address and signatures, never the
+   * key. Each signs only its own venue's trading messages. Big numbers in a message cross as { $big: "123" }.
+   */
+  keys: {
+    create(venue: TradeVenue, slot: string, expiry: number): Promise<TradeKey>;
+    /** Hands over a key the window kept before keys moved to the main process (once; the window forgets it). */
+    adopt(venue: TradeVenue, slot: string, key: string, expiry: number): Promise<TradeKey | null>;
+    load(venue: TradeVenue, slot: string): Promise<TradeKey | null>;
+    signTypedData(venue: TradeVenue, slot: string, typed: unknown): Promise<string>;
+    /** Derive's log-in: the time in milliseconds, signed. */
+    signLogin(venue: TradeVenue, slot: string, message: string): Promise<string>;
+    forget(venue: TradeVenue, slot: string): Promise<void>;
   };
 
   ai: {

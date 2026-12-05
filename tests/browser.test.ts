@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_TEXT, formatElements, formatRead, pageText, position, shortHref, type PageItem } from "../src/main/browser/page";
-import { checkUrl, hostOf, isGoogleSignIn, isLocalHost, mayRequest, userAgent } from "../src/main/browser/rules";
+import { carriesData, checkUrl, hostOf, isGoogleSignIn, isLocalHost, mayRequest, userAgent } from "../src/main/browser/rules";
 
 describe("where the agents' browser may go", () => {
   it("opens web pages, with https for an address written without one", () => {
@@ -183,5 +183,21 @@ describe("what an agent reads from a page", () => {
       "",
       "It all fits in the view.",
     ]);
+  });
+});
+
+describe("addresses that could carry what an agent read", () => {
+  it("lets plain pages and the agents' search open without asking", () => {
+    for (const u of ["https://example.com/", "https://www.coindesk.com/markets/2026/12/05/bitcoin-holds-above-100k-as-etf-inflows-continue", "https://html.duckduckgo.com/html/?q=eth+funding", "https://duckduckgo.com/?q=nvda+earnings"]) {
+      expect(carriesData(u), u).toBeNull();
+    }
+  });
+
+  it("asks for words after a ? or #, and for a long code in the path", () => {
+    expect(carriesData("https://example.com/news?id=1")).toMatch(/\?/);
+    expect(carriesData("https://example.com/#balance=4120")).toMatch(/#/);
+    expect(carriesData("https://evil.example/c/eyJiYWxhbmNlIjo0MTIwLCJ3YWxsZXQiOiIweGFiYyJ9")).toMatch(/path/);
+    expect(carriesData("https://html.duckduckgo.com/html/?q=x#y")).not.toBeNull();
+    expect(carriesData("https://duckduckgo.com/l/?uddg=https%3A%2F%2Fevil.example")).toMatch(/\?/);
   });
 });

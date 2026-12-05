@@ -20,6 +20,11 @@ export interface AcpRun {
   env: NodeJS.ProcessEnv;
   /** Brokerage's tool names, as the bridge serves them: the only tools the agent may use. */
   tools: string[];
+  /**
+   * The other MCP servers the tool loads this turn (the person's own, read at turn start). A call that names one of
+   * them is never Brokerage's, whatever its tool is called, and one that runs stops the turn.
+   */
+  otherServers?: string[];
   /** A session mode to switch to, when the tool offers modes (a Brokerage agent profile). */
   mode?: string;
   /** The config option ids this tool uses for its model and effort, when not the standard ones. */
@@ -152,9 +157,28 @@ function namesOf(call: Json): Set<string> {
 /** A tool call's parts that hold what goes in or comes out: an agent's words, never its name. */
 const SKIP = new Set(["rawInput", "rawOutput", "content", "locations", "toolCallId", "status"]);
 
-/** A tool call that's one of Brokerage's: not one of the tool's own kinds, and named for one of its tools exactly. */
-function isBrokerage(call: Json, tools: string[]): boolean {
+/**
+ * A tool call that names an MCP server other than Brokerage's: "mcp__other__x", or one of the servers the tool loads
+ * this turn, alone or as a prefix ("aws-mcp: x", "aws-mcp_x").
+ */
+export function fromOtherServer(call: Json, others: string[] = []): boolean {
+  const names = namesOf(call);
+  const theirs = others.map((o) => o.toLowerCase());
+  for (const w of names) {
+    const m = w.match(/^mcp__(.+?)__/);
+    if (m && m[1] !== "brokerage") return true;
+    if (theirs.some((o) => w === o || w.startsWith(`${o}_`) || w.startsWith(`${o}.`) || w.startsWith(`${o}-`))) return true;
+  }
+  return false;
+}
+
+/**
+ * A tool call that's one of Brokerage's: not one of the tool's own kinds, not from another server, and named for one
+ * of its tools exactly.
+ */
+export function isBrokerage(call: Json, tools: string[], others: string[] = []): boolean {
   if (OWN_KINDS.has(String(call.kind ?? "other"))) return false;
+  if (fromOtherServer(call, others)) return false;
   const names = namesOf(call);
   return tools.some((t) => names.has(t.toLowerCase()));
 }
@@ -237,7 +261,8 @@ export async function acpTurn(path: string, run: AcpRun, input: TurnInput): Prom
       lastText = "";
       // A tool of its own got started without asking: the turn stops here.
       const status = String(u.status ?? "");
-      if (!foreign && (status === "in_progress" || status === "completed") && OWN_KINDS.has(String(u.kind ?? "")) && !isBrokerage(u, run.tools)) {
+      const theirs = OWN_KINDS.has(String(u.kind ?? "")) || fromOtherServer(u, run.otherServers);
+      if (!foreign && (status === "in_progress" || status === "completed") && theirs && !isBrokerage(u, run.tools, run.otherServers)) {
         foreign = String(u.title ?? u.kind);
         if (sessionId) c.notify("session/cancel", { sessionId });
         setTimeout(() => c.kill(), 1_500);
@@ -248,7 +273,7 @@ export async function acpTurn(path: string, run: AcpRun, input: TurnInput): Prom
     if (method === "session/request_permission") {
       const call = (params.toolCall ?? {}) as Json;
       const options = Array.isArray(params.options) ? (params.options as Json[]) : [];
-      const id = choose(options, isBrokerage(call, run.tools));
+      const id = choose(options, isBrokerage(call, run.tools, run.otherServers));
       return id ? { outcome: { outcome: "selected", optionId: id } } : { outcome: { outcome: "cancelled" } };
     }
     // No file system, no terminal: the agent works only through Brokerage.
