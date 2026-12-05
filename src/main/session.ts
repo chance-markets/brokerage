@@ -9,6 +9,7 @@ import type { LinkView, Session } from "@shared/ipc";
 import { ApiFail, request, whenSignedOut } from "./server";
 import { carryTeam } from "./claim";
 import { tourDir } from "./mode";
+import { tradeKeys } from "./keys";
 import { secrets, store } from "./store";
 
 let linking: { start: LinkStart; timer: ReturnType<typeof setTimeout> | null } | null = null;
@@ -41,6 +42,7 @@ export function broadcast(): void {
  */
 function signOut(): void {
   secrets.setToken(null);
+  tradeKeys.forgetAll();
   void sessions.defaultSession.clearStorageData({ storages: ["indexdb"] }).catch(() => {});
   store.set({ device: null, account: null, hosted: false, ownAi: false, balance6: null, sessions: {} });
   broadcast();

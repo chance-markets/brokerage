@@ -706,6 +706,18 @@ export async function tour(dir: string): Promise<void> {
   await step("perps", click(win, "a.place", "Perps"));
   await wait(6000);
   await shot(win, dir, "21-perps");
+  // The venues' trading keys: made and kept by the main process, which signs a Hyperliquid action and refuses the rest.
+  const keyed = await win.webContents.executeJavaScript(`(async () => {
+    const k = window.brokerage.keys;
+    const made = await k.create("hl", "agent:0xtour", Date.now() + 86400000);
+    const domain = { name: "Exchange", version: "1", chainId: 1337, verifyingContract: "0x0000000000000000000000000000000000000000" };
+    const types = { Agent: [{ name: "source", type: "string" }, { name: "connectionId", type: "bytes32" }] };
+    const sig = await k.signTypedData("hl", "agent:0xtour", { domain, types, primaryType: "Agent", message: { source: "a", connectionId: "0x" + "ab".repeat(32) } });
+    const refused = await k.signTypedData("hl", "agent:0xtour", { domain: { ...domain, chainId: 42161 }, types, primaryType: "Agent", message: {} }).then(() => false, () => true);
+    await k.forget("hl", "agent:0xtour");
+    return { address: /^0x[0-9a-f]{40}$/.test(made.address), signed: /^0x[0-9a-f]{130}$/.test(sig), refused, gone: (await k.load("hl", "agent:0xtour")) === null };
+  })()`) as { address: boolean; signed: boolean; refused: boolean; gone: boolean };
+  await step("trading keys: kept and used by the main process", keyed.address && keyed.signed && keyed.refused && keyed.gone);
   // The browser opened beside a money screen: the screen keeps working in the narrower island.
   await step("perps: browser beside it", click(win, ".place-web", "Browser"));
   await until(win, `!!document.querySelector(".bw")`, 5_000);

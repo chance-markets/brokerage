@@ -13,6 +13,7 @@
  *   src/renderer/src/components/harness/AgentEngine.tsx    each agent's AI here (the web's shows nothing)
  *   src/renderer/src/components/providers/BunkerProvider.tsx  the account, through the desktop's main process
  *   src/renderer/src/components/home/HomePrompt.tsx        one constant the chat reads
+ *   src/renderer/src/lib/keystore.ts, lib/hl/agent.ts, lib/dv/key.ts  the venues' trading keys, kept by the main process
  *   src/renderer/src/shims/*                                next/link, next/navigation and Privy's wallet hooks
  */
 import { execFileSync } from "node:child_process";
@@ -76,6 +77,10 @@ const OWN = new Set([
   "src/components/harness/AgentEngine.tsx",
   "src/components/providers/BunkerProvider.tsx",
   "src/components/home/HomePrompt.tsx",
+  // The venues' trading keys live in the main process (src/main/keys.ts), never in the window.
+  "src/lib/keystore.ts",
+  "src/lib/hl/agent.ts",
+  "src/lib/dv/key.ts",
 ]);
 
 /** Packages the screens import that the desktop doesn't need to install: stood in for by its shims. */
