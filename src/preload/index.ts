@@ -30,6 +30,14 @@ const api: DesktopApi = {
     cancel: () => ipcRenderer.invoke("link.cancel"),
     disconnect: () => ipcRenderer.invoke("link.disconnect"),
   },
+  keys: {
+    create: (venue, slot, expiry) => unwrap(ipcRenderer.invoke("keys.create", venue, slot, expiry)),
+    adopt: (venue, slot, key, expiry) => unwrap(ipcRenderer.invoke("keys.adopt", venue, slot, key, expiry)),
+    load: (venue, slot) => unwrap(ipcRenderer.invoke("keys.load", venue, slot)),
+    signTypedData: (venue, slot, typed) => unwrap(ipcRenderer.invoke("keys.signTypedData", venue, slot, typed)),
+    signLogin: (venue, slot, message) => unwrap(ipcRenderer.invoke("keys.signLogin", venue, slot, message)),
+    forget: (venue, slot) => unwrap(ipcRenderer.invoke("keys.forget", venue, slot)),
+  },
   ai: {
     providers: () => ipcRenderer.invoke("ai.providers"),
     install: (id: ProviderId) => ipcRenderer.invoke("ai.install", id),

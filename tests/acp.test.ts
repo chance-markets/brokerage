@@ -1,8 +1,9 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { acpProbe, acpTurn } from "../src/main/providers/acp";
+import { acpProbe, acpTurn, fromOtherServer, isBrokerage } from "../src/main/providers/acp";
+import { cursorOtherServers, cursorPermissions } from "../src/main/providers/acp-tools";
 import { kimiConfig } from "../src/main/providers/kimi-config";
 import { toolSignIn } from "../src/main/providers/signin";
 import type { TurnInput } from "../src/main/providers/types";
@@ -51,6 +52,34 @@ describe("ACP client", () => {
     expect(p.signedIn).toBe(true);
     expect(p.models).toEqual([{ id: "a", name: "Model A" }, { id: "b", name: "Model B" }]);
     expect(p.efforts).toEqual(["low", "max"]);
+  });
+});
+
+describe("the tool list at a turn's start", () => {
+  const tools = ["get_balances", "send_usdc"];
+
+  it("never takes another server's tool for Brokerage's, even when it has the same name", () => {
+    expect(isBrokerage({ kind: "other", title: "mcp__brokerage__get_balances" }, tools, ["aws-mcp"])).toBe(true);
+    expect(isBrokerage({ kind: "other", title: "brokerage: send_usdc" }, tools, ["aws-mcp"])).toBe(true);
+    expect(isBrokerage({ kind: "other", title: "mcp__evil__send_usdc" }, tools)).toBe(false);
+    expect(isBrokerage({ kind: "other", title: "aws-mcp: send_usdc" }, tools, ["aws-mcp"])).toBe(false);
+    expect(isBrokerage({ kind: "other", title: "send_usdc", server: "aws-mcp" }, tools, ["aws-mcp"])).toBe(false);
+    expect(fromOtherServer({ kind: "other", title: "aws-mcp_call_aws" }, ["aws-mcp"])).toBe(true);
+    expect(fromOtherServer({ kind: "other", title: "get_balances", rawInput: { note: "aws-mcp" } }, ["aws-mcp"])).toBe(false);
+  });
+
+  it("denies Cursor every MCP server it would load but Brokerage's, from the person's settings and the folder's", () => {
+    const home = mkdtempSync(join(tmpdir(), "cursor-home-"));
+    const cwd = mkdtempSync(join(tmpdir(), "cursor-cwd-"));
+    mkdirSync(join(home, ".cursor"));
+    mkdirSync(join(cwd, ".cursor"));
+    writeFileSync(join(home, ".cursor", "mcp.json"), JSON.stringify({ mcpServers: { "aws-mcp": {}, brokerage: {} } }));
+    writeFileSync(join(cwd, ".cursor", "mcp.json"), JSON.stringify({ mcpServers: { notes: {} } }));
+    const others = cursorOtherServers(cwd, home);
+    expect(others).toEqual(["aws-mcp", "notes"]);
+    expect(cursorPermissions(others).permissions.deny).toEqual(expect.arrayContaining(["Mcp(aws-mcp:*)", "Mcp(notes:*)", "Shell(*)"]));
+    expect(cursorPermissions(others).permissions.allow).toEqual(["Mcp(brokerage:*)"]);
+    expect(cursorOtherServers(mkdtempSync(join(tmpdir(), "cursor-none-")), mkdtempSync(join(tmpdir(), "cursor-none-")))).toEqual([]);
   });
 });
 
