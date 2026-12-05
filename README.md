@@ -40,8 +40,8 @@
 On a Mac with [Node.js 22](https://nodejs.org) and [Bun](https://bun.sh):
 
 ```bash
-git clone https://github.com/chance-markets/brokerage-desktop.git
-cd brokerage-desktop
+git clone https://github.com/chance-markets/brokerage.git
+cd brokerage
 bun install --frozen-lockfile
 bun run dev
 ```

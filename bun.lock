@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "brokerage-app",
+      "name": "brokerage",
       "dependencies": {
         "@modelcontextprotocol/sdk": "1.32.2",
         "electron-updater": "6.8.11",
