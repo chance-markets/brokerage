@@ -66,7 +66,7 @@ function useLivePrice(coin: Coin) {
 const ENDED = new Map<string, "up" | "down">();
 const endedKey = (coin: Coin, interval: Interval, start: number) => `${coin}:${interval}:${start}`;
 
-/** The window's price to beat and the results before it, from Polymarket (through Bunker: it sends no CORS). */
+/** The window's price to beat and the results before it, from Polymarket (through the server: it sends no CORS). */
 function useWindowInfo(coin: Coin, interval: Interval, start: number, ended: boolean) {
   const { api } = useBunker();
   const [info, setInfo] = useState<CryptoWindowInfo | null>(null);

@@ -15,7 +15,6 @@ import { CATALOG, catalogEntry } from "./catalog";
 import { Connection, ConnectorError, SignInStopped, explain, type Target } from "./client";
 import * as box from "./store";
 import { cacheTools, nameTools, redact, resultText, specOf, uniqueSlug, type Named } from "./tools";
-import { tourDir } from "../mode";
 
 export type { CatalogEntry, ConnectorView } from "@shared/ipc";
 
@@ -399,10 +398,9 @@ export function card(fn: string): { source: string; hold: boolean; order: string
 
 /**
  * The person's yes to a program a connector starts, in a system dialog the app's window can't answer for them: what
- * runs, with what (the names of its settings, never their values). The tour says yes for itself.
+ * runs, with what (the names of its settings, never their values).
  */
 async function mayRun(name: string, command: string, args: string[], settings: string[]): Promise<boolean> {
-  if (tourDir) return true;
   const line = [command, ...args].map((a) => (/[\s"'\\$`]/.test(a) ? JSON.stringify(a) : a)).join(" ");
   const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null;
   const ask = {

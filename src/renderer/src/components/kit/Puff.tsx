@@ -19,7 +19,7 @@ const POSES: Record<Who, string[]> = {
   teacher: ["idle", "teach", "review", "cheer"],
 };
 
-/** Renders made for Bunker land here once generated; until then the character stands in its idle. */
+/** Renders made for the app land here once generated; until then the character stands in its idle. */
 const READY = new Set<string>(["privacy-idle", "privacy-hello", "privacy-vault", "privacy-working", "privacy-cheer"]);
 
 export function puffSrc(who: Who, pose = "idle", size = 120): string {

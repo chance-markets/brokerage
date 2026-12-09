@@ -8,7 +8,6 @@ import type { DesktopMe, LinkPoll, LinkStart } from "@shared/contract";
 import type { LinkView, Session } from "@shared/ipc";
 import { ApiFail, request, whenSignedOut } from "./server";
 import { carryTeam } from "./claim";
-import { tourDir } from "./mode";
 import { secrets, store } from "./store";
 
 let linking: { start: LinkStart; timer: ReturnType<typeof setTimeout> | null } | null = null;
@@ -26,7 +25,7 @@ export function session(): Session {
     onboarded: s.onboarded,
     mock: s.mock,
     accountId: signed ? s.accountId ?? null : null,
-    analytics: app.isPackaged && !s.mock && !tourDir,
+    analytics: app.isPackaged && !s.mock,
   };
 }
 

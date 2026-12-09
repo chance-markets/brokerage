@@ -16,7 +16,7 @@ import { carryTeam } from "./claim";
 import { wireConnectors } from "./connector-routes";
 import * as connectors from "./connectors";
 import { loadLocal } from "./local/store";
-import { devBuild, devEnv, tourDir } from "./mode";
+import { devBuild, devEnv } from "./mode";
 import * as notify from "./notify";
 import { loadShellPath, findBin } from "./paths";
 import { PROVIDERS, PROVIDER_IDS, cancelSignIn } from "./providers";
@@ -44,13 +44,6 @@ if (app.isPackaged) {
 // Vite's module scripts load in CORS mode, so the app's own scheme has to allow it.
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 
-// The tour: a walk through the screens on the stand-in server, in a throwaway data folder.
-if (tourDir) {
-  app.setPath("userData", join(app.getPath("temp"), `brokerage-tour-${Date.now()}`));
-  process.env.BROKERAGE_MOCK = "1";
-  (shell as { openExternal: (url: string) => Promise<void> }).openExternal = async () => {};
-}
-
 if (!app.requestSingleInstanceLock()) app.quit();
 // Windows shows a notification only for an app it knows by this name: the one the installer gives the app's shortcut.
 if (process.platform === "win32") app.setAppUserModelId("cc.chance.brokerage");
@@ -76,13 +69,10 @@ function createWindow(path = ""): void {
       nodeIntegration: false,
       // No developer tools in the app people install: nobody can be talked into pasting code into its console.
       devTools: devBuild,
-      // The tour's window sits behind whatever the person is doing: it must keep painting (and finishing its
-      // transitions) there, or its pictures show a frame from a step before.
-      backgroundThrottling: !tourDir,
     },
   });
   win.once("ready-to-show", () => win?.show());
-  if (tourDir || dev) {
+  if (dev) {
     win.webContents.on("console-message", (e) => { if (e.level === "error" || e.level === "warning") console.log(`[window ${e.level}] ${e.message}`); });
     win.webContents.on("did-fail-load", (_e, code, desc, url) => console.log(`[window failed to load] ${code} ${desc} ${url}`));
   }
@@ -396,10 +386,9 @@ app.whenReady().then(async () => {
   handlers();
   createWindow();
   if (store.get().onboarded) notify.askOnce();
-  if (tourDir) { const dir = tourDir; void import("./tour").then((t) => t.tour(dir)); }
   startRoutines();
   startRunner();
-  startUpdates({ window: () => win, tour: !!tourDir });
+  startUpdates({ window: () => win });
   if (secrets.token()) void refreshMe().then(() => carryTeam());
   // The account can change while the app is open (hosting bought on the web): read it now and then.
   setInterval(() => { if (secrets.token()) void refreshMe(); }, 5 * 60_000);

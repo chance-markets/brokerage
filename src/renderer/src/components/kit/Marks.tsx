@@ -85,7 +85,7 @@ export function PolymarketMark({ size = 32, className }: { size?: number; classN
   return <img src="/marks/polymarket.svg" alt="" width={size} height={size} className={className} draggable={false} />;
 }
 
-/** NEAR Intents' own mark, as Chance Bunker shows it on its way out. */
+/** NEAR Intents' own mark. */
 export function NearIntentsMark({ size = 32, className }: { size?: number; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src="/marks/near-intents.webp" alt="" width={size} height={size} className={className} draggable={false} />;
