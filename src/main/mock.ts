@@ -71,10 +71,10 @@ const MODELS = [
 let model = "z-ai/glm-5.3";
 
 /**
- * For the walkthrough: the turns web chats ask this computer for (handed out one at a time as it asks), everything
- * it last said it holds for the web, and the turns it said were over.
+ * The turns web chats ask this computer for (handed out one at a time as it asks), and everything it last said it
+ * holds for the web.
  */
-export const mockHooks = { jobs: [] as RunnerJob[], waits: [] as HeldWait[], told: 0, finished: [] as string[] };
+const mockHooks = { jobs: [] as RunnerJob[], waits: [] as HeldWait[] };
 /** When each job handed out was taken, to queue its chat again when the owner wrote there meanwhile, as the server does. */
 const taken = new Map<string, { job: RunnerJob; at: number }>();
 
@@ -95,46 +95,6 @@ function withChats(a: AgentView): AgentView {
   const line = last ? { text: last.text.slice(0, 160), at: last.at, mine: last.role === "user" } : null;
   const waiting = waitingIn(a);
   return { ...a, waiting, chats: [{ id: a.threadId, title: "Main chat", main: true, at: last?.at ?? a.createdAt, last: line, unread: false, waiting }] };
-}
-
-/** For the walkthrough: the owner wrote in an agent's main chat on the web, and the web asks this computer to answer. */
-export function mockWebSay(ref: string, text: string): RunnerJob | null {
-  const a = find(ref);
-  if (!a) return null;
-  chats.set(a.id, [...(chats.get(a.id) ?? []), { id: randomUUID(), role: "user", text, at: Date.now() }]);
-  const job: RunnerJob = { id: randomUUID(), target: { agentId: a.id, threadId: null } };
-  mockHooks.jobs.push(job);
-  return job;
-}
-
-/** For the walkthrough: the owner wrote again on the web while this computer is on their chat (no new turn is asked). */
-export function mockWebWrite(ref: string, text: string): void {
-  const a = find(ref);
-  if (a) chats.set(a.id, [...(chats.get(a.id) ?? []), { id: randomUUID(), role: "user", text, at: Date.now() }]);
-}
-
-/** For the walkthrough: the owner made an agent on the web and opened its chat, so the web asks this computer for its hello. */
-export function mockWebNewAgent(name: string): { agent: AgentView; job: RunnerJob } {
-  const a = make({ name, title: "Watches the Fed", look: "sky", instructions: "Follows the Fed and what it moves." });
-  const job: RunnerJob = { id: randomUUID(), target: { agentId: a.id, threadId: null } };
-  mockHooks.jobs.push(job);
-  return { agent: a, job };
-}
-
-/**
- * For the walkthrough: a step Brokerage ran for a web chat (on AI credits) proposed moving money into an app and
- * waits there for the owner's yes. The call's id.
- */
-export function mockWebPending(ref: string, asked: string, fund: { app: string; amount: string }): string | null {
-  const a = find(ref);
-  if (!a) return null;
-  const id = `web-${randomUUID().slice(0, 8)}`;
-  pendingArgs.set(id, { name: "fund_app", args: fund });
-  const usd = Number(fund.amount) || 0;
-  const pending: CallView = { id, name: "fund_app", title: "Fund an app", app: fund.app, summary: `Move $${usd.toFixed(2)} into ${fund.app}`, usd, decision: "ask", state: "pending", result: null, input: [["app", fund.app], ["amount", fund.amount]] };
-  const at = Date.now();
-  chats.set(a.id, [...(chats.get(a.id) ?? []), { id: randomUUID(), role: "user", text: asked, at: at - 2_000 }, { id: randomUUID(), role: "assistant", text: "I'll move it as soon as you say yes.", at: at - 1_000, calls: [pending] }]);
-  return id;
 }
 
 function make(d: Partial<AgentView>): AgentView {
@@ -437,17 +397,16 @@ export async function mockRequest(path: string, method: string, body: unknown, t
     if (b.fallback === "ask" || b.fallback === "credits") aiSource.fallback = b.fallback;
     return ok({ ...aiSource, computer: true });
   }
-  // The runner: the next turn a web chat asks of this computer (one the walkthrough queued, else none), and what it
-  // says: a turn over, and what it holds for the web now.
+  // The runner: the next turn a web chat asks of this computer (one asked again after the owner wrote, else none), and
+  // what it says: a turn over, and what it holds for the web now.
   if (p === "/api/desktop/runner" && method === "GET") {
     const job = mockHooks.jobs.shift();
     if (job) taken.set(job.id, { job, at: Date.now() });
     return ok(job ? { job } : {});
   }
   if (p === "/api/desktop/runner" && method === "POST") {
-    if (Array.isArray(b.waits)) { mockHooks.waits = b.waits as HeldWait[]; mockHooks.told++; }
+    if (Array.isArray(b.waits)) mockHooks.waits = b.waits as HeldWait[];
     if (typeof b.job === "string") {
-      mockHooks.finished.push(b.job);
       // The owner wrote in that chat while this computer was on it, and it still owes them a reply: asked again.
       const was = taken.get(b.job);
       taken.delete(b.job);

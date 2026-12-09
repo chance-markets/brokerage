@@ -61,9 +61,9 @@ export function installUpdate(): void {
   if (state.phase === "ready") autoUpdater.quitAndInstall();
 }
 
-export function startUpdates(o: { window: () => BrowserWindow | null; tour: boolean }): void {
+export function startUpdates(o: { window: () => BrowserWindow | null }): void {
   windowOf = o.window;
-  const can = process.platform === "darwin" && !o.tour && (app.isPackaged || !!feed);
+  const can = process.platform === "darwin" && (app.isPackaged || !!feed);
   state = { ...state, can };
   if (!can) return;
   autoUpdater.autoDownload = false;

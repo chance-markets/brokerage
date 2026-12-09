@@ -22,9 +22,7 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
-    "sync:ui": "node scripts/sync-brokerage-ui.mjs",
     "dist:mac": "electron-vite build && electron-builder --mac",
-    "dist:mac:signed": "bash scripts/dist-mac.sh",
     "dist:win": "electron-vite build && electron-builder --win --x64"
   },
   "dependencies": {

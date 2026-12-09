@@ -1,4 +1,4 @@
-/** Chance house icons (ChanceBot's set, via Chance Harness): things are filled, directions are drawn. */
+/** Chance house icons: things are filled, directions are drawn. */
 import {
   useId,
   type ComponentType,

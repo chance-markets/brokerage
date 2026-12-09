@@ -504,7 +504,7 @@
     color 0.18s ease,
     background-color 0.18s ease;
 }
-/* Asks in the loss tone and bids in the gain tone, as every book in Bunker draws them. */
+/* Asks in the loss tone and bids in the gain tone, as every book here draws them. */
 .oc-px.is-ask {
   color: var(--color-short);
 }

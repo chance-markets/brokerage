@@ -149,7 +149,7 @@ export interface PmAccount {
   phase: "new" | "opening" | "ready" | "stopped";
   error: string | null;
   wallet: Address | null;
-  /** The key that owns it (a Bunker wallet of its own), which Settings can export. */
+  /** The key that owns it (a wallet of its own), which Settings can export. */
   signer: Address | null;
   pusd6: string | null;
   free6: string | null;

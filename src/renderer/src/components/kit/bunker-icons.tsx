@@ -1,5 +1,5 @@
 /**
- * Bunker's own nav glyphs, drawn on the house set's rules: 24 grid, chunky filled shapes, even-odd cut-outs, rounded
+ * The nav's own glyphs, drawn on the house set's rules: 24 grid, chunky filled shapes, even-odd cut-outs, rounded
  * ends. The coin carries the Chance four-point star, the same star as the puffs' faces.
  */
 import type { SVGProps } from "react";

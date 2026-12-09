@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { app, safeStorage } from "electron";
 import { DEFAULT_SERVER, type DesktopMe, type ProviderId } from "@shared/contract";
 import type { AgentAi, AiChoice, AiLimit } from "@shared/ipc";
-import { devBuild, devEnv, tourDir } from "./mode";
+import { devBuild, devEnv } from "./mode";
 
 export interface AgentSession {
   provider: ProviderId;
@@ -64,8 +64,8 @@ export function loadStore(): void {
     data = { ...FRESH };
   }
   data.server = serverOf(devEnv("BROKERAGE_SERVER"));
-  // The stand-in server: a development build's choice, or the tour's (its data folder is thrown away).
-  data.mock = (devBuild || !!tourDir) && (data.mock || process.env.BROKERAGE_MOCK === "1");
+  // The stand-in server: only a development build's choice.
+  data.mock = devBuild && (data.mock || process.env.BROKERAGE_MOCK === "1");
 }
 
 /** Brokerage's address: Chance's, or a development build's own (https, or one on this computer). */

@@ -18,8 +18,8 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
   grantFileProtocolExtraPrivileges: false
-# New versions: the app reads latest-mac.yml here and downloads the zip beside it (scripts/release-mac.sh puts them
-# there, with the DMG people download).
+# New versions: the app reads latest-mac.yml here and downloads the zip beside it (each release puts them there, with
+# the DMG people download).
 publish:
   provider: generic
   url: https://downloads.chance.cc/brokerage

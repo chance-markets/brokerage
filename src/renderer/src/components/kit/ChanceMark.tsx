@@ -1,6 +1,6 @@
 /**
  * The Chance mark: two leaf halves turned around a four-point star, traced from the app icon and rebuilt on its own
- * symmetry (ChanceBot desk-glyph). Ultramarine or white only, never another colour.
+ * symmetry. Ultramarine or white only, never another colour.
  */
 const STAR =
   "M4.21 0C4.21 0.04 4.19 0.08 4.17 0.11C4.16 0.13 4.15 0.14 4.13 0.16" +

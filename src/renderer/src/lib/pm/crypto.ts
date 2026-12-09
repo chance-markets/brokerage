@@ -48,7 +48,7 @@ export interface Tick { time: number; value: number }
 type Token = () => Promise<string | null>;
 
 /**
- * Bunker's live price stream (the 60-second Chainlink TWAP the windows settle on, which Bunker's server takes from
+ * The server's live price stream (the 60-second Chainlink TWAP the windows settle on, which the server takes from
  * Polymarket's real-time feed): server-sent events over a signed-in fetch. Reconnects with backoff; returns a stop.
  */
 function stream(path: string, token: Token, on: (event: string, data: unknown) => void, state?: (open: boolean) => void): () => void {
@@ -99,7 +99,7 @@ function stream(path: string, token: Token, on: (event: string, data: unknown) =
 const isTick = (d: unknown): d is Tick => !!d && Number.isFinite((d as Tick).time) && Number.isFinite((d as Tick).value);
 
 /**
- * One coin's live price: everything Bunker holds (up to 20 minutes, sent again whenever it gets a fresh snapshot),
+ * One coin's live price: everything the server holds (up to 20 minutes, sent again whenever it gets a fresh snapshot),
  * then one price a second. Returns a stop.
  */
 export function followPrice(coin: Coin, token: Token, on: { snapshot: (t: Tick[]) => void; tick: (t: Tick) => void; state?: (open: boolean) => void }): () => void {
