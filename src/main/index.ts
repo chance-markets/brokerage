@@ -23,6 +23,7 @@ import { loadShellPath, findBin } from "./paths";
 import { PROVIDERS, PROVIDER_IDS, cancelSignIn } from "./providers";
 import { routineStatus, startRoutines } from "./routines";
 import { startRunner } from "./runner";
+import { startGroupPings } from "./groups";
 import { ApiFail, openFeed } from "./server";
 import { checkUpdate, downloadUpdate, installUpdate, startUpdates, updateState } from "./update";
 import { broadcast, cancelLink, disconnect, openLink, refreshMe, session, startLink } from "./session";
@@ -390,6 +391,8 @@ app.whenReady().then(async () => {
   if (store.get().onboarded) notify.askOnce();
   startRoutines();
   startRunner();
+  // Groups' daily round, as a notification on this computer.
+  startGroupPings();
   startUpdates({ window: () => win });
   if (secrets.token()) void refreshMe().then(() => carryTeam());
   // The account can change while the app is open (hosting bought on the web): read it now and then.

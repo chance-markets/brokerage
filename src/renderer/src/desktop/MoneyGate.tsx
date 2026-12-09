@@ -21,6 +21,7 @@ const LINES: Record<string, string> = {
   market: "Sign in to add agents from the marketplace.",
   improve: "Sign in to keep the lessons your agents learn.",
   plans: "Sign in to keep your agents working with the app closed.",
+  groups: "Sign in to take a Chance with your groups here.",
 };
 
 export function MoneyGate({ place, children }: { place: string; children: ReactNode }) {

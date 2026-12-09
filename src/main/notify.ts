@@ -216,6 +216,19 @@ export function seen(): void {
   }
 }
 
+/** A group's daily round, open for calls: its ping, with sound (two minutes is short). A click opens the group. */
+export function roundPing(r: { group: string; name: string }): void {
+  const href = `/groups/${r.group}`;
+  // Already looking at the group: its own clock says it.
+  if (notifyHooks.front() && notifyHooks.path() === href) return;
+  try {
+    const note = notifyHooks.show({ title: "Time to take a Chance", subtitle: r.name, body: "2 minutes to make your call and see your friends'." }, true, `round:${r.group}`);
+    note?.on("click", () => notifyHooks.open(href));
+  } catch {
+    // The system said no: the app's own banner still shows it.
+  }
+}
+
 /** The app is closing: every wait goes with its turn. */
 export function clearWaits(): void {
   for (const id of [...waits.keys()]) answered(id);
