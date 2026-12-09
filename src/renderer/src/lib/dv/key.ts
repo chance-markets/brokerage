@@ -1,10 +1,10 @@
 /**
- * This browser's Options trading key: a random key the account registers with Derive for 30 days, for option orders
- * on all its subaccounts and moving money between them. It can never withdraw. Kept in the shared encrypted key store;
- * the registration is signed by the account on the server (POST /api/dv/key), which only ever hears the key's address
- * and expiry.
+ * The desktop's own version (the UI sync never writes it). This computer's Options trading key: a random key the
+ * account registers with Derive for 30 days, for option orders on all its subaccounts and moving money between them.
+ * It can never withdraw. Made and kept by the app's main process (lib/keystore), which signs with it only for Derive;
+ * the registration is signed by the account on the server (POST /api/dv/key), which only ever hears its address and
+ * expiry.
  */
-import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { getAddress } from "viem";
 import { keyStore, type StoredKey } from "../keystore";
 import { loginMessage } from "./action";
@@ -19,15 +19,13 @@ export type OptionsKey = StoredKey;
 
 export const loadKey = (owner: string) => store.load(slot(owner));
 
-/** A fresh key, stored first, then registered. One registration at a time across tabs. */
+/** A fresh key, kept first, then registered. One registration at a time across windows. */
 export function newKey(owner: string, register: (key: string, expiry: number) => Promise<void>): Promise<OptionsKey> {
   const run = async () => {
-    const key = generatePrivateKey();
-    const account = privateKeyToAccount(key);
     const expiry = Math.floor((Date.now() + DERIVE.keyDays * DAY) / 1000) - 60;
-    await store.save(slot(owner), key, expiry);
-    await register(account.address, expiry);
-    return { account, expiry };
+    const key = await store.create(slot(owner), expiry);
+    await register(key.account.address, expiry);
+    return key;
   };
   return typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(`bunker:dv:key:${owner.toLowerCase()}`, run) : run();
 }

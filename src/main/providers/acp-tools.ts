@@ -166,12 +166,30 @@ const kimi: Provider = {
 
 /* ── Cursor ── */
 
-const CURSOR_PERMISSIONS = {
-  permissions: {
-    allow: ["Mcp(brokerage:*)"],
-    deny: ["Shell(*)", "Read(**)", "Write(**)", "WebFetch(*)"],
-  },
-};
+/** The MCP servers Cursor would load for an agent besides Brokerage's: the person's own, and any in the folder. */
+export function cursorOtherServers(cwd: string, home = homedir()): string[] {
+  const names = new Set<string>();
+  for (const file of [join(home, ".cursor", "mcp.json"), join(cwd, ".cursor", "mcp.json")]) {
+    try {
+      const v = JSON.parse(readFileSync(file, "utf8")) as { mcpServers?: Record<string, unknown> };
+      for (const n of Object.keys(v.mcpServers ?? {})) if (n !== "brokerage") names.add(n);
+    } catch { /* none there */ }
+  }
+  return [...names];
+}
+
+/**
+ * Cursor's project permissions for a turn, made from the tool list it will have: Brokerage's tools allowed, every
+ * other MCP server's tools denied by name (Cursor loads the person's own), and no shell, files or web.
+ */
+export function cursorPermissions(others: string[]) {
+  return {
+    permissions: {
+      allow: ["Mcp(brokerage:*)"],
+      deny: ["Shell(*)", "Read(**)", "Write(**)", "WebFetch(*)", ...others.map((n) => `Mcp(${n}:*)`)],
+    },
+  };
+}
 
 const cursor: Provider = {
   id: "cursor",
@@ -191,10 +209,11 @@ const cursor: Provider = {
   },
   models: (path) => probeModels("cursor", path, ["acp"], childEnv(), homeFor("cursor-probe"), "Cursor's default"),
   turn(path, input) {
-    // Cursor's project permissions, in the agent's own folder.
+    // Cursor's project permissions, in the agent's own folder, from the servers it would load this turn.
+    const others = cursorOtherServers(input.cwd);
     mkdirSync(join(input.cwd, ".cursor"), { recursive: true });
-    writeFileSync(join(input.cwd, ".cursor", "cli.json"), JSON.stringify(CURSOR_PERMISSIONS, null, 2));
-    return acpTurn(path, { name: "Cursor", args: ["acp"], env: childEnv({ CURSOR_API_KEY: input.key ?? undefined }), tools: input.tools }, input);
+    writeFileSync(join(input.cwd, ".cursor", "cli.json"), JSON.stringify(cursorPermissions(others), null, 2));
+    return acpTurn(path, { name: "Cursor", args: ["acp"], env: childEnv({ CURSOR_API_KEY: input.key ?? undefined }), tools: input.tools, otherServers: others }, input);
   },
 };
 
@@ -249,6 +268,7 @@ const copilot: Provider = {
       args: copilotArgs(input.effort),
       env: childEnv({ COPILOT_AUTO_UPDATE: "false", COPILOT_GITHUB_TOKEN: input.key ?? undefined }),
       tools: input.tools,
+      otherServers: copilotOwnServers(),
     }, { ...input, effort: "" }),
 };
 

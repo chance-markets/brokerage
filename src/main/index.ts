@@ -12,6 +12,7 @@ import { answer, forget, liveChat, resumeTurn, startTurn, stop, stopAll } from "
 import { route } from "./api";
 import { windowMay } from "./window-routes";
 import { closeBrowser, wireBrowser } from "./browser";
+import { keyHandlers } from "./keys";
 import { carryTeam } from "./claim";
 import { wireConnectors } from "./connector-routes";
 import * as connectors from "./connectors";
@@ -246,6 +247,7 @@ function handlers(): void {
   ipcMain.handle("link.open", () => openLink());
   ipcMain.handle("link.cancel", () => cancelLink());
   ipcMain.handle("link.disconnect", () => disconnect());
+  keyHandlers();
 
   ipcMain.handle("ai.providers", () => Promise.all(PROVIDER_IDS.map(providerState)));
   ipcMain.handle("ai.install", async (_e, id: ProviderId) => {

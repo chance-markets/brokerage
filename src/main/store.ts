@@ -1,6 +1,7 @@
 /**
- * What this computer remembers: its token (sealed by the system keychain) and the Brokerage it's for, the AI the
- * person picked, each agent's AI session, and when routines last ran here. One small file in the app's data folder.
+ * What this computer remembers: its token and the venues' trading keys (sealed by the system keychain), the Brokerage
+ * they're for, the AI the person picked, each agent's AI session, and when routines last ran here. One small file in
+ * the app's data folder.
  * Which Brokerage it talks to isn't kept there: the installed app always talks to Chance's, and only a development
  * build takes another (BROKERAGE_SERVER: https, or this computer's own address), for as long as it runs.
  */
@@ -49,6 +50,8 @@ interface Saved {
   accountId?: string | null;
   /** Each AI's plan limits, as last read here. */
   limits?: Partial<Record<ProviderId, AiLimit>>;
+  /** The venues' trading keys (keys.ts), sealed, by venue and slot: they never reach the window. */
+  tradeKeys?: Record<string, { key: string; address: string; expiry: number }>;
 }
 
 const FRESH: Saved = { server: DEFAULT_SERVER, ai: { provider: null, model: "", effort: "" }, agentAi: {}, keys: {}, sessions: {}, onboarded: false, mock: false, routineDone: {}, ran: [] };
@@ -94,8 +97,8 @@ export const store = {
   },
 };
 
-const seal = (v: string) => (safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(v).toString("base64") : null);
-const unseal = (v: string | undefined) => {
+export const seal = (v: string) => (safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(v).toString("base64") : null);
+export const unseal = (v: string | undefined) => {
   if (!v || !safeStorage.isEncryptionAvailable()) return null;
   try {
     return safeStorage.decryptString(Buffer.from(v, "base64"));
