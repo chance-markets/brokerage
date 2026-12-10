@@ -6,6 +6,7 @@
  * The same row in the desktop app.
  */
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs, type TabOption } from "@/components/kit/Tabs";
 import { useBunker } from "@/components/providers/BunkerProvider";
 
@@ -32,17 +33,17 @@ export function ExperimentalChoice() {
     });
   };
   return (
-    <section className="venue-group settings-group" aria-label="Experimental features">
+    <>
       <div className="row settings-row settings-theme">
         <span className="row-text">
           <span className="row-name">Experimental features</span>
           <span className="row-sub">Groups, while it&apos;s still being built.</span>
         </span>
         <span className="row-end">
-          {v ? <Tabs label="Experimental features" value={v} options={CHOICES} onChange={pick} size="sm" /> : null}
+          {v ? <Tabs label="Experimental features" value={v} options={CHOICES} onChange={pick} size="sm" /> : <Skeleton w={104} h={40} r={20} />}
         </span>
       </div>
       {err ? <p className="form-error settings-error" role="alert">{err}</p> : null}
-    </section>
+    </>
   );
 }

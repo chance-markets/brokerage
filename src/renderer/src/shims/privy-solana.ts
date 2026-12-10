@@ -1,4 +1,5 @@
 /** Privy's Solana wallet hooks, for Brokerage's money screens: no browser wallet reaches this window (see ./privy). */
+export { useExportWallet } from "./privy";
 
 /** A Solana wallet the person connected: none, here. */
 export interface ConnectedStandardSolanaWallet {

@@ -3,7 +3,8 @@
 /**
  * Where the agents think, for Settings: Brokerage's AI on AI credits, or the owner's own AI on their computer (the
  * Brokerage app, signed in, answers web chats on the AI each agent has there). With their own AI, they say what
- * happens when the computer is off: they're asked each time, or AI credits answer. The same rows in the desktop app.
+ * happens when the computer is off: they're asked each time, or AI credits answer. Rows for a group of Settings; the
+ * same rows in the desktop app, where they're about the web's chats.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -22,9 +23,11 @@ const OFF: TabOption<"ask" | "credits">[] = [
   { value: "credits", label: "Use AI credits" },
 ];
 
-export function AiSource({ inApp = false }: {
+export function AiSource({ inApp = false, name = "Where your agents think" }: {
   /** In the desktop app: this computer is the one, so no way to get the app. */
   inApp?: boolean;
+  /** What the first row is called (in the desktop app, it's about the web's chats). */
+  name?: string;
 }) {
   const { api } = useBunker();
   const [s, setS] = useState<Source | null>(null);
@@ -40,19 +43,19 @@ export function AiSource({ inApp = false }: {
   };
 
   const where = !s ? null : !s.own ? "Brokerage's AI, paid from your AI credits."
+    : inApp ? "They run here while this app is open."
     : s.computer ? "Your computer is on: web chats run there."
-    : inApp ? "Web chats run here while this app is open."
     : "Web chats run in the app on your computer.";
 
   return (
-    <section className="venue-group settings-group" aria-label="Where your agents think">
+    <>
       <div className="row settings-row settings-theme">
         <span className="row-text">
-          <span className="row-name">Where your agents think</span>
+          <span className="row-name">{name}</span>
           <span className="row-sub">{where ?? <Skeleton w={220} h={14} />}</span>
         </span>
         <span className="row-end">
-          {s ? <Tabs label="Where your agents think" value={s.own ? "own" : "credits"} options={WHERE} onChange={(v) => void change({ own: v === "own" })} size="sm" /> : null}
+          {s ? <Tabs label={name} value={s.own ? "own" : "credits"} options={WHERE} onChange={(v) => void change({ own: v === "own" })} size="sm" /> : <Skeleton w={212} h={40} r={20} />}
         </span>
       </div>
       {s?.own ? (
@@ -75,7 +78,7 @@ export function AiSource({ inApp = false }: {
           <span className="row-end"><Link href="/app" className="pill pill-sm pill-tone">Get the app</Link></span>
         </div>
       ) : null}
-      {err ? <p className="form-error" role="alert">{err}</p> : null}
-    </section>
+      {err ? <p className="form-error settings-error" role="alert">{err}</p> : null}
+    </>
   );
 }

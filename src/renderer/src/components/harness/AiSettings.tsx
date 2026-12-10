@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Your agents' AI, in Settings: the model they think with on AI credits (GLM 5.3 unless you pick another of
- * OpenRouter's), what's left of the credits with a top-up, and what the credits paid for, agent by agent. The same
- * rows in the desktop app, signed in.
+ * Your agents' AI, in Settings, as rows for its groups: what's left of the AI credits with a top-up (first, and the
+ * page's one black button while they run low) and what they paid for, agent by agent; then the model they think with
+ * on AI credits (GLM 5.3 unless you pick another of OpenRouter's). The same rows in the desktop app, signed in.
  */
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/kit/Dialog";
@@ -13,7 +13,7 @@ import { Tabs, type TabOption } from "@/components/kit/Tabs";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { track } from "@/lib/analytics";
 import { cx } from "@/lib/cx";
-import { lookSrc, usd, type Look } from "@/lib/harness";
+import { lookSrc, usd, type CreditsView, type Look } from "@/lib/harness";
 import { TopUp, creditsWords, useCredits } from "./Credits";
 
 interface ModelOption { id: string; name: string; maker: string; cost: 1 | 2 | 3 | 4 | null; pictures: boolean; default: boolean }
@@ -23,32 +23,26 @@ interface UsageView { days: number; total: number; items: { on: string; usd: num
 /** Dollars of credits, with what's under a cent said so rather than shown as nothing. */
 const money = (v: number) => (v > 0 && v < 0.01 ? "under $0.01" : usd(v));
 
-export function AiSettings() {
+/** What's left, and that it's running low while there's still some. */
+const leftWords = (c: CreditsView) => (c.low && c.paying == null && (c.usd > 0 || c.free > 0) ? `${creditsWords(c)}, running low` : creditsWords(c));
+
+/** The AI credits and what they paid for. */
+export function AiCredits() {
   const { api } = useBunker();
   const { credits, reload } = useCredits();
-  const [models, setModels] = useState<ModelsView | null>(null);
   const [usage, setUsage] = useState<UsageView | null>(null);
-  const [open, setOpen] = useState<"model" | "topup" | "usage" | null>(null);
-  useEffect(() => { void api<ModelsView>("/api/harness/ai-model").then(setModels, () => {}); }, [api]);
+  const [open, setOpen] = useState<"topup" | "usage" | null>(null);
   useEffect(() => { void api<{ usage: UsageView }>("/api/harness/credits?usage=30").then((r) => setUsage(r.usage), () => {}); }, [api]);
-  const current = models?.models.find((m) => m.id === models.model) ?? null;
-
+  const low = !!credits?.low && credits.paying == null;
   return (
-    <section className="venue-group settings-group" aria-label="Your agents' AI">
-      <button type="button" className="row venue settings-row" onClick={() => setOpen("model")} disabled={!models}>
-        <span className="row-text">
-          <span className="row-name">Model</span>
-          <span className="row-sub">{current ? `${current.name}, by ${current.maker}` : <Skeleton w={160} h={14} />}</span>
-        </span>
-        <span className="row-end"><IconNext className="row-chev" /></span>
-      </button>
+    <>
       <div className="row settings-row">
         <span className="row-text">
           <span className="row-name">AI credits</span>
-          <span className="row-sub">{credits ? creditsWords(credits) : <Skeleton w={90} h={14} />}</span>
+          <span className="row-sub">{credits ? leftWords(credits) : <Skeleton w={90} h={14} />}</span>
         </span>
         <span className="row-end">
-          <button type="button" className="pill pill-sm pill-tone" onClick={() => setOpen("topup")} disabled={!credits || credits.paying != null}>Top up</button>
+          <button type="button" className={cx("pill pill-sm", low ? "pill-ink" : "pill-tone")} onClick={() => setOpen("topup")} disabled={!credits || credits.paying != null}>Top up</button>
         </span>
       </div>
       <button type="button" className="row venue settings-row" onClick={() => setOpen("usage")}>
@@ -59,9 +53,35 @@ export function AiSettings() {
         <span className="row-end"><IconNext className="row-chev" /></span>
       </button>
       {credits ? <TopUp open={open === "topup"} credits={credits} onClose={() => setOpen(null)} onDone={() => { setOpen(null); void reload(); }} /> : null}
-      <ModelPicker open={open === "model"} view={models} freeLeft={credits?.free ?? 0} onClose={() => setOpen(null)} onPicked={(v) => { setModels(v); setOpen(null); }} />
       <Usage open={open === "usage"} first={usage} onClose={() => setOpen(null)} />
-    </section>
+    </>
+  );
+}
+
+/** The model the agents think with on AI credits. */
+export function AiModel() {
+  const { api } = useBunker();
+  const [models, setModels] = useState<ModelsView | null>(null);
+  const [open, setOpen] = useState(false);
+  // The free messages left, read as the picker opens: they always think with the default model, which says so.
+  const [freeLeft, setFreeLeft] = useState(0);
+  useEffect(() => { void api<ModelsView>("/api/harness/ai-model").then(setModels, () => {}); }, [api]);
+  useEffect(() => {
+    if (!open) return;
+    void api<{ credits: CreditsView }>("/api/harness/credits").then((r) => setFreeLeft(r.credits.free), () => {});
+  }, [api, open]);
+  const current = models?.models.find((m) => m.id === models.model) ?? null;
+  return (
+    <>
+      <button type="button" className="row venue settings-row" onClick={() => setOpen(true)} disabled={!models}>
+        <span className="row-text">
+          <span className="row-name">Model</span>
+          <span className="row-sub">{current ? `${current.name}, by ${current.maker}` : models ? models.model : <Skeleton w={160} h={14} />}</span>
+        </span>
+        <span className="row-end"><IconNext className="row-chev" /></span>
+      </button>
+      <ModelPicker open={open} view={models} freeLeft={freeLeft} onClose={() => setOpen(false)} onPicked={(v) => { setModels(v); setOpen(false); }} />
+    </>
   );
 }
 

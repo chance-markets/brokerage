@@ -6,6 +6,7 @@
  * desktop app.
  */
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs, type TabOption } from "@/components/kit/Tabs";
 import { setSharing, sharing } from "@/lib/analytics";
 
@@ -18,16 +19,14 @@ export function AnalyticsChoice() {
   const [v, setV] = useState<"on" | "off" | null>(null);
   useEffect(() => { setV(sharing() ? "on" : "off"); }, []);
   return (
-    <section className="venue-group settings-group" aria-label="Usage data">
-      <div className="row settings-row settings-theme">
-        <span className="row-text">
-          <span className="row-name">Usage data</span>
-          <span className="row-sub">Pages and clicks, never your money or chats.</span>
-        </span>
-        <span className="row-end">
-          {v ? <Tabs label="Usage data" value={v} options={CHOICES} onChange={(n) => { setSharing(n === "on"); setV(n); }} size="sm" /> : null}
-        </span>
-      </div>
-    </section>
+    <div className="row settings-row settings-theme">
+      <span className="row-text">
+        <span className="row-name">Usage data</span>
+        <span className="row-sub">Pages and clicks, never your money or chats.</span>
+      </span>
+      <span className="row-end">
+        {v ? <Tabs label="Usage data" value={v} options={CHOICES} onChange={(n) => { setSharing(n === "on"); setV(n); }} size="sm" /> : <Skeleton w={176} h={40} r={20} />}
+      </span>
+    </div>
   );
 }

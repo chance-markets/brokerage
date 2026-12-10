@@ -24,3 +24,13 @@ export function useConnectWallet(_options?: { onSuccess?: (r: { wallet: { addres
   const site = b.session?.server ?? "https://brokerage.chance.cc";
   return { connectWallet: () => { void window.brokerage.openExternal(site); } };
 }
+
+/**
+ * Exporting a key runs in Privy's own window, which only Brokerage in the browser has: Export opens Settings' Account
+ * tab there, where the same wallet's Export does it.
+ */
+export function useExportWallet(): { exportWallet: (_o?: { address?: string }) => Promise<void> } {
+  const b = useBunker();
+  const site = b.session?.server ?? "https://brokerage.chance.cc";
+  return { exportWallet: async () => { await window.brokerage.openExternal(`${site}/settings?tab=account`); } };
+}
