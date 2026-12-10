@@ -377,6 +377,8 @@ export async function mockRequest(path: string, method: string, body: unknown, t
     const t = `cbk_mock_${randomUUID()}`;
     devices.set(link.device, t);
     link = null;
+    // As on Brokerage: a computer connected, the agents think on its AI while it's on, credits standing in.
+    if (!aiSource.own) Object.assign(aiSource, { own: true, fallback: "credits" });
     return ok({ status: "ready", token: t, account: { label: "you@example.com", wallet: "7Xb9qkLmP3vRt8sWzN2cY4dHf6JgA1eKuQ5oTiBnCx2E" } } satisfies LinkPoll);
   }
   if (!token || !token.startsWith("cbk_") || revoked.has(token)) return no("This computer was disconnected from your account. Connect it again.", 401, "device");
@@ -387,7 +389,7 @@ export async function mockRequest(path: string, method: string, body: unknown, t
     devices.delete(device[1]);
     return ok({ ok: true });
   }
-  if (p === "/api/desktop/me") return ok({ account: { label: "you@example.com", wallet: "7Xb9qkLmP3vRt8sWzN2cY4dHf6JgA1eKuQ5oTiBnCx2E", trading: "0x5A3c9e1B7d2F40a8C6e91b3D4f7a2E8c0B1d9F63" }, hosting: { active: false }, balance6: "250000000" });
+  if (p === "/api/desktop/me") return ok({ account: { label: "you@example.com", wallet: "7Xb9qkLmP3vRt8sWzN2cY4dHf6JgA1eKuQ5oTiBnCx2E", trading: "0x5A3c9e1B7d2F40a8C6e91b3D4f7a2E8c0B1d9F63" }, hosting: { active: false }, balance6: "250000000", aiSource });
   if (p === "/api/me" && method === "PATCH") {
     if (typeof b.experimental !== "boolean") return no("Say whether experimental features are on.", 400);
     experimental = b.experimental;
