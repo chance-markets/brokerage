@@ -178,8 +178,12 @@
 .ways-acts th {
   padding: 0;
 }
+/* A narrow column (a laptop with the sidebar open) breaks the button's words over two lines rather than past its edge. */
 .ways-get {
   max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
 }
 .ways-here,
 .ways-soon {

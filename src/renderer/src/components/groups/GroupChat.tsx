@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Keyb
 import { Md } from "@/components/harness/Md";
 import { Dialog } from "@/components/kit/Dialog";
 import { IconBack, IconSettings, IconUpRight } from "@/components/kit/house-icons";
+import { WhereMark } from "@/components/kit/Marks";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import type { Look } from "@/harness/types";
@@ -296,7 +297,10 @@ function Yes({ t, agent, onAnswer }: { t: TradeLine; agent: { name: string; look
         {agent.name} needs your yes
       </p>
       <p className="approve-what">{t.summary ?? "A trade"}</p>
-      <p className="approve-meta">{appName(t.app)}{t.usd != null ? ` · $${t.usd.toFixed(2)}` : ""} · only you see this</p>
+      <p className="approve-meta">
+        <WhereMark app={t.app} />
+        <span>{appName(t.app)}{t.usd != null ? ` · $${t.usd.toFixed(2)}` : ""} · only you see this</span>
+      </p>
       <div className="approve-actions">
         <button type="button" className="pill pill-ink" onClick={() => go(true)} aria-busy={busy === "yes" || undefined}>{busy === "yes" ? <span className="spin" aria-hidden /> : null}Allow</button>
         <button type="button" className="text-action" onClick={() => go(false)} disabled={!!busy}>Deny</button>

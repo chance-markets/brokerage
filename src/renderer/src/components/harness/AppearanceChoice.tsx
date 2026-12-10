@@ -20,7 +20,6 @@ export function AppearanceChoice() {
     <div className="row settings-row settings-theme">
       <span className="row-text">
         <span className="row-name">Appearance</span>
-        <span className="row-sub">System follows this device.</span>
       </span>
       <span className="row-end">
         <Tabs label="Appearance" value={theme} options={THEMES} onChange={setThemePref} size="sm" />

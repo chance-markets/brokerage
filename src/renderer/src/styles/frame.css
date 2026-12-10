@@ -568,6 +568,44 @@ a.place-agents:hover .place-team img:nth-child(3) {
   }
 }
 
+/* A row that scrolls sideways fades at the edge it goes on past, so a place cut at the edge reads as more that way. Only
+   where the row really scrolls, since its own scroll drives the fade; without scroll-linked animation it's as before. */
+@property --row-fade-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --row-fade-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes row-fade {
+  from {
+    --row-fade-l: 0px;
+    --row-fade-r: 32px;
+  }
+  8% {
+    --row-fade-l: 32px;
+  }
+  92% {
+    --row-fade-r: 32px;
+  }
+  to {
+    --row-fade-l: 32px;
+    --row-fade-r: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 900px) {
+    .side > .places {
+      mask-image: linear-gradient(to right, transparent, #000 var(--row-fade-l), #000 calc(100% - var(--row-fade-r)), transparent);
+      animation: row-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+
 /* ── narrow windows: the sidebar becomes a bar over the island ── */
 @media (max-width: 900px) {
   .window {
@@ -662,185 +700,4 @@ html:has(.door) body,
 .door,
 .door * {
   all: revert;
-}
-
-/* ── the desktop app's page: its name and download on one line, the app itself, then what it adds ── */
-.page.dl-page {
-  max-width: 1080px;
-  gap: 26px;
-}
-.dl-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 24px;
-}
-.dl-get {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.dl-soon {
-  font-size: 15px;
-  color: var(--color-ink-3);
-}
-/*
- * The stage: Chance's own ultramarine, lit from the top left and deepening to navy, with a fine grain in the paint
- * (under everything on it). The app's window rises from its bottom edge; what it adds sits above as words.
- */
-.dl-stage {
-  position: relative;
-  overflow: hidden;
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 30px 40px 0;
-  border-radius: var(--radius-v2);
-  color: #fff;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    linear-gradient(164deg, #1d15da 0%, var(--color-accent-v) 34%, #0801a2 70%, var(--color-accent-v2) 100%);
-}
-.dl-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 28px;
-}
-/* Words, not pills: the one being shown is white, the rest a step back into the blue. */
-.dl-tab {
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: rgb(255 255 255 / 0.64);
-  transition: color 0.2s ease;
-}
-.dl-tab:hover {
-  color: rgb(255 255 255 / 0.86);
-}
-.dl-tab[aria-selected="true"] {
-  color: #fff;
-}
-.dl-tab:focus-visible {
-  outline-color: #fff;
-  outline-offset: 4px;
-  border-radius: 6px;
-}
-/* Each function's sentence, all in one cell: the space is the tallest one's at any width. */
-.dl-lines {
-  display: grid;
-  place-items: center;
-  max-width: 42ch;
-  margin: 10px 0 0;
-  font-size: 17px;
-  line-height: 1.45;
-  text-align: center;
-  text-wrap: balance;
-  color: rgb(255 255 255 / 0.84);
-}
-.dl-lines > span {
-  grid-area: 1 / 1;
-  visibility: hidden;
-}
-.dl-lines > span.is-on {
-  visibility: visible;
-}
-/*
- * The window shows the top of each screen; the rest runs on below the stage's edge. Above it, a space of the agent's
- * own height, so it never stands over the sentence.
- */
-.dl-window {
-  position: relative;
-  width: min(100%, 920px);
-  margin-top: 120px;
-  aspect-ratio: 1600 / 740;
-}
-.dl-screens {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 16px 16px 0 0;
-  background: #0c0c0b;
-}
-/* A new screen rises a little as it comes in over the last, which only fades. */
-.dl-screens > img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  width: 100%;
-  height: auto;
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.45s ease, transform 0s linear 0.45s;
-  user-select: none;
-}
-.dl-screens > img.is-on {
-  z-index: 1;
-  opacity: 1;
-  transform: none;
-  transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-/* The agent the screen belongs to stands on the window's edge, its feet (94% down its picture) on the line. */
-.dl-agent {
-  position: absolute;
-  right: 6%;
-  bottom: 100%;
-  z-index: 2;
-  width: 116px;
-  height: 116px;
-  margin-bottom: -7px;
-  pointer-events: none;
-}
-.dl-agent > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  visibility: hidden;
-  user-select: none;
-}
-.dl-agent > img.is-on {
-  visibility: visible;
-}
-@media (max-width: 760px) {
-  .dl-stage {
-    padding: 22px 16px 0;
-  }
-}
-@container (max-width: 600px) {
-  .dl-tabs {
-    gap: 2px 16px;
-  }
-  .dl-tab {
-    font-size: 15px;
-  }
-  .dl-lines {
-    font-size: 15px;
-  }
-  .dl-window {
-    margin-top: 86px;
-    aspect-ratio: 1600 / 960;
-  }
-  .dl-screens {
-    border-radius: 12px 12px 0 0;
-  }
-  .dl-agent {
-    right: 5%;
-    width: 80px;
-    height: 80px;
-    margin-bottom: -5px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dl-screens > img,
-  .dl-screens > img.is-on {
-    transform: none;
-    transition: none;
-  }
 }

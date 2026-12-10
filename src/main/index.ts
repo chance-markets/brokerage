@@ -137,13 +137,17 @@ function serveApp(): void {
 }
 
 /**
- * The installed app's menus: the app, editing (copy and paste need it), zoom and the window. No reload and no
- * developer tools; a development build keeps Electron's own menus.
+ * The installed app's menus: the app (with Settings, at the shortcut every app uses for it), editing (copy and paste
+ * need it), zoom and the window. No reload and no developer tools; a development build keeps Electron's own menus.
  */
 function setMenus(): void {
   if (devBuild) return;
+  const settings: MenuItemConstructorOptions = { label: process.platform === "darwin" ? "Settings…" : "Settings", accelerator: "CmdOrCtrl+,", click: () => openAt("/settings") };
+  const appMenu: MenuItemConstructorOptions = process.platform === "darwin"
+    ? { label: app.name, submenu: [{ role: "about" }, { type: "separator" }, settings, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] }
+    : { label: "File", submenu: [settings, { type: "separator" }, { role: "quit" }] };
   const template: MenuItemConstructorOptions[] = [
-    ...(process.platform === "darwin" ? [{ role: "appMenu" } as const] : [{ role: "fileMenu" } as const]),
+    appMenu,
     { role: "editMenu" },
     { label: "View", submenu: [{ role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] },
     { role: "windowMenu" },
@@ -361,6 +365,11 @@ function handlers(): void {
     if (done) notify.askOnce();
     return session();
   });
+  ipcMain.handle("setNotify", (_e, on: boolean) => {
+    store.set({ notify: !!on });
+    broadcast();
+    return session();
+  });
   ipcMain.handle("setMock", async (_e, on: boolean) => {
     // Development only: the installed app always talks to Brokerage itself.
     if (!devBuild) return session();
@@ -381,6 +390,7 @@ app.whenReady().then(async () => {
   loadLocal();
   notify.notifyHooks.window = () => win;
   notify.notifyHooks.open = openAt;
+  notify.notifyHooks.enabled = () => store.get().notify !== false;
   wireConnectors();
   wireBrowser();
   await loadShellPath();

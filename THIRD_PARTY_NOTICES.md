@@ -26,12 +26,11 @@ web3icons authors). The marks belong to their owners and are used only to name t
 
 ## Geist
 
-The app's typeface is Geist Sans (`@fontsource/geist-sans` 5.3.0, https://github.com/vercel/geist-font), under the SIL
+The app's typeface is Geist (`@fontsource-variable/geist` 5.3.0, https://github.com/vercel/geist-font), under the SIL
 Open Font License 1.1, whose notice and text follow.
 
 ```
-Geist Sans and Geist Mono Font
-(C) 2023 Vercel, made in collaboration with basement.studio
+Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is available with a FAQ at: http://scripts.sil.org/OFL and copied below

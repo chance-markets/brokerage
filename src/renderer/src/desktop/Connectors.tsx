@@ -1,16 +1,18 @@
 /**
  * Connectors: MCP servers the person plugs in on this computer, for their agents to use with no Brokerage account.
- * `Connectors` is the whole screen: the computer's connectors (how each stands, a sign-in when one is due, whether it
- * asks first or runs on its own, removing it), the catalog, and one of your own by its link or the command that
- * starts it. `ConnectorPicker` is the first run's compact version, which fits the window. Keys, tokens and a
+ * `Connectors` is the whole screen, the web's two lists: Connected (the account's, then this computer's: how each
+ * stands, a sign-in when one is due, whether it asks first or runs on its own, removing it) and Add a connector (the
+ * account's services, then what stays on this computer, and one of your own by its link or the command that starts
+ * it). `ConnectorPicker` is the first run's compact version, which fits the window. Keys, tokens and a
  * command's settings go to the main process and never come back.
  */
-import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import type { CatalogEntry, ConnectorInput, ConnectorTrust, ConnectorView } from "@shared/ipc";
 import { Dialog } from "@/components/kit/Dialog";
 import { IconCheck, IconDelete, IconPlus } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
+import { ConnectorMark, TRUST_OPTS } from "@/components/harness/ConnectorBits";
 import { ConnectorsPage } from "@/components/harness/ConnectorsPage";
 import { desktopApi, useBunker } from "@/components/providers/BunkerProvider";
 import { cx } from "@/lib/cx";
@@ -70,11 +72,8 @@ const tools = (n: number) => (n === 1 ? "1 tool" : `${n} tools`);
 
 /* ── one catalog entry: connect it in one press ── */
 
-/**
- * `standalone` when nothing else on screen shows the connector (the first run): the entry then says where the
- * sign-in is waiting and offers to stop it. On the screen, the connector's own row does that.
- */
-function Entry({ entry, mine, size, standalone }: { entry: CatalogEntry; mine: ConnectorView | null; size: number; standalone?: boolean }) {
+/** Connecting a catalog entry: its button's words, a key when it takes one, and how it stands as it goes. */
+function useConnect(entry: CatalogEntry, mine: ConnectorView | null) {
   const [busy, setBusy] = useState(false);
   /** The words on the button when it was pressed: a busy button keeps them. */
   const [pressed, setPressed] = useState("");
@@ -104,38 +103,71 @@ function Entry({ entry, mine, size, standalone }: { entry: CatalogEntry; mine: C
   };
 
   const working = busy || waiting;
-  const ready = mine?.status === "ready" && !working;
-  const checking = mine?.status === "checking" && !working;
-  const oops = working ? null : err ?? (mine?.status === "error" ? mine.error : null);
-  const line = waiting && standalone ? SIGN_IN_LINE : oops ?? entry.line;
+  return {
+    label, pressed, asking, key, setKey, waiting, working, connect,
+    ready: mine?.status === "ready" && !working,
+    checking: mine?.status === "checking" && !working,
+    oops: working ? null : err ?? (mine?.status === "error" ? mine.error : null),
+  };
+}
+
+/** Its key, asked for in place when the entry takes one. */
+function KeyField({ entry, k }: { entry: CatalogEntry; k: ReturnType<typeof useConnect> }) {
+  return (
+    <form className="cn-key" onSubmit={(e) => { e.preventDefault(); void k.connect(); }}>
+      <input className="input" type="password" value={k.key} onChange={(e) => k.setKey(e.target.value)} placeholder={`${entry.name} key`} aria-label={`${entry.name} key`} autoComplete="off" spellCheck={false} autoFocus />
+    </form>
+  );
+}
+
+/** Its button, or how it stands once it's in. */
+function ConnectEnd({ k, mine, standalone }: { k: ReturnType<typeof useConnect>; mine: ConnectorView | null; standalone?: boolean }) {
+  if (k.ready) return <span className="cn-done"><IconCheck size={16} />Connected</span>;
+  if (k.checking) return <span className="cn-done is-quiet"><span className="spin" aria-hidden />Checking</span>;
+  return (
+    <>
+      {k.waiting && standalone && mine ? (
+        <button type="button" className="text-action is-quiet" onClick={() => void bridge().cancelSignIn(mine.id)}>Cancel</button>
+      ) : null}
+      <button type="button" className="pill pill-tone pill-sm" disabled={k.working || (k.asking && !k.key.trim())} aria-busy={k.working || undefined} onClick={() => void k.connect()}>
+        {k.working ? <span className="spin" aria-hidden /> : null}{k.working ? k.pressed || k.label : k.label}
+      </button>
+    </>
+  );
+}
+
+/**
+ * The first run's entry, where nothing else on screen shows the connector: it then says where the sign-in is waiting
+ * and offers to stop it.
+ */
+function Entry({ entry, mine, size, standalone }: { entry: CatalogEntry; mine: ConnectorView | null; size: number; standalone?: boolean }) {
+  const k = useConnect(entry, mine);
+  const line = k.waiting && standalone ? SIGN_IN_LINE : k.oops ?? entry.line;
   return (
     <li className="cn-item">
       <Mark entry={entry} name={entry.name} size={size} />
       <span className="cn-text">
         <span className="cn-name">{entry.name}</span>
-        <span className={cx("cn-sub", !!oops && "is-oops")} role={oops ? "alert" : undefined}>{line}</span>
-        {asking && !mine ? (
-          <form className="cn-key" onSubmit={(e) => { e.preventDefault(); void connect(); }}>
-            <input className="input" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={`${entry.name} key`} aria-label={`${entry.name} key`} autoComplete="off" spellCheck={false} autoFocus />
-          </form>
-        ) : null}
+        <span className={cx("cn-sub", !!k.oops && "is-oops")} role={k.oops ? "alert" : undefined}>{line}</span>
+        {k.asking && !mine ? <KeyField entry={entry} k={k} /> : null}
       </span>
-      <span className="cn-end">
-        {ready ? (
-          <span className="cn-done"><IconCheck size={16} />Connected</span>
-        ) : checking ? (
-          <span className="cn-done is-quiet"><span className="spin" aria-hidden />Checking</span>
-        ) : (
-          <>
-            {waiting && standalone && mine ? (
-              <button type="button" className="text-action is-quiet" onClick={() => void bridge().cancelSignIn(mine.id)}>Cancel</button>
-            ) : null}
-            <button type="button" className="pill pill-tone pill-sm" disabled={working || (asking && !key.trim())} aria-busy={working || undefined} onClick={() => void connect()}>
-              {working ? <span className="spin" aria-hidden /> : null}{working ? pressed || label : label}
-            </button>
-          </>
-        )}
+      <span className="cn-end"><ConnectEnd k={k} mine={mine} standalone={standalone} /></span>
+    </li>
+  );
+}
+
+/** The screen's entry: a card like the account's services beside it. Its row under Connected says how a sign-in goes. */
+function Card({ entry, mine }: { entry: CatalogEntry; mine: ConnectorView | null }) {
+  const k = useConnect(entry, mine);
+  return (
+    <li className="cx-card">
+      <ConnectorMark c={{ name: entry.name, from: entry.id }} size={40} />
+      <span className="cx-words">
+        <span className="cx-name">{entry.name}</span>
+        <span className={cx("cx-line", "is-wrap", !!k.oops && "is-due")} role={k.oops ? "alert" : undefined}>{k.oops ?? entry.line}</span>
+        {k.asking && !mine ? <KeyField entry={entry} k={k} /> : null}
       </span>
+      <span className="cx-account-acts"><ConnectEnd k={k} mine={mine} /></span>
     </li>
   );
 }
@@ -305,11 +337,24 @@ function OwnEntry({ added, size, onOpen }: { added: ConnectorView[]; size: numbe
   );
 }
 
+/** The screen's card for one of your own, on this computer: after the account's own server. */
+function OwnCard({ onOpen }: { onOpen: () => void }) {
+  return (
+    <li className="cx-card">
+      <span className="cx-mark is-letter" style={{ width: 40, height: 40 }} aria-hidden><IconPlus /></span>
+      <span className="cx-words">
+        <span className="cx-name">A server on this computer</span>
+        <span className="cx-line is-wrap">By its link, or the command that starts it</span>
+      </span>
+      <button type="button" className="pill pill-sm pill-tone" onClick={onOpen}>Add</button>
+    </li>
+  );
+}
+
 /* ── the computer's connectors ── */
 
-function Mine({ c, entry, everywhere = false }: {
+function Mine({ c, everywhere = false }: {
   c: ConnectorView;
-  entry: CatalogEntry | null;
   /** Signed in, and the account connects this service too: it can move up to the account in one sign-in. */
   everywhere?: boolean;
 }) {
@@ -353,24 +398,25 @@ function Mine({ c, entry, everywhere = false }: {
 
   const checking = (c.status === "checking" || busy === "check") && !waiting;
   const oops = waiting ? null : err ?? (c.status === "error" && !checking ? c.error : null);
+  const due = c.status === "sign-in" && !waiting;
   const sub = confirm
     ? "Remove it? Your agents stop using its tools."
     : sent ? "Finish the sign-in in your browser: it then works on your account everywhere."
     : waiting ? SIGN_IN_LINE
     : checking ? null
-    : oops ?? (c.status === "sign-in" ? c.error ?? "Sign in to use it" : `${c.host} · ${tools(c.tools.length)}`);
+    : oops ?? (c.status === "sign-in" ? c.error ?? "Sign in to use it" : `${tools(c.tools.length)} · on this computer`);
   return (
-    <li className="cn-row">
-      <Mark entry={entry} name={c.name} size={40} />
-      <span className="cn-text">
-        <span className="cn-name">{c.name}</span>
+    <li className="cx-account-row">
+      <ConnectorMark c={{ name: c.name, host: c.host, from: c.from }} size={36} />
+      <span className="cx-words">
+        <span className="cx-name">{c.name}</span>
         {checking && !confirm ? (
-          <span className="cn-sub is-busy" role="status"><span className="spin" aria-hidden />Checking</span>
+          <span className="cx-line is-busy" role="status"><span className="spin" aria-hidden />Checking</span>
         ) : (
-          <span className={cx("cn-sub", !!oops && !confirm && "is-oops")} role={oops ? "alert" : undefined}>{sub}</span>
+          <span className={cx("cx-line", (confirm || sent || !!oops) && "is-wrap", (!!oops || due) && !confirm && "is-due")} role={oops ? "alert" : undefined}>{sub}</span>
         )}
       </span>
-      <span className="cn-end">
+      <span className="cx-account-acts">
         {confirm ? (
           <>
             <button type="button" className="text-action is-quiet" onClick={() => setConfirm(false)}>Keep it</button>
@@ -389,23 +435,15 @@ function Mine({ c, entry, everywhere = false }: {
               </button>
             ) : null}
             {c.status === "sign-in" || waiting ? (
-              <button type="button" className="pill pill-tone pill-sm" disabled={waiting || !!busy} aria-busy={waiting || undefined} onClick={() => void run("sign-in")}>
+              <button type="button" className="pill pill-ink pill-sm" disabled={waiting || !!busy} aria-busy={waiting || undefined} onClick={() => void run("sign-in")}>
                 {waiting ? <span className="spin" aria-hidden /> : null}Sign in
               </button>
             ) : c.status === "error" && !checking ? (
-              <button type="button" className="pill pill-tone pill-sm" disabled={!!busy} onClick={() => void run("check")}>Check again</button>
-            ) : null}
-            <Tabs
-              value={c.trust}
-              onChange={trust}
-              label={`How ${c.name}'s tools run`}
-              size="sm"
-              className="cn-trust"
-              options={[{ value: "ask", label: "Ask first" }, { value: "auto", label: "Runs on its own" }]}
-            />
-            <button type="button" className="icon-btn cn-remove" aria-label={`Remove ${c.name}`} title="Remove" onClick={() => setConfirm(true)}>
-              <IconDelete size={18} />
-            </button>
+              <button type="button" className="pill pill-tone pill-sm" disabled={!!busy} onClick={() => void run("check")}>Try again</button>
+            ) : (
+              <Tabs value={c.trust} options={TRUST_OPTS} onChange={trust} label={`${c.name}: ask first or run on its own`} size="sm" />
+            )}
+            <button type="button" className="icon-action" aria-label={`Remove ${c.name}`} onClick={() => setConfirm(true)}><IconDelete /></button>
           </>
         )}
       </span>
@@ -428,7 +466,6 @@ function Rows({ n, className }: { n: number; className: string }) {
   );
 }
 
-/** The whole screen: the computer's connectors, then the catalog and one of your own. */
 /** The services the account connects itself (its catalog), once this computer is signed in. */
 function useAccountServices(signedIn: boolean): Set<string> | null {
   const [ids, setIds] = useState<Set<string> | null>(null);
@@ -447,17 +484,16 @@ function useAccountServices(signedIn: boolean): Set<string> | null {
 export function Connectors() {
   const { list, catalog } = useConnectors();
   const b = useBunker();
-  // Signed in, the account's part comes first: what's connected there works for every agent, on every device.
+  // Signed in, the account's come first in each list: what's connected there works for every agent, on every device.
   const signedIn = b.session?.phase === "signed-in";
   const account = useAccountServices(signedIn);
   const [own, setOwn] = useState(false);
-  const entryOf = useCallback((c: ConnectorView) => (c.from ? catalog?.find((e) => e.id === c.from) ?? null : null), [catalog]);
   // The catalog offers what isn't here yet. One connected on this visit stays, saying so where it was pressed.
   const [here, setHere] = useState<Set<string> | null>(null);
   useEffect(() => {
     if (list && !here) setHere(new Set(list.flatMap((c) => (c.from ? [c.from] : []))));
   }, [list, here]);
-  // The services the account connects are offered in its part; here, only what stays on this computer.
+  // The services the account connects are offered as the account's; this computer adds only what stays on it.
   const offered = (catalog ?? []).filter((e) => !here?.has(e.id) || !list?.some((c) => c.from === e.id)).filter((e) => !account?.has(e.id));
 
   // How each one stands now, once the list first arrives, for those not looked at in a while (a sign-in that ran
@@ -469,27 +505,37 @@ export function Connectors() {
     }
   }, [loaded]);
 
+  const mine = list?.length ? list.map((c) => <Mine key={c.id} c={c} everywhere={!!c.from && !!account?.has(c.from)} />) : null;
+  const add = catalog && list && here ? (
+    <>
+      {offered.map((e) => <Card key={e.id} entry={e} mine={list.find((c) => c.from === e.id) ?? null} />)}
+      <OwnCard onOpen={() => setOwn(true)} />
+    </>
+  ) : null;
+
   return (
-    <div className="page cn-page">
+    <div className="page connectors">
       <h1 className="t-title">Connectors</h1>
-      {signedIn ? <ConnectorsPage embedded from="app" openSignIn={(u) => void window.brokerage.openExternal(u)} /> : null}
-      {list?.length ? (
-        <section className="dsk-sec" aria-labelledby="cn-mine">
-          <h2 id="cn-mine" className="dsk-sec-head">On this computer</h2>
-          <ul className="cn-mine">
-            {list.map((c) => <Mine key={c.id} c={c} entry={entryOf(c)} everywhere={!!c.from && !!account?.has(c.from)} />)}
-          </ul>
-        </section>
-      ) : null}
-      <section className="dsk-sec" aria-labelledby="cn-add">
-        <h2 id="cn-add" className="dsk-sec-head">{signedIn ? "Add to this computer" : "Add a connector"}</h2>
-        {catalog && list && here ? (
-          <ul className="cn-grid">
-            {offered.map((e) => <Entry key={e.id} entry={e} mine={list.find((c) => c.from === e.id) ?? null} size={40} />)}
-            <OwnEntry added={[]} size={40} onOpen={() => setOwn(true)} />
-          </ul>
-        ) : <Rows n={6} className="cn-grid" />}
-      </section>
+      {signedIn ? (
+        <ConnectorsPage embedded from="app" openSignIn={(u) => void window.brokerage.openExternal(u)} alsoMine={mine} alsoAdd={add} />
+      ) : (
+        <>
+          {mine ? (
+            <section className="cx-section" aria-labelledby="cn-mine">
+              <h2 id="cn-mine" className="cx-section-title">Connected</h2>
+              <ul className="cx-account">{mine}</ul>
+            </section>
+          ) : null}
+          <section className="cx-section" aria-labelledby="cn-add">
+            <h2 id="cn-add" className="cx-section-title">Add a connector</h2>
+            {add ? <ul className="cx-grid">{add}</ul> : (
+              <ul className="cx-grid" aria-busy="true" aria-label="Loading connectors">
+                {[0, 1, 2, 3].map((i) => <li key={i} className="cx-card"><Skeleton w={40} h={40} r={10} /><Skeleton w={140} h={16} /></li>)}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
       <AddOwn open={own} onClose={() => setOwn(false)} />
     </div>
   );

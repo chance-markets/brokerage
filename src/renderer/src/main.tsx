@@ -1,6 +1,4 @@
-import "@fontsource/geist-sans/400.css";
-import "@fontsource/geist-sans/500.css";
-import "@fontsource/geist-sans/600.css";
+import "@fontsource-variable/geist";
 import "@/app/globals.css";
 import "@/desktop/desktop.css";
 import { createRoot } from "react-dom/client";

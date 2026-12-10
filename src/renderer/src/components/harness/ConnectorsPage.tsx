@@ -7,7 +7,7 @@
  * Which agents use which is set in each agent's settings. On the site, the last card says what the desktop app adds.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
 import { IconDelete, IconPlus } from "@/components/kit/house-icons";
@@ -24,17 +24,20 @@ const OUTCOMES: Record<string, string> = {
   expired: "That sign-in link ran out. Start it again.",
 };
 
-export function ConnectorsPage({ from = "site", openSignIn, embedded = false }: {
+export function ConnectorsPage({ from = "site", openSignIn, embedded = false, alsoMine, alsoAdd }: {
   /** Where the sign-in comes back to: this site's Connectors, or a page that sends the person back to the app. */
   from?: "site" | "app";
   /** Opens a service's sign-in page (the site goes there itself; the app opens the person's browser). */
   openSignIn?: (url: string) => void;
   /**
-   * Inside the desktop app's Connectors, above what's on that computer: only the account's part, in the app's own
-   * section panels (dsk-sec), under its own headings. Its requests say `?on=account`, so the app passes them to the
-   * account (the site ignores it).
+   * Inside the desktop app's Connectors, with what's on that computer in the same two lists: no title of its own and
+   * no card for the app. Its requests say `?on=account`, so the app passes them to the account (the site ignores it).
    */
   embedded?: boolean;
+  /** The desktop app's own: what's connected on that computer, in the same list as the account's, after them. */
+  alsoMine?: ReactNode;
+  /** The desktop app's own: what that computer can add, in the same grid, after the account's services. */
+  alsoAdd?: ReactNode;
 }) {
   const { api } = useBunker();
   const on = embedded ? "?on=account" : "";
@@ -181,9 +184,9 @@ export function ConnectorsPage({ from = "site", openSignIn, embedded = false }: 
         </div>
       ) : null}
 
-      {mine.length ? (
-        <section className={cx("cx-section", embedded && "dsk-sec")} aria-labelledby="cx-mine">
-          <h2 id="cx-mine" className={cx("cx-section-title", embedded && "dsk-sec-head")}>{embedded ? "On your account" : "Connected"}</h2>
+      {mine.length || alsoMine ? (
+        <section className="cx-section" aria-labelledby="cx-mine">
+          <h2 id="cx-mine" className="cx-section-title">Connected</h2>
           <ul className="cx-account">
             {mine.map((c) => {
               const due = c.status === "sign-in";
@@ -211,13 +214,14 @@ export function ConnectorsPage({ from = "site", openSignIn, embedded = false }: 
                 </li>
               );
             })}
+            {alsoMine}
           </ul>
         </section>
       ) : null}
 
       {data ? (
-        <section className={cx("cx-section", embedded && "dsk-sec")} aria-labelledby="cx-add">
-          <h2 id="cx-add" className={cx("cx-section-title", embedded && "dsk-sec-head")}>{embedded ? "Add to your account" : "Add a connector"}</h2>
+        <section className="cx-section" aria-labelledby="cx-add">
+          <h2 id="cx-add" className="cx-section-title">Add a connector</h2>
           <ul className="cx-grid">
             {toAdd.map((e) => (
               <li key={e.id} className="cx-card">
@@ -231,6 +235,7 @@ export function ConnectorsPage({ from = "site", openSignIn, embedded = false }: 
                 </button>
               </li>
             ))}
+            {alsoAdd}
             <li className="cx-card">
               <span className="cx-mark is-letter" style={{ width: 40, height: 40 }} aria-hidden><IconPlus /></span>
               <span className="cx-words">

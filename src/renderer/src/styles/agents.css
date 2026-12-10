@@ -225,10 +225,20 @@
   font-weight: 500;
   line-height: 1.4;
 }
+/* Where it goes, after that place's own mark (Hyperliquid, Polymarket, Coinbase...), bare, centred on the words. */
 .approve-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   font-size: 14px;
   color: var(--color-ink-3);
+}
+.approve-meta > svg,
+.approve-meta > img {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 .approve-actions {
   display: flex;
@@ -630,6 +640,22 @@ select.input {
 }
 .market-find .input-wrap .input {
   padding-left: 46px;
+}
+/* Wider than a phone, the categories scroll in their own row instead of pushing the page sideways. */
+.market-find .tabs {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.market-find .tabs::-webkit-scrollbar {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .market-find .tabs {
+    mask-image: linear-gradient(to right, transparent, #000 var(--row-fade-l), #000 calc(100% - var(--row-fade-r)), transparent);
+    animation: row-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
 }
 .market-grid {
   display: grid;

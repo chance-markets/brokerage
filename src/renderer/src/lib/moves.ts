@@ -103,7 +103,7 @@ export function moveTitle(m: Pick<MoveView, "kind" | "network"> & { swap?: MoveV
     case "deposit": return `Deposit from ${m.network ? NETWORK_NAMES[m.network] : "your wallet"}`;
     case "sldeposit": return "Deposit from Solana";
     case "nideposit": return m.near ? `Deposit ${m.near.symbol} from ${m.near.chainName}` : "Deposit from another network";
-    case "topup": return "Top up Hyperliquid";
+    case "topup": return "Add to Hyperliquid";
     case "withdraw": return "Withdraw from Hyperliquid";
     case "send": return `Send to ${m.network ? NETWORK_NAMES[m.network] : "a wallet"}`;
     case "solsend": return m.pays === "stars" ? "Buy Stars" : m.pays === "machine" ? "24/7 machine" : m.desk ? "Agent desk hosting" : "Send on Solana";

@@ -1166,3 +1166,11 @@
     animation: none !important;
   }
 }
+
+/* A phone zooms the page into any text field under 16px when it's tapped, and leaves it zoomed after sending: on touch
+   screens the smaller fields write at 16px. */
+@media (pointer: coarse) {
+  html :is(.chat .chat-compose textarea, .ask-other .input, .rail-search input, .name-form .input, .set-instructions .input.area, .side-search .input, .gh-search .input, .input.g-area, .model-other .input, .pb-pick select) {
+    font-size: 16px;
+  }
+}

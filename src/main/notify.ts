@@ -104,6 +104,8 @@ export function askOnce(): void {
 }
 
 export const notifyHooks = {
+  /** The person keeps the app's notifications on (Settings). Off, nothing rings; the dock still counts what waits. */
+  enabled: (): boolean => true,
   /** The app's window, when it has one. */
   window: (): BrowserWindow | null => null,
   /** Show the window at a chat (made again first if it was closed). */
@@ -156,6 +158,7 @@ const replies = new Map<string, { place: ChatPlace; note: Note }>();
 export const waitingCount = () => waits.size;
 
 function ring(words: Words, sound: boolean, place: ChatPlace, done: () => void): Note | null {
+  if (!notifyHooks.enabled()) return null;
   let note: Note | null = null;
   try {
     note = notifyHooks.show(words, sound, keyOf(place));
@@ -219,8 +222,8 @@ export function seen(): void {
 /** A group's daily round, open for calls: its ping, with sound (two minutes is short). A click opens the group. */
 export function roundPing(r: { group: string; name: string }): void {
   const href = `/groups/${r.group}`;
-  // Already looking at the group: its own clock says it.
-  if (notifyHooks.front() && notifyHooks.path() === href) return;
+  // Turned off, or already looking at the group (its own clock says it).
+  if (!notifyHooks.enabled() || (notifyHooks.front() && notifyHooks.path() === href)) return;
   try {
     const note = notifyHooks.show({ title: "Time to take a Chance", subtitle: r.name, body: "2 minutes to make your call and see your friends'." }, true, `round:${r.group}`);
     note?.on("click", () => notifyHooks.open(href));

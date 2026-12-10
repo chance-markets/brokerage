@@ -121,7 +121,7 @@ export function OptionTicket() {
   let action;
   switch (o.trading) {
     case "needs-funds":
-      action = <button type="button" className="pill pill-lg pill-full pill-ink" onClick={() => ui.open({ kind: "dvdeposit" })}>Add money to start</button>;
+      action = <button type="button" className="pill pill-lg pill-full pill-ink" onClick={() => ui.open({ kind: "dvdeposit" })}>Add money to trade</button>;
       break;
     case "opening":
       action = <button type="button" className="pill pill-lg pill-full pill-tone" disabled>Your account opens when the money lands</button>;

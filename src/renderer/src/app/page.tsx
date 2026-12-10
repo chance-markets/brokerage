@@ -157,7 +157,7 @@ export default function Home() {
   const logo = useCallback((t: { chain: OcChain; address: string }) => held?.find((h) => sameToken(h.token, t))?.token.logo ?? null, [held]);
 
   const hlValue = hl ? hl.accountValue : p.accountError ? null : undefined;
-  const hlLine = hl ? (hl.positions.length ? plural(hl.positions.length, "position") : hl.accountValue > 0 ? "No open trades" : "Top up to start") : p.accountError ? "Hyperliquid" : undefined;
+  const hlLine = hl ? (hl.positions.length ? plural(hl.positions.length, "position") : hl.accountValue > 0 ? "No open trades" : "Add money to start") : p.accountError ? "Hyperliquid" : undefined;
   const pmValue = pm === null ? undefined : pm === "unknown" ? null : pm.total;
   const pmLine = pm === null ? undefined : pm === "unknown" ? "Polymarket"
     : !pm.ready ? (pm.fresh ? "Add money to start" : "Polymarket")

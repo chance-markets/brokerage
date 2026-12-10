@@ -25,6 +25,7 @@ export function session(): Session {
     ownAi: signed ? !!s.ownAi : false,
     ai: s.ai,
     onboarded: s.onboarded,
+    notify: s.notify !== false,
     mock: s.mock,
     accountId: signed ? s.accountId ?? null : null,
     analytics: app.isPackaged && !s.mock,
