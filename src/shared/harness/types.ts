@@ -35,9 +35,16 @@ export type Schedule =
   | { kind: "daily"; time: string }
   | { kind: "weekdays"; time: string }
   | { kind: "weekly"; day: number; time: string }
-  | { kind: "once"; at: number };
+  | { kind: "once"; at: number }
+  /**
+   * An alert: when a market's price goes above or below a level (once it was on the other side). `coin` is the market
+   * as the host names it. `once`: it turns itself off after it goes off the first time.
+   */
+  | { kind: "price"; coin: string; when: "above" | "below"; level: number; once?: boolean }
+  /** An alert: when a market moves `pct` percent or more, up or down, within `minutes`. */
+  | { kind: "move"; coin: string; pct: number; minutes: number };
 
-/** A standing job: an instruction the agent runs on a schedule, while the account's agents are hosted. */
+/** A standing job: an instruction the agent runs on a schedule, or when a market moves (an alert). */
 export interface Routine {
   id: string;
   name: string;
@@ -52,6 +59,12 @@ export interface Routine {
   runs: { at: number; result: "posted" | "quiet" | "waiting" | "failed"; note?: string }[];
   /** The thread its runs work in, apart from the agent's chat. */
   threadId?: string;
+  /** An alert's latest going off: when, and what happened, in words its run starts from. */
+  hit?: { at: number; text: string };
+  /** A price alert is ready to go off: the price was on the other side of its level when last looked at. */
+  armed?: boolean;
+  /** One the host gave the agent (the check-in), rather than one the owner or the agent wrote. */
+  builtIn?: "check-in";
 }
 
 export interface Agent {
@@ -87,9 +100,47 @@ export interface Agent {
   timeZone?: string;
   /** Dollars its calls put in today, against its daily limit. */
   spent?: { day: string; usd: number };
+  /** Trades its routines made on their own today, against the most a day. */
+  ownTrades?: { day: string; n: number };
+  /**
+   * Its practice week: from its first routine run, its routines' trades aren't placed but kept as ideas the owner rates,
+   * until `until`. `doneAt`: when it said how the week went. An agent whose routines ran before practice came along
+   * starts with it done.
+   */
+  practice?: { until: number; doneAt?: number };
+  /** The routines the host gave it once, so one the owner removed doesn't come back. */
+  seeded?: string[];
   createdAt: number;
   updatedAt: number;
   deletedAt?: number;
+}
+
+/**
+ * A trade an agent's routine would have made during its practice week: what it was, and the price then, so how it
+ * went can be told later. The owner rates it (a good call, or not for them), and the agent leans on what they said.
+ */
+export interface PracticeIdea {
+  id: string;
+  userId: string;
+  agentId: string;
+  /** The routine whose run it came from. */
+  routine?: string;
+  /** The tool it would have called, and the app. */
+  tool: string;
+  app: string;
+  /** The trade in a sentence, as its approval reads ("Long BTC with $25 at 3x"). */
+  label: string;
+  /** What it trades: a perp's coin, an outcome's token id, or chain:address for a token. */
+  market: string;
+  side: "long" | "short" | "buy" | "sell";
+  /** Dollars it would have put in (null when the call didn't say). */
+  usd: number | null;
+  leverage?: number;
+  /** The price when it had the idea (null when it couldn't be read). */
+  px: number | null;
+  rating?: "good" | "bad";
+  createdAt: number;
+  updatedAt: number;
 }
 
 /** What one tool call needs before it runs: nothing, the owner's yes, or it can't run at all here. */
@@ -151,6 +202,10 @@ export interface Message {
   free?: boolean;
   /** Pictures the owner put in with it, by id (kept in their own table; see server/harness/pictures). */
   pictures?: string[];
+  /** A routine's report: the trades it would have made in its practice week, by id, for the owner to rate. */
+  ideas?: string[];
+  /** A note from the host that the AI credits run low, or ran out, with a way to top up. */
+  credits?: "low" | "out";
 }
 
 /**

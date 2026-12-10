@@ -57,6 +57,21 @@ export function CreditsOut() {
   );
 }
 
+/** Under Chief's word that the AI credits run low or ran out: the top-up, right there, while it's still needed. */
+export function CreditsTopUp() {
+  const { credits, reload } = useCredits();
+  const [open, setOpen] = useState(false);
+  if (!credits) return null;
+  if (credits.paying != null) return <p className="credits-note">Your top-up of {usd(credits.paying)} is on its way.</p>;
+  if (!credits.low) return null;
+  return (
+    <>
+      <button type="button" className="pill pill-ink pill-sm credits-note-top" onClick={() => setOpen(true)}>Top up AI credits</button>
+      <TopUp open={open} credits={credits} onClose={() => setOpen(false)} onDone={() => { setOpen(false); void reload(); }} />
+    </>
+  );
+}
+
 /**
  * The owner chose their own AI and their computer isn't reachable: AI credits answer only if they say so (this time,
  * or whenever it's off from now on); otherwise the turn waits for the computer, which takes it when it's back.

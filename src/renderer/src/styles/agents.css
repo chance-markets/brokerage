@@ -488,6 +488,15 @@ select.input {
 .money-in .input {
   padding-left: 34px;
 }
+/* A unit after the number instead (a percent). */
+.money-in.is-after > span {
+  left: auto;
+  right: 20px;
+}
+.money-in.is-after .input {
+  padding-left: 18px;
+  padding-right: 38px;
+}
 .skill-list,
 .routine-list {
   display: flex;

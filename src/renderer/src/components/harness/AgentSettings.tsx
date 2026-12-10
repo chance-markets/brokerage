@@ -14,8 +14,9 @@ import { Skeleton } from "@/components/kit/Skeleton";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { cx } from "@/lib/cx";
 import { CATEGORIES, LOOKS, type Access } from "@/harness/types";
-import { scheduleWords } from "@/harness/schedule";
-import { APPS, lookSrc, rulesWords, zone, type AgentView, type ConnectorView, type ConnectorsAnswer, type HostingView, type ListingView, type Routine, type Schedule, type SkillView } from "@/lib/harness";
+import { MAX_MOVE, MIN_MOVE, MOVE_WINDOWS, coinName, isAlert, scheduleWords, windowWords } from "@/harness/schedule";
+import { APPS, lookSrc, rulesWords, whenShort, zone, type AgentView, type ConnectorView, type ConnectorsAnswer, type ListingView, type PracticeView, type Routine, type Schedule, type SkillView } from "@/lib/harness";
+import { useBrowserPings } from "@/components/groups/Notify";
 import { AgentEngine } from "./AgentEngine";
 import { ConnectorForm, ConnectorMark, TRUST_OPTS, connectorLine, hasMark, makerOf } from "./ConnectorBits";
 
@@ -28,7 +29,7 @@ const PAGE_TITLES: Record<Page, string> = {
   connectors: "Connectors",
   research: "Research",
   venues: "Where it trades",
-  routines: "Routines",
+  routines: "Routines and alerts",
   share: "Share",
 };
 const ACCESS_OPTS: { value: Access; label: string }[] = [
@@ -174,7 +175,7 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
             <Group title="Does">
               <Row icon={<IconLock />} label="Access and limits" value={rulesWords(agent)} onClick={() => setPage("rules")} />
               <Row icon={<IconSwap />} label="Where it trades" value={venuesWords(agent)} onClick={() => setPage("venues")} />
-              <Row icon={<IconClock />} label="Routines" value={count(agent.routines.length, "routine", "routines")} onClick={() => setPage("routines")} />
+              <Row icon={<IconClock />} label="Routines and alerts" value={routinesWords(agent)} onClick={() => setPage("routines")} />
               <Row icon={<IconUpRight />} label="Share in the marketplace" onClick={() => setPage("share")} />
             </Group>
 
@@ -249,23 +250,74 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
   );
 }
 
-/** A routine being written: its schedule as the form holds it. */
-interface RoutineForm { id?: string; name: string; instruction: string; kind: Schedule["kind"]; time: string; day: number; minutes: number; quiet: boolean; active: boolean }
-const blankRoutine = (): RoutineForm => ({ name: "", instruction: "", kind: "daily", time: "08:00", day: 1, minutes: 60, quiet: true, active: true });
-const toSchedule = (f: RoutineForm): Schedule =>
-  f.kind === "every" ? { kind: "every", minutes: f.minutes }
-  : f.kind === "weekly" ? { kind: "weekly", day: f.day, time: f.time }
-  : f.kind === "weekdays" ? { kind: "weekdays", time: f.time }
-  : f.kind === "once" ? { kind: "once", at: Date.now() + 60 * 60_000 }
-  : { kind: "daily", time: f.time };
+/** A routine being written: when it runs as the form holds it, on a schedule or as an alert. */
+type When = Schedule["kind"];
+interface RoutineForm {
+  id?: string;
+  name: string;
+  instruction: string;
+  kind: When;
+  time: string;
+  day: number;
+  minutes: number;
+  at?: number;
+  /** An alert's market, and its level or its move. */
+  coin: string;
+  side: "above" | "below";
+  level: string;
+  pct: string;
+  window: number;
+  once: boolean;
+  quiet: boolean;
+  active: boolean;
+}
+const blankRoutine = (): RoutineForm => ({ name: "", instruction: "", kind: "daily", time: "08:00", day: 1, minutes: 60, coin: "", side: "below", level: "", pct: "5", window: 60, once: false, quiet: true, active: true });
+const isAlertKind = (k: When) => k === "price" || k === "move";
+
+function formOf(r: Routine): RoutineForm {
+  const s = r.schedule;
+  const f: RoutineForm = { ...blankRoutine(), id: r.id, name: r.name, instruction: r.instruction, kind: s.kind, quiet: r.quiet, active: r.active };
+  if (s.kind === "daily" || s.kind === "weekdays") f.time = s.time;
+  if (s.kind === "weekly") { f.day = s.day; f.time = s.time; }
+  if (s.kind === "every") f.minutes = s.minutes;
+  if (s.kind === "once") f.at = s.at;
+  if (s.kind === "price") { f.coin = coinName(s.coin); f.side = s.when; f.level = String(s.level); f.once = !!s.once; }
+  if (s.kind === "move") { f.coin = coinName(s.coin); f.pct = String(s.pct); f.window = s.minutes; }
+  return f;
+}
+
+/** The form's schedule, or null while an alert's market or number is missing. */
+function toSchedule(f: RoutineForm): Schedule | null {
+  const coin = f.coin.trim().toUpperCase();
+  switch (f.kind) {
+    case "every": return { kind: "every", minutes: f.minutes };
+    case "weekly": return { kind: "weekly", day: f.day, time: f.time };
+    case "weekdays": return { kind: "weekdays", time: f.time };
+    case "once": return { kind: "once", at: f.at ?? Date.now() + 60 * 60_000 };
+    case "price": {
+      const level = Number(f.level.replace(/[$,\s]/g, ""));
+      return coin && Number.isFinite(level) && level > 0 ? { kind: "price", coin, when: f.side, level, ...(f.once ? { once: true } : {}) } : null;
+    }
+    case "move": {
+      const pct = Number(f.pct.replace(/[%\s]/g, ""));
+      return coin && pct >= MIN_MOVE && pct <= MAX_MOVE ? { kind: "move", coin, pct, minutes: f.window } : null;
+    }
+    default: return { kind: "daily", time: f.time };
+  }
+}
+
+/** Its routines and alerts in a few words, for the row that opens them. */
+function routinesWords(a: AgentView): string {
+  const alerts = a.routines.filter((r) => isAlert(r.schedule)).length, jobs = a.routines.length - alerts;
+  if (!a.routines.length) return "None";
+  return [jobs ? count(jobs, "routine", "routines") : "", alerts ? count(alerts, "alert", "alerts") : ""].filter(Boolean).join(", ");
+}
 
 function Routines({ agent, onSaved }: { agent: AgentView; onSaved: (a: AgentView) => void }) {
   const { api } = useBunker();
-  const [hosting, setHosting] = useState<HostingView | null>(null);
   const [form, setForm] = useState<RoutineForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { void api<{ hosting: HostingView }>("/api/harness/hosting").then((r) => setHosting(r.hosting), () => setHosting(null)); }, [api]);
 
   const put = async (routines: Partial<Routine>[]) => {
     setBusy(true);
@@ -281,39 +333,79 @@ function Routines({ agent, onSaved }: { agent: AgentView; onSaved: (a: AgentView
     }
   };
   const keep = (r: Routine) => ({ id: r.id, name: r.name, instruction: r.instruction, schedule: r.schedule, quiet: r.quiet, active: r.active });
+  const schedule = form ? toSchedule(form) : null;
+  const alert = !!form && isAlertKind(form.kind);
 
   return (
     <div className="set-part">
-      {hosting && !hosting.active ? (
-        <p className="set-note">{hosting.open === true
-          ? `Routines run while your agents are hosted, with every tab closed. Host them from Agents for $${hosting.price} a month; you can write routines now.`
-          : "Routines run in the desktop app while it's open. Hosted, coming soon, runs them with every tab closed."}</p>
-      ) : <p className="t-small">Jobs {agent.name} does on a schedule. A quiet routine only messages you when something changed.</p>}
-      <ul className="routine-list">
+      {/* While one is being written, the form is the page: the panel fits the window instead of growing past it. */}
+      {!form ? <p className="t-small">Jobs {agent.name} does on a schedule, or when a price moves, with Brokerage closed. A quiet one only messages you when something needs you.</p> : null}
+      {!form ? <Practice agent={agent} onSaved={onSaved} /> : null}
+      {!form ? <ul className="routine-list">
         {agent.routines.map((r) => (
           <li key={r.id} className="routine">
             <span className="routine-text">
               <span className="routine-name">{r.name}</span>
-              <span className="routine-sub">{scheduleWords(r.schedule)}{r.quiet ? " · quiet" : ""}{r.active ? "" : " · off"}</span>
+              <span className="routine-sub">
+                {scheduleWords(r.schedule)}{r.quiet ? " · quiet" : ""}{r.active ? "" : " · off"}
+                {r.hit && isAlert(r.schedule) ? ` · went off ${whenShort(r.hit.at)}` : ""}
+              </span>
             </span>
-            <button type="button" className="text-action is-quiet" onClick={() => setForm({ id: r.id, name: r.name, instruction: r.instruction, kind: r.schedule.kind, time: "time" in r.schedule ? r.schedule.time : "08:00", day: r.schedule.kind === "weekly" ? r.schedule.day : 1, minutes: r.schedule.kind === "every" ? r.schedule.minutes : 60, quiet: r.quiet, active: r.active })}>Edit</button>
+            <button type="button" className="text-action is-quiet" onClick={() => { setErr(null); setForm(formOf(r)); }}>Edit</button>
             <button type="button" className="icon-action" aria-label={`Remove ${r.name}`} onClick={() => void put(agent.routines.filter((x) => x.id !== r.id).map(keep))} disabled={busy}><IconDelete /></button>
           </li>
         ))}
-      </ul>
+      </ul> : null}
       {form ? (
         <div className="routine-form">
-          <label className="field"><span className="t-label">Name</span><input className="input" value={form.name} maxLength={60} placeholder="Morning brief" onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-          <label className="field"><span className="t-label">What to do</span><textarea className="input area" rows={3} value={form.instruction} maxLength={2000} placeholder="Tell me what moved overnight in what I hold." onChange={(e) => setForm({ ...form, instruction: e.target.value })} /></label>
+          <label className="field"><span className="t-label">Name</span><input className="input" value={form.name} maxLength={60} placeholder={alert ? "BTC under 85k" : "Morning brief"} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label className="field"><span className="t-label">What to do</span><textarea className="input area" rows={alert ? 2 : 3} value={form.instruction} maxLength={2000} placeholder={alert ? "Look at why, and tell me if it's worth buying." : "Tell me what moved overnight in what I hold."} onChange={(e) => setForm({ ...form, instruction: e.target.value })} /></label>
           <div className="when">
             <label className="field"><span className="t-label">When</span>
-              <select className="input" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as Schedule["kind"] })}>
+              <select className="input" value={form.kind} onChange={(e) => {
+                const kind = e.target.value as When;
+                // An alert speaks when it goes off; a schedule keeps what the owner picked.
+                setForm({ ...form, kind, ...(isAlertKind(kind) && !isAlertKind(form.kind) ? { quiet: false } : {}) });
+              }}>
                 <option value="daily">Every day</option>
                 <option value="weekdays">Weekdays</option>
                 <option value="weekly">Once a week</option>
                 <option value="every">Every few minutes</option>
+                <option value="price">Price level</option>
+                <option value="move">Big move</option>
+                {form.kind === "once" ? <option value="once">Once</option> : null}
               </select>
             </label>
+            {alert ? (
+              <label className="field"><span className="t-label">Market</span><input className="input" value={form.coin} maxLength={40} placeholder="BTC" autoCapitalize="characters" spellCheck={false} onChange={(e) => setForm({ ...form, coin: e.target.value })} /></label>
+            ) : null}
+            {form.kind === "price" ? (
+              <>
+                <label className="field"><span className="t-label">Goes</span>
+                  <select className="input" value={form.side} onChange={(e) => setForm({ ...form, side: e.target.value as "above" | "below" })}>
+                    <option value="below">Below</option>
+                    <option value="above">Above</option>
+                  </select>
+                </label>
+                <label className="field"><span className="t-label">Price</span>
+                  <span className="money-in"><span aria-hidden="true">$</span>
+                    <input className="input" inputMode="decimal" placeholder="85,000" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })} />
+                  </span>
+                </label>
+              </>
+            ) : null}
+            {form.kind === "move" ? (
+              <>
+                <label className="field"><span className="t-label">Moves by</span>
+                  <span className="money-in is-after"><input className="input" inputMode="decimal" value={form.pct} onChange={(e) => setForm({ ...form, pct: e.target.value })} /><span aria-hidden="true">%</span></span>
+                </label>
+                <label className="field"><span className="t-label">Within</span>
+                  <select className="input" value={form.window} onChange={(e) => setForm({ ...form, window: Number(e.target.value) })}>
+                    {MOVE_WINDOWS.map((m) => <option key={m} value={m}>{windowWords(m)}</option>)}
+                  </select>
+                </label>
+              </>
+            ) : null}
             {form.kind === "weekly" ? (
               <label className="field"><span className="t-label">Day</span>
                 <select className="input" value={form.day} onChange={(e) => setForm({ ...form, day: Number(e.target.value) })}>{DAYS.map((x, i) => <option key={x} value={i}>{x}</option>)}</select>
@@ -321,28 +413,122 @@ function Routines({ agent, onSaved }: { agent: AgentView; onSaved: (a: AgentView
             ) : null}
             {form.kind === "every" ? (
               <label className="field"><span className="t-label">Minutes</span><input className="input" type="number" min={15} step={5} value={form.minutes} onChange={(e) => setForm({ ...form, minutes: Math.max(15, Number(e.target.value) || 15) })} /></label>
-            ) : (
+            ) : !alert && form.kind !== "once" ? (
               <label className="field"><span className="t-label">At</span><input className="input" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} /></label>
-            )}
+            ) : null}
           </div>
-          <Check checked={form.quiet} onChange={(v) => setForm({ ...form, quiet: v })}>Only message me when something changed</Check>
-          <Check checked={form.active} onChange={(v) => setForm({ ...form, active: v })}>Running</Check>
+          {form.kind === "price" ? <Check checked={form.once} onChange={(v) => setForm({ ...form, once: v })}>Only the first time it crosses</Check> : null}
+          <Check checked={form.quiet} onChange={(v) => setForm({ ...form, quiet: v })}>Only message me when something needs me</Check>
+          {form.id ? <Check checked={form.active} onChange={(v) => setForm({ ...form, active: v })}>Running</Check> : null}
           {err ? <p className="form-error" role="alert">{err}</p> : null}
           <div className="set-foot">
             <button type="button" className="text-action" onClick={() => setForm(null)}>Cancel</button>
-            <button type="button" className="pill pill-ink" disabled={busy || !form.name.trim() || !form.instruction.trim()} aria-busy={busy || undefined}
+            <button type="button" className="pill pill-ink" disabled={busy || !form.name.trim() || !form.instruction.trim() || !schedule} aria-busy={busy || undefined}
               onClick={() => {
-                const next = { id: form.id, name: form.name, instruction: form.instruction, schedule: toSchedule(form), quiet: form.quiet, active: form.active };
+                if (!schedule) return;
+                const next = { id: form.id, name: form.name, instruction: form.instruction, schedule, quiet: form.quiet, active: form.active };
                 void put(form.id ? agent.routines.map((r) => (r.id === form.id ? next : keep(r))) : [...agent.routines.map(keep), next]);
               }}>
-              {busy ? <span className="spin" aria-hidden /> : null}Save routine
+              {busy ? <span className="spin" aria-hidden /> : null}{alert ? "Save alert" : "Save routine"}
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" className="text-action" onClick={() => setForm(blankRoutine())} disabled={agent.routines.length >= 12}><IconPlus />Add a routine</button>
+        <button type="button" className="text-action" onClick={() => { setErr(null); setForm(blankRoutine()); }} disabled={agent.routines.length >= 12}><IconPlus />Add a routine or an alert</button>
       )}
+      {!form && err ? <p className="form-error" role="alert">{err}</p> : null}
+      {!form ? <Pings /> : null}
     </div>
+  );
+}
+
+/** Dollars a practice week's ideas would have made, signed. */
+const signed = (n: number) => `${n >= 0.005 ? "+" : n <= -0.005 ? "-" : ""}$${Math.abs(n).toFixed(2)}`;
+
+/**
+ * Its practice week, as a row like a routine's: "learns and adjusts to you". The first week of its routines, the
+ * trades it would make come to the owner to rate; here, how many and how they'd be doing now, and a way to end it.
+ */
+function Practice({ agent, onSaved }: { agent: AgentView; onSaved: (a: AgentView) => void }) {
+  const { api } = useBunker();
+  const [v, setV] = useState<PracticeView | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void api<{ practice: PracticeView }>(`/api/harness/agents/${agent.id}/practice`).then((r) => { if (live) setV(r.practice); }, () => {});
+    return () => { live = false; };
+  }, [api, agent.id, agent.practice?.until]);
+  if (!v || (!v.started && !agent.routines.length)) return null;
+  const n = v.ideas.length;
+  const tally = !n ? "no ideas yet" : `${n} ${n === 1 ? "idea" : "ideas"}${v.told ? `, ${v.up} up, ${signed(v.total)} if made` : ""}`;
+  const line = !v.started
+    ? "Its first week of routines is practice: you rate its trades before it makes any"
+    : v.practicing ? `Practice week, ${v.daysLeft} ${v.daysLeft === 1 ? "day" : "days"} left · ${tally}`
+    : n ? `Practice done · ${tally}` : "Practice done";
+  const end = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      onSaved((await api<{ agent: AgentView }>(`/api/harness/agents/${agent.id}`, { method: "PATCH", body: { practice: "end" } })).agent);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "That didn't go through.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="routine">
+        <span className="routine-text">
+          <span className="routine-name">Learns and adjusts to you</span>
+          <span className="routine-sub">{line}</span>
+        </span>
+        {v.practicing ? (
+          <button type="button" className="text-action is-quiet" onClick={() => void end()} disabled={busy} aria-busy={busy || undefined}>
+            {busy ? <span className="spin" aria-hidden /> : null}End practice
+          </button>
+        ) : null}
+      </div>
+      {err ? <p className="form-error" role="alert">{err}</p> : null}
+    </>
+  );
+}
+
+/** This browser's notifications, so reports and alerts reach the owner with Brokerage closed (the desktop app has its own). */
+function Pings() {
+  const pings = useBrowserPings();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (pings.state === "unsupported") return null;
+  const turn = async (on: boolean) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await (on ? pings.turnOn() : pings.turnOff());
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "They didn't turn on.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="routine">
+        <span className="routine-text">
+          <span className="routine-name">Notifications in this browser</span>
+          <span className="routine-sub">{pings.state === "on" ? "On" : pings.state === "blocked" ? "Blocked: allow them in this site's settings" : "Off"}</span>
+        </span>
+        {pings.state === "on" ? (
+          <button type="button" className="text-action is-quiet" onClick={() => void turn(false)} disabled={busy}>Turn off</button>
+        ) : pings.state !== "blocked" ? (
+          <button type="button" className="text-action" onClick={() => void turn(true)} disabled={busy} aria-busy={busy || undefined}>
+            {busy ? <span className="spin" aria-hidden /> : null}Turn on
+          </button>
+        ) : null}
+      </div>
+      {err ? <p className="form-error" role="alert">{err}</p> : null}
+    </>
   );
 }
 

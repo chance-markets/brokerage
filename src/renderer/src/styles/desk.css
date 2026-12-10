@@ -829,6 +829,94 @@
   color: var(--color-ink-3);
 }
 
+/* Under a routine's report in its practice week: each trade it would have made, to rate. */
+.ideas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(540px, 100%);
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  /* The card stacks by its own width: a chat narrowed by the settings beside it is as tight as a phone. */
+  container-type: inline-size;
+}
+.idea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 11px 8px 11px 16px;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+}
+.idea-what {
+  grid-column: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.idea-meta {
+  grid-column: 1;
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.idea-rate {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  gap: 2px;
+}
+.idea-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.idea-pick:hover {
+  background: var(--wash-hover);
+  color: var(--color-ink);
+}
+.idea-pick.is-on {
+  background: var(--color-surface-3);
+  color: var(--color-ink);
+}
+.idea-pick svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+@container (max-width: 460px) {
+  .idea {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .idea-rate {
+    grid-column: 1;
+    grid-row: auto;
+    margin: 8px 0 0 -11px;
+  }
+}
+/* Under Chief's word that the AI credits run low or ran out: the top-up, or that one is on its way. */
+.credits-note-top {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.credits-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+
 /* Steps, folded into one line that opens; each step opens to what went in and what came back. */
 .work {
   display: flex;
