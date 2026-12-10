@@ -71,7 +71,7 @@ function GroupRow({ g }: { g: GroupView }) {
   const now = useNow(open);
   const faces = g.members.map((m) => m.agent?.look).filter((x): x is NonNullable<typeof x> => !!x).slice(0, 3);
   const sub = open
-    ? g.today!.called ? `Your call is in · ${clock(g.today!.endsAt - now)} left` : `Time to take a Chance · ${clock(g.today!.endsAt - now)} left`
+    ? g.today!.called ? `You're in · ${clock(g.today!.endsAt - now)} left` : `Time to take a Chance · ${clock(g.today!.endsAt - now)} left`
     : g.last?.text ?? peopleLine(g.members);
   return (
     <Link href={groupHref(g.id)} className="row gh-row">

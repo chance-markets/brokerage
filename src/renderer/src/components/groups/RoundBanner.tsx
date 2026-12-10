@@ -6,8 +6,8 @@ import { clock, groupHref } from "@/lib/groups";
 import { useLiveRounds, useNow } from "./useGroups";
 
 /**
- * A group's round taking calls, while yours isn't in: one slim line over the page, gone the moment you've called or
- * the two minutes are up, and never on that group's own page (it has its own clock there). Only for people in
+ * A group's round while it's open and you haven't posted in it: one slim line over the page, gone the moment you have
+ * or the two minutes are up, and never on that group's own page (it has its own clock there). Only for people in
  * groups: everyone else never sees it.
  */
 export function RoundBanner({ on }: { on: boolean }) {
@@ -22,7 +22,7 @@ export function RoundBanner({ on }: { on: boolean }) {
     <Link href={groupHref(r.group)} className="g-banner" role="status">
       <span className="g-banner-text">Time to take a Chance in {r.name}</span>
       <span className="g-banner-clock">{clock(r.endsAt - now)} left</span>
-      <span className="g-banner-go">Make your call</span>
+      <span className="g-banner-go">Post your call</span>
     </Link>
   );
 }

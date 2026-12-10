@@ -6,7 +6,6 @@ import { Md } from "@/components/harness/Md";
 import { Dialog } from "@/components/kit/Dialog";
 import { IconBack, IconSettings, IconUpRight } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { Tabs } from "@/components/kit/Tabs";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import type { Look } from "@/harness/types";
 import { track } from "@/lib/analytics";
@@ -25,8 +24,8 @@ const localTime = (t: number) => new Date(t).toLocaleString([], { weekday: "long
 const dayName = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString([], { weekday: "long", timeZone: "UTC" });
 
 /**
- * A group: its chat (what people wrote and called, what each one's agent traded for them, the round and its results),
- * with the scores beside it, and the box to write in: a chat line, or a call your own agent trades.
+ * A group: its chat (what people wrote, what each one's agent traded for their calls, the round and its results), with
+ * the scores beside it, and the box to write in. Your own agent reads what you write and trades it when it's a call.
  */
 export function GroupChat({ id }: { id: string }) {
   const { api } = useBunker();
@@ -36,7 +35,6 @@ export function GroupChat({ id }: { id: string }) {
   const [bring, setBring] = useState(false);
   const [board, setBoard] = useState(false);
   const [text, setText] = useState("");
-  const [mode, setMode] = useState<"chat" | "call">("chat");
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [stamp, setStamp] = useState(0);
@@ -45,11 +43,11 @@ export function GroupChat({ id }: { id: string }) {
   const today = group?.today ?? null;
   const open = today?.state === "open";
   const now = useNow(open);
-  const mustCall = open && !today!.called;
+  const yourTurn = open && !today!.called;
   const hasAgent = !!group?.you.agent;
-  // While the round takes calls and yours isn't in, what you send is your call.
-  useEffect(() => { if (mustCall && hasAgent) setMode("call"); }, [mustCall, hasAgent]);
-  useEffect(() => { if (!hasAgent) setMode("chat"); }, [hasAgent]);
+  // The scores follow the trades as the agents make them.
+  const traded = g.posts?.reduce((n, p) => n + (p.kind === "agent" ? p.trades.filter((t) => t.state === "done").length : 0), 0) ?? 0;
+  useEffect(() => { if (traded) setStamp((s) => s + 1); }, [traded]);
 
   // The page follows the chat down while you're at its end; scrolled up to read, it stays put.
   const atEnd = useRef(true);
@@ -71,18 +69,16 @@ export function GroupChat({ id }: { id: string }) {
     e?.preventDefault();
     const words = text.trim();
     if (!words || sending || !group) return;
-    const call = mode === "call";
     setSending(true);
     setNote(null);
     try {
-      const r = await api<{ id: string; agent: string | null; note?: string }>(`/api/groups/${encodeURIComponent(id)}/posts`, { body: { text: words, call } });
-      track("group message sent", { call, round: call && open });
+      const r = await api<{ id: string; agent: string | null; note?: string }>(`/api/groups/${encodeURIComponent(id)}/posts`, { body: { text: words } });
+      track("group message sent", { round: !!open, agent: !!r.agent });
       setText("");
       requestAnimationFrame(grow);
       if (r.note) setNote(r.note);
       atEnd.current = true;
       await g.reload();
-      if (call) setStamp((s) => s + 1);
     } catch (e2) {
       setNote(e2 instanceof Error ? e2.message : "That didn't send. Try again.");
     } finally {
@@ -147,41 +143,26 @@ export function GroupChat({ id }: { id: string }) {
             {today ? <RoundStrip group={group} now={now} /> : null}
             {!hasAgent ? (
               <p className="g-hint">
-                Bring your agent to make calls: it trades them from your own balance.
+                Bring your agent to trade your calls from your own balance.
                 <button type="button" className="text-action is-inline" onClick={() => setBring(true)}>Bring your agent</button>
               </p>
             ) : group.paused ? (
-              <p className="g-hint">The group is paused: calls are off until it&apos;s back on.</p>
+              <p className="g-hint">The group is paused: no calls are traded until it&apos;s back on.</p>
             ) : null}
             {note ? <p className="form-error" role="alert">{note}</p> : null}
-            <div className="g-compose-mode">
-              <Tabs<"chat" | "call">
-                value={mode}
-                onChange={(m) => {
-                  // A call needs an agent to trade it, and a group that isn't paused.
-                  if (m === "call" && !hasAgent) { setBring(true); return; }
-                  if (m === "call" && group.paused) { setNote("The group is paused: calls are off until it's back on."); return; }
-                  setMode(m);
-                }}
-                label="What you're sending"
-                size="sm"
-                options={[{ value: "chat", label: "Chat" }, { value: "call", label: "Call" }]}
-              />
-              <span className="g-compose-line">{mode === "call" ? `${group.you.agent?.name ?? "Your agent"} trades it with $${group.you.perCall}` : "Just talk"}</span>
-            </div>
             <div className="chat-compose-row">
-              <label className="sr-only" htmlFor="g-text">{mode === "call" ? "Your call" : `Message ${group.name}`}</label>
+              <label className="sr-only" htmlFor="g-text">{yourTurn ? "Your call for today" : `Message ${group.name}`}</label>
               <textarea
                 ref={ta}
                 id="g-text"
                 rows={1}
                 value={text}
-                placeholder={mode === "call" ? (mustCall ? "Today's call, like: gold keeps climbing" : "Your call, like: I'd fade crypto today") : `Message ${group.name}`}
+                placeholder={yourTurn ? "Your call, like: gold keeps climbing" : `Message ${group.name}`}
                 onChange={(e) => { setText(e.target.value); requestAnimationFrame(grow); }}
                 onKeyDown={onKey}
                 maxLength={1000}
               />
-              <button type="submit" className="chat-send" aria-label={mode === "call" ? "Post your call" : "Send"} disabled={!text.trim() || sending}>
+              <button type="submit" className="chat-send" aria-label={yourTurn ? "Post your call" : "Send"} disabled={!text.trim() || sending}>
                 {sending ? <span className="spin" aria-hidden /> : <IconUpRight />}
               </button>
             </div>
@@ -208,18 +189,17 @@ export function GroupChat({ id }: { id: string }) {
   );
 }
 
-/** The round of the day, while it's on: its clock while it takes calls, then when the results come. */
+/** The round of the day, while it's on: its clock while it's open, then when the results come. */
 function RoundStrip({ group, now }: { group: GroupView; now: number }) {
   const r = group.today!;
-  const withAgents = group.members.filter((m) => m.agent).length;
   if (r.state === "open") {
     return (
       <div className={cx("g-round", !r.called && "is-yours")} role="status">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/puffs/chief-stopwatch.webp" alt="" width={44} height={44} />
         <span className="g-round-text">
-          <span className="g-round-title">{r.called ? "Your call is in" : "Time to take a Chance"}</span>
-          <span className="g-round-line">{r.called ? `${r.calls} of ${withAgents} in` : "Make your call: your friends' show once you do."}</span>
+          <span className="g-round-title">{r.called ? "You're in" : "Time to take a Chance"}</span>
+          <span className="g-round-line">{r.called ? `${r.calls} of ${group.members.length} in` : "Post your call: your friends' show once you do."}</span>
         </span>
         <span className="g-round-clock" aria-label={`${clock(r.endsAt - now)} left`}>{clock(r.endsAt - now)}</span>
       </div>
@@ -228,7 +208,7 @@ function RoundStrip({ group, now }: { group: GroupView; now: number }) {
   return (
     <div className="g-round is-quiet" role="status">
       <span className="g-round-text">
-        <span className="g-round-title">{r.calls ? `${r.calls} ${r.calls === 1 ? "call" : "calls"} in today` : "No calls today"}</span>
+        <span className="g-round-title">{r.calls ? `${r.calls} ${r.calls === 1 ? "person" : "people"} in today` : "Nobody posted in time today"}</span>
         <span className="g-round-line">Results on {localTime(r.closesAt)}</span>
       </span>
     </div>
@@ -243,7 +223,7 @@ const EVENT: Record<string, (name: string | null, text: string) => string> = {
   renamed: (_n, t) => `Renamed ${t}`,
 };
 
-/** One thing in the chat: what someone wrote or called, their agent's turn, or what the group itself says. */
+/** One thing in the chat: what someone wrote (a call, once their agent traded it), their agent's turn, or what the group says. */
 function Post({ p, prev, onAnswer }: { p: PostView; prev?: PostView; onAnswer: (callId: string, approve: boolean) => void }) {
   if (p.kind === "agent") return <AgentTurn p={p} onAnswer={onAnswer} />;
   if (p.event === "results" && p.results) return <Results r={p.results} />;
@@ -266,7 +246,7 @@ function Post({ p, prev, onAnswer }: { p: PostView; prev?: PostView; onAnswer: (
   return (
     <div className={cx("g-msg", p.call && "is-call", p.hidden && "is-hidden")}>
       {named || p.call ? <span className="g-msg-who">{p.name}{p.call ? <span className="g-msg-call">{p.call.round ? " · today's call" : " · a call"}</span> : null}</span> : null}
-      <p className="g-bubble">{p.hidden ? "Made their call. Make yours to see it." : p.text}</p>
+      <p className="g-bubble">{p.hidden ? "Posted in the round. Post yours to see it." : p.text}</p>
     </div>
   );
 }

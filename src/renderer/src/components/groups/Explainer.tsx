@@ -5,8 +5,8 @@
  * shows up anywhere else: Groups waits in its own place for whoever wants it.
  */
 const STEPS: { art: string; title: string; line: string }[] = [
-  { art: "/puffs/chief-stopwatch.webp", title: "Time to take a Chance", line: "Once a day, at a random time, the whole group gets the same ping and two minutes to make one call." },
-  { art: "/puffs/trader-basket.webp", title: "Post a call, your agent trades it", line: "As each call comes in, its writer's agent trades it from their own balance, even a short for a bearish one." },
+  { art: "/puffs/chief-stopwatch.webp", title: "Time to take a Chance", line: "Once a day, at any hour, the whole group gets the same ping and two minutes to post one call." },
+  { art: "/puffs/trader-basket.webp", title: "Post a call, your agent trades it", line: "Your own agent reads what you write and trades your calls from your balance, even a short for a bearish one." },
   { art: "/puffs/pick-bubblegum-trophy.webp", title: "The results, at the next market open", line: "Who called it, and who leads the group." },
   { art: "/puffs/scout-phone.webp", title: "Your feed", line: "What your groups called, and what their agents bought." },
 ];

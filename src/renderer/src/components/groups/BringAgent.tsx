@@ -16,8 +16,8 @@ type Mine = { id: string; name: string; title: string; look: Look };
 
 /**
  * The agent a person brings into a group, in two steps that each fit the window: which one (a new one made for this
- * group, or one already on their desk), then what it does with each call (dollars, risk, and for a new one whether it
- * trades on its own or asks first). It trades from their own balance, within its own limits.
+ * group, or one already on their desk), then what it does with each call (dollars and risk). It trades from their own
+ * balance, within its own limits; a new one asks before every trade until they give it more access in its settings.
  */
 export function BringAgent({ open, group, onClose, onDone }: { open: boolean; group: GroupView; onClose: () => void; onDone: (g: GroupView) => void }) {
   const { api } = useBunker();
@@ -30,7 +30,6 @@ export function BringAgent({ open, group, onClose, onDone }: { open: boolean; gr
   const [how, setHow] = useState("");
   const [perCall, setPerCall] = useState("10");
   const [risk, setRisk] = useState<Risk>("balanced");
-  const [access, setAccess] = useState<"full" | "ask">("full");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -61,7 +60,7 @@ export function BringAgent({ open, group, onClose, onDone }: { open: boolean; gr
     setErr(null);
     try {
       const body = mode === "new"
-        ? { draft: { name: name.trim() || `${group.name} agent`, look, instructions: how }, perCall: dollars, risk, access }
+        ? { draft: { name: name.trim() || `${group.name} agent`, look, instructions: how }, perCall: dollars, risk }
         : { agentId: pick, perCall: dollars, risk };
       const r = await api<{ group: GroupView }>(`/api/groups/${encodeURIComponent(group.id)}/agent`, { body });
       track("group agent brought", { kind: mode, risk });
@@ -73,7 +72,12 @@ export function BringAgent({ open, group, onClose, onDone }: { open: boolean; gr
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title={step === "who" ? "Bring your agent" : "What it does with a call"} line={step === "who" ? "It trades your calls here, from your own balance." : undefined}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={step === "who" ? "Bring your agent" : "What it does with a call"}
+      line={step === "who" ? "It reads what you write here and trades your calls, from your own balance." : mode === "new" ? "It asks for your yes before each trade." : "It keeps the access and limits it has on your desk."}
+    >
       {step === "who" ? (
         <form className="g-form" onSubmit={next}>
           <Tabs<"new" | "mine"> value={mode} onChange={(m) => { setMode(m); setErr(null); }} label="Which agent" fill options={[{ value: "new", label: "A new one" }, { value: "mine", label: "One of mine" }]} />
@@ -131,20 +135,6 @@ export function BringAgent({ open, group, onClose, onDone }: { open: boolean; gr
               </button>
             ))}
           </div>
-          {mode === "new" ? (
-            <div className="g-choices is-two" role="radiogroup" aria-label="Before it trades">
-              <button type="button" role="radio" aria-checked={access === "full"} className={cx("g-choice", access === "full" && "is-on")} onClick={() => setAccess("full")}>
-                <span className="g-choice-title">Trades on its own</span>
-                <span className="g-choice-line">Up to your dollars a call, without asking.</span>
-              </button>
-              <button type="button" role="radio" aria-checked={access === "ask"} className={cx("g-choice", access === "ask" && "is-on")} onClick={() => setAccess("ask")}>
-                <span className="g-choice-title">Asks you first</span>
-                <span className="g-choice-line">Each trade waits for your yes in the chat.</span>
-              </button>
-            </div>
-          ) : (
-            <p className="t-small">It keeps the access and limits it has on your desk.</p>
-          )}
           {err ? <p className="form-error" role="alert">{err}</p> : null}
           <div className="actions">
             <button type="submit" className="pill pill-ink" disabled={busy} aria-busy={busy || undefined}>{busy ? <span className="spin" aria-hidden /> : null}Bring it in</button>

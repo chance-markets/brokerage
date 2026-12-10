@@ -435,21 +435,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The box: chat or call, and what a call does. */
-.g-compose-mode {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 2px 4px;
-}
-.g-compose-line {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 13px;
-  color: var(--color-ink-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* The box, and what keeps it from trading for you. */
 .g-hint {
   display: flex;
   flex-wrap: wrap;
@@ -644,9 +630,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-.g-choices.is-two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 .g-choice {
   display: flex;
   flex-direction: column;
@@ -678,8 +661,7 @@
   color: color-mix(in srgb, var(--color-on-ink) 72%, transparent);
 }
 @media (max-width: 560px) {
-  .g-choices,
-  .g-choices.is-two {
+  .g-choices {
     grid-template-columns: minmax(0, 1fr);
   }
 }

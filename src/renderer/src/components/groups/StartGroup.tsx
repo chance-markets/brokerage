@@ -50,7 +50,7 @@ export function StartGroup({ open, onClose }: { open: boolean; onClose: () => vo
         </label>
         <Check checked={round} onChange={setRound} className="g-check">
           <span className="g-check-title">Take a Chance every day</span>
-          <span className="g-check-line">A ping at a random time, two minutes for everyone&apos;s call, and the results at the next market open.</span>
+          <span className="g-check-line">A ping at any hour, two minutes for everyone&apos;s call, and the results at the next market open.</span>
         </Check>
         {err ? <p className="form-error" role="alert">{err}</p> : null}
         <div className="actions">

@@ -13,7 +13,7 @@ export interface MemberView {
   role: GroupRole;
   you: boolean;
   agent: { name: string; look: Look | null } | null;
-  /** Made a call in today's round (while it runs). */
+  /** Posted in today's round (while it runs). */
   called: boolean;
 }
 
@@ -22,6 +22,7 @@ export interface RoundView {
   state: "open" | "live";
   endsAt: number;
   closesAt: number;
+  /** How many have posted in it, and whether you have. */
   calls: number;
   called: boolean;
 }
@@ -89,6 +90,7 @@ export type PostView =
       you: boolean;
       text: string;
       hidden?: boolean;
+      /** Their agent traded it: a call (and the one for a round). */
       call?: { round: boolean };
       event?: "created" | "joined" | "left" | "removed" | "round" | "round-over" | "results" | "renamed";
       results?: ResultsView;

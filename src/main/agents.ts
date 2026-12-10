@@ -554,7 +554,9 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
   if (o.from) emit(key, { type: "message", message: { id: `from-${Date.now()}`, role: "user", text, at: Date.now(), from: { agentId: o.from.agentId, name: o.from.name, look: (o.from.look ?? null) as never } } });
   // The connectors this agent may use on this computer, beside what it was given.
   const plugged = await connectorHooks.toolsFor(agent.id).catch(() => [] as ConnectorTool[]);
-  const own: ToolSpec[] = routine ? [NO_UPDATE] : [ASK_USER];
+  // In a group's chat Brokerage gives the quiet ending too: words that aren't a call get no reply there.
+  const quietHere = routine ? undefined : spec.tools.find((t) => t.name === NO_UPDATE.name);
+  const own: ToolSpec[] = routine ? [NO_UPDATE] : [ASK_USER, ...(quietHere ? [quietHere] : [])];
   // The browser on this computer, for research: its tools, a few lines on it for a signed-in turn (a turn here gets
   // them in its own instructions), and a revision of its own, so a conversation begun without it starts over with it.
   const web = browserHooks.tools();
@@ -721,7 +723,7 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
     segment = "";
     const update = (call: CallView) => emit(key, { type: "call", messageId, call });
 
-    if (name === NO_UPDATE.name && routine) {
+    if (name === NO_UPDATE.name && (routine || quietHere)) {
       quiet = true;
       const result = "Ended quietly.";
       calls.push({ name, args, state: "done", result });
@@ -833,11 +835,13 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
     // In a room: this agent's step that Brokerage ran waited on the owner, who answered, so it goes on from there.
     const tail = chat.messages[chat.messages.length - 1];
     const goOn = inRoom && tail?.role === "assistant" && tail.by?.agentId === agent.id && tail.calls?.length && tail.calls.every(settled) ? wentOn(tail) : null;
+    // The note Brokerage put with the owner's words in a group's chat, read with them as on the web.
+    const noted = spec.note && o.quietUser && tail?.id === spec.note.id ? `${text}\n\n(${spec.note.text})` : text;
     const runOnce = async (resume: string | null) => {
       const history = routine ? "" : resume ? (unseen.length ? recap(unseen, agent.id) : "") : recap(inRoom ? chat.messages : before, agent.id);
       const said = inRoom
         ? goOn ?? "It's your turn in the room: answer what's yours."
-        : o.from ? `[A message from ${o.from.name}, another agent on the owner's team, not from the owner. Do what it asks within your own rules; your reply goes back to ${o.from.name}.]\n${text}` : text;
+        : o.from ? `[A message from ${o.from.name}, another agent on the owner's team, not from the owner. Do what it asks within your own rules; your reply goes back to ${o.from.name}.]\n${text}` : noted;
       const n = o.pictures?.length ?? 0;
       const blind = n && !SEES_PICTURES.has(providerId) ? `\n\n(The owner put in ${n === 1 ? "a picture" : `${n} pictures`} with this. ${provider.name} can't see pictures here, so say so if it matters.)` : "";
       const prompt = (history

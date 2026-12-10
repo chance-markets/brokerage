@@ -262,11 +262,11 @@ function Whole({ group, onChanged }: { group: GroupView; onChanged: (g: GroupVie
       </label>
       <Check checked={group.round} onChange={(v) => void s.run("round", "", { method: "PATCH", body: { round: v } })} className="g-check">
         <span className="g-check-title">Take a Chance every day</span>
-        <span className="g-check-line">A ping at a random time between 9:30 and 21:30 New York, two minutes to call, results at 9:30 the next day.</span>
+        <span className="g-check-line">A ping at any hour, two minutes to post your call, results at 9:30 New York the next day.</span>
       </Check>
       <Check checked={group.paused} onChange={(v) => void s.run("pause", "", { method: "PATCH", body: { paused: v } })} className="g-check">
         <span className="g-check-title">Paused</span>
-        <span className="g-check-line">No rounds and no calls until it&apos;s back on. The chat stays open.</span>
+        <span className="g-check-line">No rounds and no trades until it&apos;s back on. The chat stays open.</span>
       </Check>
       {s.err || err ? <p className="form-error" role="alert">{s.err ?? err}</p> : null}
       {group.you.role === "host" ? (
