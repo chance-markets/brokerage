@@ -86,6 +86,8 @@ export interface Session {
   hosted: boolean;
   /** The balance in USDC base units, when the server said. */
   balance6: string | null;
+  /** Signed in, the account's agents think on this computer's AI plans while it's on (connecting turns it on). */
+  ownAi: boolean;
   ai: AiChoice;
   /** The first-run steps finished (signing in or skipping it, the AI). */
   onboarded: boolean;

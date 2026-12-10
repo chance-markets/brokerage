@@ -22,6 +22,7 @@ export function session(): Session {
     account: signed ? s.account ?? null : null,
     hosted: signed ? !!s.hosted : false,
     balance6: signed ? s.balance6 ?? null : null,
+    ownAi: signed ? !!s.ownAi : false,
     ai: s.ai,
     onboarded: s.onboarded,
     mock: s.mock,

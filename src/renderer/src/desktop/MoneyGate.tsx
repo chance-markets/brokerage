@@ -3,12 +3,14 @@
  * and the way in, the device link (the code shows here, the person approves it in the browser). Connected, the web's
  * own screen, kept apart so a screen that stops never takes the window with it.
  */
-import { Component, useEffect, useState, type ReactNode } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import type { LinkView } from "@shared/ipc";
 import { Puff } from "@/components/kit/Puff";
 import { useBunker } from "@/components/providers/BunkerProvider";
+import { useToast } from "@/components/providers/ToastProvider";
 import { usePath } from "@/router";
 import { NotFoundError } from "@/shims/next-navigation";
+import { LinkCode, OWN_AI_NEWS } from "./LinkCode";
 
 const LINES: Record<string, string> = {
   home: "Sign in to see your balance here.",
@@ -27,6 +29,14 @@ const LINES: Record<string, string> = {
 export function MoneyGate({ place, children }: { place: string; children: ReactNode }) {
   const b = useBunker();
   const path = usePath();
+  // Connected from here: what it brings, said once, as the place opens.
+  const toast = useToast();
+  const phase = b.session?.phase;
+  const was = useRef(phase);
+  useEffect(() => {
+    if (was.current === "linking" && phase === "signed-in" && b.session?.ownAi) toast({ who: "chief", pose: "cheer", title: "Connected", body: OWN_AI_NEWS });
+    was.current = phase;
+  }, [phase, b.session?.ownAi, toast]);
   if (b.session?.phase === "signed-in") return <Apart at={path}>{children}</Apart>;
   if (b.status === "loading") return null;
   return <SignIn line={LINES[place] ?? "Sign in to use it here."} />;
@@ -97,7 +107,7 @@ function SignIn({ line }: { line: string }) {
         {waiting ? (
           <>
             <p className="t-line">Type this code in the page that opened in your browser.</p>
-            <p className="ob-code" aria-label={`Code ${link.code.split("").join(" ")}`}>{link.code}</p>
+            <LinkCode code={link.code} />
             <p className="ob-wait" role="status"><span className="spin" aria-hidden />Waiting for your approval</p>
             <button type="button" className="text-action" onClick={() => void window.brokerage.link.open()}>Open the page again</button>
           </>

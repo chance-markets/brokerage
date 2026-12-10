@@ -1,26 +1,25 @@
 /**
- * The first run. It leads with signing in to Brokerage and what that brings (its markets from one balance, the same
- * team and chats on the web, lessons kept with the account), approved on the site. Skipping it is the quieter way:
- * the team works here on the person's own AI, with the accounts they connect themselves, and signing in later carries
- * everything over. Each step says one thing and asks for one thing.
+ * The first run. It opens on the team and the line the web's landing leads with, the venues it trades turning in it,
+ * and leads with signing in to Brokerage, approved on the site. Skipping it is the quieter way: the team works here on
+ * the person's own AI, with the accounts they connect themselves, and signing in later carries everything over. Each
+ * step says one thing and asks for one thing.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { AiChoice, LinkView, Session } from "@shared/ipc";
 import type { TeamView } from "@shared/views";
-import { RoomFaces } from "@/components/harness/Rooms";
-import { IconCoins } from "@/components/kit/bunker-icons";
 import { ChanceMark } from "@/components/kit/ChanceMark";
-import { IconRefresh } from "@/components/kit/house-icons";
 import { isLiveWho, type LiveWho } from "@/components/kit/live";
-import { HyperliquidGlyph, PolymarketGlyph } from "@/components/kit/Marks";
+import { Rotor, VENUE_NAMES } from "@/components/landing/Rotor";
 import { desktopApi } from "@/components/providers/BunkerProvider";
 import { lookSrc } from "@/lib/harness";
 import { nav } from "@/router";
 import { AiPicker } from "./AiPicker";
 import { ConnectorPicker } from "./Connectors";
-import { LiveCast } from "./LiveCast";
+import { LinkCode, OWN_AI_NEWS } from "./LinkCode";
+import { LiveCast, type CastCue } from "./LiveCast";
 
 const CAST: LiveWho[] = ["scout", "chief", "trader"];
+const CHIEF: LiveWho[] = ["chief"];
 
 function Brand() {
   return (
@@ -31,43 +30,31 @@ function Brand() {
   );
 }
 
-/** What signing in brings, one line each, each with its own marks. */
-function Gain({ marks, title, line }: { marks: ReactNode; title: string; line: string }) {
+/**
+ * The line the web's landing leads with, the venue in it turning. When it turns, the cast glances at the new name
+ * (unless the pointer is about).
+ */
+function Harness({ cue }: { cue: MutableRefObject<CastCue | null> }) {
   return (
-    <li className="ob-gain">
-      <span className="ob-gain-marks" aria-hidden>{marks}</span>
-      <span className="ob-gain-copy">
-        <b>{title}</b>
-        <span>{line}</span>
+    <h1 className="ob-harness">
+      <span className="ob-harness-line">The trading harness for</span>
+      <span className="ob-harness-line">
+        <Rotor onTurn={(slot) => { const r = slot.getBoundingClientRect(); cue.current?.glance({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }} />
       </span>
-    </li>
+      <span className="sr-only">{VENUE_NAMES}</span>
+    </h1>
   );
 }
 
+/** The team over the line, then signing in, and skipping under it. */
 function Welcome({ onSignIn, onSkip }: { onSignIn: () => void; onSkip: () => void }) {
+  const cue = useRef<CastCue | null>(null);
   return (
     <div className="ob-step ob-welcome">
-      <LiveCast who={CAST} size={156} />
-      <h1 className="ob-head">Your Brokerage team, on your own AI</h1>
-      <ul className="ob-gains">
-        <Gain
-          marks={<><HyperliquidGlyph size={20} /><PolymarketGlyph size={20} /><IconCoins size={20} /></>}
-          title="Perps, spot and predictions"
-          line="Traded from one balance, with your agents doing the legwork."
-        />
-        <Gain
-          marks={<RoomFaces members={[{ id: "c", look: "chief" }, { id: "s", look: "scout" }, { id: "t", look: "trader" }]} size={30} />}
-          title="One team, here and on the web"
-          line="Your agents and every chat come with you."
-        />
-        <Gain
-          marks={<IconRefresh size={20} />}
-          title="Agents that learn"
-          line="Lessons from their chats, kept with your account once you say yes."
-        />
-      </ul>
+      <LiveCast who={CAST} size={148} cue={cue} />
+      <Harness cue={cue} />
       <div className="ob-ways">
-        <button type="button" className="pill pill-ink pill-lg" onClick={onSignIn}>Sign in to Brokerage</button>
+        <button type="button" className="pill pill-ink pill-lg" onClick={onSignIn} onMouseEnter={() => cue.current?.cheer()}>Sign in to Brokerage</button>
         <button type="button" className="text-action ob-skip" onClick={onSkip}>Skip for now and use your own accounts</button>
       </div>
     </div>
@@ -98,13 +85,13 @@ function Connect({ session, onSkip }: { session: Session; onSkip: () => void }) 
   const waiting = session.phase === "linking" && !!link && !expired;
   return (
     <div className="ob-step ob-connect">
-      <LiveCast who={["chief"]} size={128} mood={waiting ? "listen" : "idle"} />
+      <LiveCast who={CHIEF} size={128} mood={waiting ? "listen" : "idle"} />
       <h1 className="ob-head">Connect this computer</h1>
+      <p className="ob-line">It lets your account use the AI plans running on this computer, from anywhere.</p>
       {link && !expired ? (
         <>
-          <p className="ob-line">Type this code in the page that opened in your browser.</p>
-          <p className="ob-code" aria-label={`Code ${link.code.split("").join(" ")}`}>{link.code}</p>
-          <p className="ob-wait" role="status"><span className="spin" aria-hidden />Waiting for your approval</p>
+          <LinkCode code={link.code} />
+          <p className="ob-wait" role="status"><span className="spin" aria-hidden />Type it on the page that opened in your browser</p>
           <button type="button" className="text-action" onClick={() => void window.brokerage.link.open()}>Open the page again</button>
         </>
       ) : (
@@ -146,7 +133,8 @@ function Accounts({ onNext }: { onNext: () => void }) {
   );
 }
 
-function MeetTeam({ onDone }: { onDone: () => void }) {
+/** The team, and (connected) that the web and the phone now run on this computer's AI too: news worth saying. */
+function MeetTeam({ ownAi, onDone }: { ownAi: boolean; onDone: () => void }) {
   const [team, setTeam] = useState<TeamView | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { void desktopApi<TeamView>("/api/harness/agents").then(setTeam, (e: Error) => setErr(e.message)); }, []);
@@ -156,6 +144,7 @@ function MeetTeam({ onDone }: { onDone: () => void }) {
     <div className="ob-step ob-team">
       {live.length ? <LiveCast who={live} size={112} mood="happy" /> : null}
       <h1 className="ob-head">Meet your team</h1>
+      {ownAi ? <p className="ob-line">{OWN_AI_NEWS}</p> : null}
       {err ? <p className="form-error" role="alert">{err}</p> : null}
       <ul className="ob-people">
         {faces.map((a) => (
@@ -193,7 +182,7 @@ export function Onboarding({ session }: { session: Session }) {
         : step === "connect" ? <Connect session={session} onSkip={skip} />
         : step === "ai" ? <PickAi session={session} signedIn={signedIn} onNext={() => setStep(skipped && !signedIn ? "accounts" : "team")} />
         : step === "accounts" ? <Accounts onNext={() => setStep("team")} />
-        : <MeetTeam onDone={() => void finish()} />}
+        : <MeetTeam ownAi={session.ownAi} onDone={() => void finish()} />}
     </div>
   );
 }
