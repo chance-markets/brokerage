@@ -89,7 +89,6 @@ export type PostView =
       name: string | null;
       you: boolean;
       text: string;
-      hidden?: boolean;
       /** Their agent traded it: a call (and the one for a round). */
       call?: { round: boolean };
       event?: "created" | "joined" | "left" | "removed" | "round" | "round-over" | "results" | "renamed";

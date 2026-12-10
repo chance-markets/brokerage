@@ -50,14 +50,12 @@ export function useGroup(id: string) {
   const { api, status } = useBunker();
   const [group, setGroup] = useState<GroupView | null>(null);
   const [posts, setPosts] = useState<PostView[] | null>(null);
-  const [locked, setLocked] = useState(false);
   const [error, setError] = useState<{ text: string; gone: boolean } | null>(null);
   const load = useCallback(async () => {
     try {
-      const r = await api<{ group: GroupView; posts: PostView[]; locked: boolean }>(`/api/groups/${encodeURIComponent(id)}/posts?read=1`);
+      const r = await api<{ group: GroupView; posts: PostView[] }>(`/api/groups/${encodeURIComponent(id)}/posts?read=1`);
       setGroup(r.group);
       setPosts(r.posts);
-      setLocked(r.locked);
       setError(null);
     } catch (e) {
       const status = (e as { status?: number }).status;
@@ -68,7 +66,7 @@ export function useGroup(id: string) {
   // Quick while a round takes calls or an agent is at work; easy otherwise.
   const busy = group?.today?.state === "open" || !!posts?.some((p) => p.kind === "agent" && p.trades.some((t) => t.state === "running" || t.asks));
   useWhileVisible(() => void load(), busy ? 3_000 : 10_000, status === "ready");
-  return { group, posts, locked, error, reload: load, setGroup };
+  return { group, posts, error, reload: load, setGroup };
 }
 
 /** The rounds open now across the person's groups (for the banner), read every half minute. */

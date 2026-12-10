@@ -199,7 +199,7 @@ function RoundStrip({ group, now }: { group: GroupView; now: number }) {
         <img src="/puffs/chief-stopwatch.webp" alt="" width={44} height={44} />
         <span className="g-round-text">
           <span className="g-round-title">{r.called ? "You're in" : "Time to take a Chance"}</span>
-          <span className="g-round-line">{r.called ? `${r.calls} of ${group.members.length} in` : "Post your call: your friends' show once you do."}</span>
+          <span className="g-round-line">{r.called ? `${r.calls} of ${group.members.length} in` : "Two minutes to post your call."}</span>
         </span>
         <span className="g-round-clock" aria-label={`${clock(r.endsAt - now)} left`}>{clock(r.endsAt - now)}</span>
       </div>
@@ -235,8 +235,6 @@ function Post({ p, prev, onAnswer }: { p: PostView; prev?: PostView; onAnswer: (
     return <p className="g-event">{words}</p>;
   }
   const named = !(prev?.kind === "post" && !prev.event && prev.by === p.by);
-  // Someone's posts in the round, while you can't see them yet: one line for them all.
-  if (p.hidden && !named && prev?.kind === "post" && prev.hidden) return null;
   if (p.you) {
     return (
       <div className={cx("mine", p.call && "is-call")}>
@@ -246,9 +244,9 @@ function Post({ p, prev, onAnswer }: { p: PostView; prev?: PostView; onAnswer: (
     );
   }
   return (
-    <div className={cx("g-msg", p.call && "is-call", p.hidden && "is-hidden")}>
+    <div className={cx("g-msg", p.call && "is-call")}>
       {named || p.call ? <span className="g-msg-who">{p.name}{p.call ? <span className="g-msg-call">{p.call.round ? " · today's call" : " · a call"}</span> : null}</span> : null}
-      <p className="g-bubble">{p.hidden ? "Posted in the round. Post yours to see it." : p.text}</p>
+      <p className="g-bubble">{p.text}</p>
     </div>
   );
 }

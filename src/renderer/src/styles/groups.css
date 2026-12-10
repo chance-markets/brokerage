@@ -22,7 +22,7 @@
   text-align: center;
 }
 .gi-art {
-  width: min(560px, 100%);
+  width: min(640px, 100%);
   height: auto;
   margin-bottom: 6px;
 }
@@ -313,9 +313,6 @@
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.g-msg.is-hidden .g-bubble {
-  color: var(--color-ink-3);
 }
 /* A call reads a little larger than talk. */
 .g-msg.is-call .g-bubble,
