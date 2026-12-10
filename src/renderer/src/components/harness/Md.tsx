@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { memo, useState, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { IconEye } from "@/components/kit/house-icons";
@@ -64,11 +64,17 @@ const PARTS: Components = {
 /** A spaced dash between two thoughts reads better as a comma. */
 const calm = (text: string) => text.replace(/\s+[—–]\s+/g, ", ");
 
-/** An agent's words: Markdown (bold, lists, small tables, links), never raw HTML. */
-export function Md({ text }: { text: string }) {
+/** The Markdown extensions it reads (tables, strikethrough, task lists), one list for every message. */
+const PLUGINS = [remarkGfm];
+
+/**
+ * An agent's words: Markdown (bold, lists, small tables, links), never raw HTML. Read once per text: while a reply
+ * streams in, only the words still arriving are read again, not every message above them.
+ */
+export const Md = memo(function Md({ text }: { text: string }) {
   return (
     <div className="md">
-      <Markdown remarkPlugins={[remarkGfm]} components={PARTS}>{calm(text)}</Markdown>
+      <Markdown remarkPlugins={PLUGINS} components={PARTS}>{calm(text)}</Markdown>
     </div>
   );
-}
+});

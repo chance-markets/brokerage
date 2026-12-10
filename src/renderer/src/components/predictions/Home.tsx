@@ -14,12 +14,17 @@ import { cx } from "@/lib/cx";
 import { formatUsd } from "@/lib/format";
 import { COIN_NAMES, INTERVALS, INTERVAL_NAMES, countdown, type Interval } from "@/lib/pm/crypto";
 import type { FeedEvent } from "@/lib/pm/types";
+import { keep, seen, seenKey } from "@/lib/seen";
 import { EventMark, FindEvents } from "./Find";
 import { chance, toneOfOutcome, volume } from "./format";
 import { priceDigits, useCryptoBoard, useNow } from "./useCrypto";
 
 const INTERVAL_TABS = INTERVALS.map((v) => ({ value: v, label: v === "4h" ? "4 hours" : v === "15m" ? "15 min" : "5 min" }));
 const KEY = "bunker:pm:interval";
+/** Where what's hot is kept once read, so coming back shows it at once. */
+const FEED = seenKey("market", "pm:feed");
+type Feed = { hot: FeedEvent[]; trending: FeedEvent[] };
+const visible = () => typeof document === "undefined" || document.visibilityState === "visible";
 
 /**
  * Predictions, the front: find anything on Polymarket, the fast crypto windows ticking live, and what's hot. Every
@@ -96,22 +101,30 @@ function LiveCrypto({ interval, onInterval }: { interval: Interval; onInterval: 
 function HotEvents() {
   const b = useBunker();
   const { api } = b;
-  const [feed, setFeed] = useState<{ hot: FeedEvent[]; trending: FeedEvent[] } | null>(null);
+  // What it showed last time, at once, while it's read again.
+  const [feed, setFeed] = useState<Feed | null>(() => seen<Feed>(FEED) ?? null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let stop = false;
     let t: ReturnType<typeof setTimeout> | undefined;
-    const read = async () => {
-      try {
-        const r = await api<{ hot: FeedEvent[]; trending: FeedEvent[] }>("/api/pm/feed?view=home");
-        if (!stop) { setFeed(r); setError(null); }
-      } catch (e) {
-        if (!stop) setError(e instanceof Error ? e.message : "Polymarket isn't answering right now.");
-      }
-      if (!stop) t = setTimeout(read, 45_000);
+    // Read again every 45 seconds while the tab shows; one skipped while it was hidden is made as soon as it's back.
+    let missed = false;
+    const read = async (always = false) => {
+      if (always || visible()) {
+        missed = false;
+        try {
+          const r = await api<Feed>("/api/pm/feed?view=home");
+          if (!stop) { setFeed(r); setError(null); keep(FEED, r); }
+        } catch (e) {
+          if (!stop) setError(e instanceof Error ? e.message : "Polymarket isn't answering right now.");
+        }
+      } else missed = true;
+      if (!stop) t = setTimeout(() => void read(), 45_000);
     };
-    void read();
-    return () => { stop = true; clearTimeout(t); };
+    const back = () => { if (missed && visible()) { clearTimeout(t); void read(); } };
+    document.addEventListener("visibilitychange", back);
+    void read(true);
+    return () => { stop = true; clearTimeout(t); document.removeEventListener("visibilitychange", back); };
   }, [api]);
 
   // Six: two even rows of three (or three of two), never a ragged last row.

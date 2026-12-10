@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Candles for one perp: the REST snapshot, then live candles from the provider's one socket (the version that never
- * freezes after a failed refetch). Coloured from the kit's tokens: long and short for the candles, quiet greys for
- * everything else.
+ * Candles for one perp: the ones it last showed for that market and interval at once, then the REST snapshot, then
+ * live candles from the provider's one socket (the version that never freezes after a failed refetch). Coloured from
+ * the kit's tokens: long and short for the candles, quiet greys for everything else.
  *
  * The host needs a real height from layout (flex: 1; min-height: 0), never from its content: autoSize follows it.
  */
@@ -16,6 +16,7 @@ import { usePerps } from "@/components/providers/PerpsProvider";
 import { useResolvedTheme } from "@/components/providers/ThemeProvider";
 import { INTERVAL_MS } from "@/lib/hl/data";
 import type { Candle, ChartInterval, Side } from "@/lib/hl/types";
+import { keep, seen, seenKey } from "@/lib/seen";
 import { fmtPx } from "./format";
 
 const BARS = 500;
@@ -209,17 +210,20 @@ export function PriceChart({ coin, interval, pxDecimals, entry, liquidation, vol
     stateRef.current?.candles.applyOptions({ priceFormat: { type: "custom", formatter: (px: number) => fmtPx(px, d), minMove: 1 / 10 ** d } });
   }, [pxDecimals, coin]);
 
-  // Data: snapshot + live candles. Re-runs on market or interval change.
+  // Data: the candles last shown here, then snapshot + live candles. Re-runs on market or interval change.
   useEffect(() => {
     const s = stateRef.current;
     if (!s) return;
     const { chart, candles } = s;
+    const key = seenKey("market", "perps:candles", coin, interval);
     let alive = true;
     let seq = 0;
     let hasData = false; // a snapshot is on screen
+    let seeded = false; // the candles last shown here are on screen, until a snapshot replaces them
     let inFlight = false; // a snapshot request is running
     let lastT = 0; // open time (s) of the newest candle on screen
     let lastClose = 0; // and its close
+    let shown: Candle[] = []; // what's on screen, oldest first: kept for the next visit
     const step = INTERVAL_MS[interval] / 1000;
     let pending = new Map<number, Candle>(); // live candles seen while a snapshot is in flight, newest per open time
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -232,6 +236,8 @@ export function PriceChart({ coin, interval, pxDecimals, entry, liquidation, vol
     const put = (c: Candle) => {
       candles.update(bar(c));
       s.vol?.update(volBar(c));
+      if (shown[shown.length - 1]?.time === c.time) shown[shown.length - 1] = c;
+      else shown.push(c);
     };
     const apply = (c: Candle) => {
       if (c.time < lastT) return; // older than what's on screen: update() would throw
@@ -261,9 +267,11 @@ export function PriceChart({ coin, interval, pxDecimals, entry, liquidation, vol
         s.shift = s.daily ? 0 : localOffset(); // a reload after a clock change picks up the new offset
         candles.setData(rows.map(bar));
         s.vol?.setData(rows.map(volBar));
+        shown = rows;
         lastT = rows.length ? rows[rows.length - 1].time : 0;
         lastClose = rows.length ? rows[rows.length - 1].close : 0;
-        const first = !hasData;
+        // Over the last candles shown here, the chart is already framed on the latest ones and keeps that framing.
+        const first = !hasData && !seeded;
         hasData = true;
         inFlight = false;
         [...pending.values()].sort((a, b) => a.time - b.time).forEach(apply);
@@ -282,14 +290,27 @@ export function PriceChart({ coin, interval, pxDecimals, entry, liquidation, vol
     s.daily = interval === "1d";
     s.shift = s.daily ? 0 : localOffset();
     chart.applyOptions({ timeScale: { timeVisible: !s.daily } });
-    // Clear the old market first so its candles never sit under the new name.
+    // Clear the old market first so its candles never sit under the new name. The ones this chart last showed for the
+    // new one come back at once, framed on the latest as a first load is, while the snapshot loads to replace them.
     candles.setData([]);
     s.vol?.setData([]);
+    const last = seen<Candle[]>(key);
+    if (last?.length) {
+      shown = last.slice();
+      candles.setData(shown.map(bar));
+      s.vol?.setData(shown.map(volBar));
+      lastT = shown[shown.length - 1].time;
+      lastClose = shown[shown.length - 1].close;
+      seeded = true;
+      chart.timeScale().scrollToRealTime();
+    }
     setFailed(false);
     const unsubscribe = src.current.subscribeCandles(coin, interval, (c) => {
       if (!alive) return;
       if (inFlight) pending.set(c.time, c); // replayed on top of the snapshot when it lands
-      if (hasData) apply(c); // keep the chart moving meanwhile
+      // Keep the chart moving meanwhile. Over the last candles shown here, only a candle that carries straight on from
+      // them: filling the gap to a later one would draw the time away as a flat line.
+      if (hasData || (seeded && c.time <= lastT + step)) apply(c);
     }, () => { if (alive) void load(); });
     void load();
 
@@ -297,6 +318,8 @@ export function PriceChart({ coin, interval, pxDecimals, entry, liquidation, vol
       alive = false;
       clearTimeout(retry);
       unsubscribe();
+      // Kept at a snapshot's length: a chart left open for hours has grown past it.
+      if (hasData || seeded) keep(key, shown.slice(-BARS));
     };
   }, [coin, interval]);
 

@@ -9,35 +9,50 @@ import { Popover } from "@/components/kit/Popover";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { cx } from "@/lib/cx";
-import { agentHref, lookSrc, roomHref, whenShort, type AgentView, type ChatRef, type RoomView, type TeamView } from "@/lib/harness";
+import { fetchAheadOk, whenIdle } from "@/lib/idle";
+import { agentHref, lookFigure, lookSrc, roomHref, whenShort, type AgentView, type ChatRef, type ChatView, type RoomView, type TeamView } from "@/lib/harness";
 import { Chat } from "./Chat";
-import { chatKey, seedChat } from "./chatCache";
+import { chatKey, keepTeam, lastChat, ownChats, prefetchChat, rememberChat, seedChat, seenTeam } from "./chatCache";
+
+export { lastChat };
 import { RoomFaces, RoomPeople } from "./Rooms";
 import { visitorApi } from "./useChat";
 
 /** A reply's first words without its Markdown, for one line under a name. */
 const plainOf = (md: string) => md.replace(/[*_`#>|]+/g, "").replace(/^\s*[-+]\s+/gm, "").replace(/\s+/g, " ").trim();
 
-/** The last read of the team and rooms, so moving between chats shows the sidebar at once while it's read again. */
-let lastRead: { visitor: boolean; agents: AgentView[]; rooms: RoomView[] } | null = null;
+/** A link to a chat, as the chat it opens (the same place the chat keeps what it last showed). */
+function targetOf(href: string): { agent: string; thread: string | null } | { room: string } | null {
+  const room = href.match(/^\/agents\/rooms\/([^/]+)$/);
+  if (room) return { room: room[1] };
+  const agent = href.match(/^\/agents\/([^/]+)(?:\/([^/]+))?$/);
+  return agent ? { agent: agent[1], thread: agent[2] ?? null } : null;
+}
+
+/**
+ * Reading a chat before it's opened (the pointer rests on its link, or it's one of the latest): it then opens at once.
+ * A chat with nothing in it yet gets its agent's figure ready for its welcome.
+ */
+function usePrefetch(visitor: boolean) {
+  const { api } = useBunker();
+  return useCallback((href: string) => {
+    const t = targetOf(href);
+    if (!t || !fetchAheadOk()) return;
+    const path = "room" in t ? `/api/harness/rooms/${t.room}`
+      : visitor ? `/api/harness/visitor/${t.agent}`
+      : `/api/harness/agents/${t.agent}${t.thread ? `?thread=${encodeURIComponent(t.thread)}` : ""}`;
+    prefetchChat(chatKey(t, visitor), async () => {
+      const r = await (visitor ? visitorApi : api)<{ agent?: AgentView; room?: RoomView; chat: ChatView; left?: number }>(path);
+      if (r.agent && !r.chat.messages.length) new Image().src = lookFigure(r.agent.look);
+      return { agent: r.agent ?? null, room: r.room ?? null, chat: r.chat, left: r.left ?? null };
+    });
+  }, [api, visitor]);
+}
 
 /** Where the desk is: an agent's chat (its main one, or another), or a room. */
 export type DeskAt = { agent: string; chat?: string | null } | { room: string };
 
-const LAST = "brokerage:last-chat";
-/** The chat open last on this device (Agents opens there), else Chief's. */
-export function lastChat(): string {
-  try {
-    const v = localStorage.getItem(LAST);
-    if (v && /^\/agents\/[\w-]+(\/[\w-]+)?$/.test(v)) return v;
-  } catch { /* no storage here: Chief's */ }
-  return "/agents/chief";
-}
-function rememberChat(href: string): void {
-  try { localStorage.setItem(LAST, href); } catch { /* a convenience only */ }
-}
-
-function AgentRow({ a, on, working }: { a: AgentView; on: boolean; working: boolean }) {
+function AgentRow({ a, on, working, prefetch }: { a: AgentView; on: boolean; working: boolean; prefetch: (href: string) => void }) {
   const line = on && working ? "Working…"
     : a.waiting ? (a.waiting > 1 ? `Waiting for your yes on ${a.waiting} things` : "Waiting for your yes")
     : a.last ? `${a.last.mine ? "You: " : ""}${plainOf(a.last.text)}` : "Nothing yet";
@@ -46,6 +61,8 @@ function AgentRow({ a, on, working }: { a: AgentView; on: boolean; working: bool
       href={agentHref(a)}
       className={cx("rail-row", on && "is-on", a.unread && !on && "is-unread", a.waiting > 0 && "is-waiting", on && working && "is-working")}
       aria-current={on ? "page" : undefined}
+      onPointerEnter={() => prefetch(agentHref(a))}
+      onFocus={() => prefetch(agentHref(a))}
     >
       <span className="rail-face">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -65,14 +82,14 @@ function AgentRow({ a, on, working }: { a: AgentView; on: boolean; working: bool
 }
 
 /** The open agent's chats, under its row: the main one, side chats, routines, and a new one. */
-function AgentChats({ a, current, onFresh }: { a: AgentView; current: string | null; onFresh: () => void }) {
+function AgentChats({ a, current, onFresh, prefetch }: { a: AgentView; current: string | null; onFresh: () => void; prefetch: (href: string) => void }) {
   const chats = a.chats ?? [];
   return (
     <div className="rail-chats" role="group" aria-label={`${a.name}'s chats`}>
       {chats.map((c) => {
         const on = current ? c.id === current : c.main;
         return (
-          <Link key={c.id} href={agentHref(a, c.main ? null : c.id)} className={cx("rail-chat", on && "is-on", c.unread && !on && "is-unread")} aria-current={on ? "page" : undefined}>
+          <Link key={c.id} href={agentHref(a, c.main ? null : c.id)} className={cx("rail-chat", on && "is-on", c.unread && !on && "is-unread")} aria-current={on ? "page" : undefined} onPointerEnter={() => prefetch(agentHref(a, c.main ? null : c.id))} onFocus={() => prefetch(agentHref(a, c.main ? null : c.id))}>
             <span className="rail-chat-title">{c.title}</span>
             {c.waiting ? <span className="rail-count" aria-label={`${c.waiting} waiting`}>{c.waiting}</span> : c.last ? <span className="rail-chat-time">{whenShort(c.last.at)}</span> : null}
           </Link>
@@ -86,12 +103,12 @@ function AgentChats({ a, current, onFresh }: { a: AgentView; current: string | n
   );
 }
 
-function RoomRow({ r, on, working }: { r: RoomView; on: boolean; working: boolean }) {
+function RoomRow({ r, on, working, prefetch }: { r: RoomView; on: boolean; working: boolean; prefetch: (href: string) => void }) {
   const line = on && working ? "Working…"
     : r.waiting ? "Waiting for your yes"
     : r.last ? `${r.last.mine ? "You" : r.last.name ?? "An agent"}: ${plainOf(r.last.text)}` : `${r.members.length} agents`;
   return (
-    <Link href={roomHref(r.id)} className={cx("rail-row", "is-room", on && "is-on", r.unread && !on && "is-unread", r.waiting > 0 && "is-waiting")} aria-current={on ? "page" : undefined}>
+    <Link href={roomHref(r.id)} className={cx("rail-row", "is-room", on && "is-on", r.unread && !on && "is-unread", r.waiting > 0 && "is-waiting")} aria-current={on ? "page" : undefined} onPointerEnter={() => prefetch(roomHref(r.id))} onFocus={() => prefetch(roomHref(r.id))}>
       <span className="rail-face">
         <RoomFaces members={r.members} size={34} />
         {r.waiting ? <span className="rail-badge" aria-label={`${r.waiting} waiting`}>{r.waiting}</span> : null}
@@ -108,9 +125,9 @@ function RoomRow({ r, on, working }: { r: RoomView; on: boolean; working: boolea
 }
 
 /** A chat that matched a search: its agent's face, its name and the agent's. */
-function FoundChat({ a, c }: { a: AgentView; c: ChatRef }) {
+function FoundChat({ a, c, prefetch }: { a: AgentView; c: ChatRef; prefetch: (href: string) => void }) {
   return (
-    <Link href={agentHref(a, c.main ? null : c.id)} className="rail-row is-found">
+    <Link href={agentHref(a, c.main ? null : c.id)} className="rail-row is-found" onPointerEnter={() => prefetch(agentHref(a, c.main ? null : c.id))} onFocus={() => prefetch(agentHref(a, c.main ? null : c.id))}>
       <span className="rail-face">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={lookSrc(a.look)} alt="" width={34} height={34} />
@@ -150,9 +167,10 @@ function Section({ name, count, folded, onFold, add, children }: { name: string;
 function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visitor: boolean; working: boolean; version: number; onChanged: () => void }) {
   const { api, status } = useBunker();
   const router = useRouter();
-  const fresh = lastRead && lastRead.visitor === visitor ? lastRead : null;
-  const [agents, setAgents] = useState<AgentView[] | null>(fresh?.agents ?? null);
-  const [rooms, setRooms] = useState<RoomView[]>(fresh?.rooms ?? []);
+  const prefetch = usePrefetch(visitor);
+  const was = seenTeam();
+  const [agents, setAgents] = useState<AgentView[] | null>(was?.agents ?? null);
+  const [rooms, setRooms] = useState<RoomView[]>(was?.rooms ?? []);
   const [q, setQ] = useState("");
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [newRoom, setNewRoom] = useState(false);
@@ -164,7 +182,7 @@ function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visito
       const r: Pick<TeamView, "agents" | "rooms"> = visitor ? await visitorApi<{ agents: AgentView[] }>("/api/harness/visitor") : await api<TeamView>("/api/harness/agents");
       const list = visitor ? r.agents : [...r.agents].sort((x, y) => Number(!!y.pinned) - Number(!!x.pinned) || x.createdAt - y.createdAt);
       const rs = r.rooms ?? [];
-      lastRead = { visitor, agents: list, rooms: rs };
+      keepTeam({ agents: list, rooms: rs });
       setAgents(list);
       setRooms(rs);
     } catch { /* the next read tries again */ }
@@ -178,6 +196,15 @@ function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visito
   }, [visitor, status, load, version]);
 
   const isOn = (a: AgentView) => "agent" in at && (at.agent === a.id || at.agent === a.starter);
+  // Once the desk has settled: the latest few chats are read ahead, so moving to one is instant.
+  const ready = !!agents;
+  useEffect(() => {
+    if (!ready || !agents) return;
+    return whenIdle(() => {
+      const latest = agents.filter((a) => !isOn(a) && a.last).sort((x, y) => (y.last?.at ?? 0) - (x.last?.at ?? 0)).slice(0, 3);
+      for (const a of latest) prefetch(agentHref(a));
+    });
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = agents?.find(isOn) ?? null;
   const newChat = async (a: AgentView) => {
     try {
@@ -241,9 +268,9 @@ function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visito
 
       {found ? (
         <div className="rail-found">
-          {found.team.length ? <Section name={mention != null ? "Start a chat with" : "Agents"} count={found.team.length} folded={false} onFold={() => {}}>{found.team.map((a) => <AgentRow key={a.id} a={a} on={isOn(a)} working={working} />)}</Section> : null}
-          {found.chats.length ? <Section name="Chats" count={found.chats.length} folded={false} onFold={() => {}}>{found.chats.map(({ a, c }) => <FoundChat key={c.id} a={a} c={c} />)}</Section> : null}
-          {found.rooms.length ? <Section name="Rooms" count={found.rooms.length} folded={false} onFold={() => {}}>{found.rooms.map((r) => <RoomRow key={r.id} r={r} on={"room" in at && at.room === r.id} working={working} />)}</Section> : null}
+          {found.team.length ? <Section name={mention != null ? "Start a chat with" : "Agents"} count={found.team.length} folded={false} onFold={() => {}}>{found.team.map((a) => <AgentRow key={a.id} a={a} on={isOn(a)} working={working} prefetch={prefetch} />)}</Section> : null}
+          {found.chats.length ? <Section name="Chats" count={found.chats.length} folded={false} onFold={() => {}}>{found.chats.map(({ a, c }) => <FoundChat key={c.id} a={a} c={c} prefetch={prefetch} />)}</Section> : null}
+          {found.rooms.length ? <Section name="Rooms" count={found.rooms.length} folded={false} onFold={() => {}}>{found.rooms.map((r) => <RoomRow key={r.id} r={r} on={"room" in at && at.room === r.id} working={working} prefetch={prefetch} />)}</Section> : null}
           {!found.team.length && !found.chats.length && !found.rooms.length ? <p className="rail-none">Nothing by that name.</p> : null}
         </div>
       ) : (
@@ -251,14 +278,14 @@ function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visito
           <Section name="Agents" count={agents?.length ?? 0} folded={!!folded.agents} onFold={() => fold("agents")}>
             {agents ? agents.map((a) => (
               <div key={a.id} className="rail-item">
-                <AgentRow a={a} on={isOn(a)} working={working} />
-                {!visitor && isOn(a) ? <AgentChats a={a} current={"agent" in at ? at.chat ?? null : null} onFresh={() => void newChat(a)} /> : null}
+                <AgentRow a={a} on={isOn(a)} working={working} prefetch={prefetch} />
+                {!visitor && isOn(a) ? <AgentChats a={a} current={"agent" in at ? at.chat ?? null : null} onFresh={() => void newChat(a)} prefetch={prefetch} /> : null}
               </div>
             )) : skeleton}
           </Section>
           {visitor ? null : (
             <Section name="Rooms" count={rooms.length} folded={!!folded.rooms} onFold={() => fold("rooms")} add={{ label: "New room", onClick: () => setNewRoom(true) }}>
-              {rooms.length ? rooms.map((r) => <RoomRow key={r.id} r={r} on={"room" in at && at.room === r.id} working={working} />) : (
+              {rooms.length ? rooms.map((r) => <RoomRow key={r.id} r={r} on={"room" in at && at.room === r.id} working={working} prefetch={prefetch} />) : (
                 <button type="button" className="rail-empty" onClick={() => setNewRoom(true)}>
                   <IconPlus />
                   <span>A room with several agents</span>
@@ -282,18 +309,24 @@ function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visito
 
 /** A chat (with an agent, or a room) with the team beside it. */
 export function Desk({ at, visitor = false }: { at: DeskAt; visitor?: boolean }) {
+  // Drawn as written, not by React Compiler: it settles whose cache this is and seeds the next chat as it draws.
+  "use no memo";
+  // Whose desk this is: what it shows from before (chats, the team) is only ever this owner's.
+  const b = useBunker();
+  ownChats(visitor ? "visitor" : b.wallet ?? b.trading ?? "here");
   const [version, setVersion] = useState(0);
   const [working, setWorking] = useState(false);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const target = "room" in at ? { room: at.room } : { agent: at.agent, thread: at.chat ?? null };
   const key = "room" in at ? `room:${at.room}` : `${at.agent}:${at.chat ?? ""}`;
   // A chat opened for the first time shows its agent (or room) from the list beside it at once, its words once read.
-  if (lastRead && lastRead.visitor === visitor) {
+  const team = seenTeam();
+  if (team) {
     if ("room" in at) {
-      const r = lastRead.rooms.find((x) => x.id === at.room);
+      const r = team.rooms.find((x) => x.id === at.room);
       if (r) seedChat(chatKey(target, visitor), { room: r });
     } else {
-      const a = lastRead.agents.find((x) => x.id === at.agent || x.starter === at.agent);
+      const a = team.agents.find((x) => x.id === at.agent || x.starter === at.agent);
       if (a) seedChat(chatKey(target, visitor), { agent: a });
     }
   }

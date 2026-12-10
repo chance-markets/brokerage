@@ -33,7 +33,8 @@ export function OptionTicket() {
   const sel = o.selected;
   const option = sel?.option ?? null;
   const side = sel?.side ?? "buy";
-  const t = option ? o.tickers.get(option.name) : undefined;
+  // It quotes only from prices read this visit: the ones the chain shows from last time never fill it in.
+  const t = option && o.priced ? o.tickers.get(option.name) : undefined;
   const [type, setType] = useState<"limit" | "market">("limit");
   const [amount, setAmount] = useState("");
   const [price, setPrice] = useState("");
@@ -72,7 +73,7 @@ export function OptionTicket() {
   const book = o.depth;
   const walked = type === "market" && book && amt > 0 ? bookFill(side === "buy" ? book.asks : book.bids, amt) : null;
   const unit = type === "market" ? (book && amt > 0 ? walked : best ?? null) : Number(price.replace(/,/g, "."));
-  const index = t?.index ?? o.index;
+  const index = o.priced ? t?.index ?? o.index : null;
   const premium = unit && amt > 0 ? unit * amt : 0;
   const pool = option ? o.pool(option.currency) : null;
   const opens = !!pool && !pool.home && !pool.sub && premium > 0;

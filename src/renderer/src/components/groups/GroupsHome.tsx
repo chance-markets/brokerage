@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/kit/Skeleton";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { lookSrc } from "@/lib/harness";
 import { clock, groupHref, peopleLine, signedUsd, type FeedItem, type GroupView } from "@/lib/groups";
+import { keep, seen, seenKey } from "@/lib/seen";
 import { Explainer } from "./Explainer";
 import { JoinWithLink, StartGroup } from "./StartGroup";
 import { useGroupList, useNow } from "./useGroups";
@@ -90,19 +91,24 @@ function GroupRow({ g }: { g: GroupView }) {
   );
 }
 
-/** What everyone in the person's groups called, what their agents bought, and how each round went. */
+/**
+ * What everyone in the person's groups called, what their agents bought, and how each round went. Coming back, the
+ * whole feed shows as it was last time at once, while it's read again.
+ */
 function Feed() {
-  const { api, status } = useBunker();
+  const { api, status, trading, wallet } = useBunker();
+  const key = seenKey(trading ?? wallet, "groups:feed");
   const [q, setQ] = useState("");
-  const [items, setItems] = useState<FeedItem[] | null>(null);
+  const [items, setItems] = useState<FeedItem[] | null>(() => seen<FeedItem[]>(key) ?? null);
   useEffect(() => {
     if (status !== "ready") return;
     let dead = false;
     const t = setTimeout(() => {
-      api<{ feed: FeedItem[] }>(`/api/groups/feed${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`).then((r) => { if (!dead) setItems(r.feed); }, () => { if (!dead) setItems([]); });
+      const search = q.trim();
+      api<{ feed: FeedItem[] }>(`/api/groups/feed${search ? `?q=${encodeURIComponent(search)}` : ""}`).then((r) => { if (!dead) { setItems(r.feed); if (!search) keep(key, r.feed); } }, () => { if (!dead) setItems([]); });
     }, q ? 250 : 0);
     return () => { dead = true; clearTimeout(t); };
-  }, [api, status, q]);
+  }, [api, status, q, key]);
 
   return (
     <section className="gh-feed" aria-label="Your feed">

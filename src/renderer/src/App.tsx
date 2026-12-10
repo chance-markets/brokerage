@@ -6,26 +6,12 @@
  * it to sign in. Beside the island, while an agent browses the web (or when the person opens it from the sidebar), the
  * agents' browser.
  */
-import { useEffect, useLayoutEffect, type ComponentType, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
-import Home from "@/app/page";
-import HistoryPage from "@/app/history/page";
-import OptionsPage from "@/app/options/page";
-import PerpsPage from "@/app/perps/page";
-import PredictionsLayout from "@/app/predictions/layout";
-import PredictionsPage from "@/app/predictions/page";
-import PredictionPage from "@/app/predictions/[slug]/page";
-import SpotPage from "@/app/spot/page";
 import { Desk, lastChat } from "@/components/harness/Desk";
-import { Improve } from "@/components/harness/Improve";
-import { Market } from "@/components/harness/Market";
-import { Plans } from "@/components/harness/Plans";
-import { NewAgent } from "@/components/harness/NewAgent";
 import { ExperimentalGate } from "@/components/groups/ExperimentalGate";
-import { GroupChat } from "@/components/groups/GroupChat";
-import { GroupsHome } from "@/components/groups/GroupsHome";
-import { JoinGroup } from "@/components/groups/JoinGroup";
 import { RoundBanner } from "@/components/groups/RoundBanner";
+import { whenIdle } from "@/lib/idle";
 import { IconBunker, IconCoins, IconGroups, IconMarket } from "@/components/kit/bunker-icons";
 import { ChanceMark } from "@/components/kit/ChanceMark";
 import { ScreenSwap } from "@/components/kit/motion";
@@ -41,6 +27,40 @@ import { MoneyGate } from "@/desktop/MoneyGate";
 import { Onboarding } from "@/desktop/Onboarding";
 import { Settings } from "@/desktop/Settings";
 import { landed, nav, usePath } from "@/router";
+
+/**
+ * A screen that loads the first time it's opened (the money places, Groups, the team's own pages), so the window starts
+ * with only what it shows first. Once the app has settled they're all fetched, and one that's in is handed over at
+ * once, so moving to it never waits on an empty frame.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function screen<C extends ComponentType<any>>(load: () => Promise<{ default: C }>) {
+  let ready: { default: C } | null = null;
+  const fetch = () => load().then((m) => (ready = m));
+  const Lazy = lazy(() => (ready ? ({ then: (done: (m: { default: C }) => void) => done(ready!) } as unknown as Promise<{ default: C }>) : fetch()));
+  return { Lazy, fetch };
+}
+const SCREENS = {
+  home: screen(() => import("@/app/page")),
+  perps: screen(() => import("@/app/perps/page")),
+  predictionsLayout: screen(() => import("@/app/predictions/layout")),
+  predictions: screen(() => import("@/app/predictions/page")),
+  prediction: screen(() => import("@/app/predictions/[slug]/page")),
+  spot: screen(() => import("@/app/spot/page")),
+  options: screen(() => import("@/app/options/page")),
+  history: screen(() => import("@/app/history/page")),
+  improve: screen(() => import("@/components/harness/Improve").then((m) => ({ default: m.Improve }))),
+  market: screen(() => import("@/components/harness/Market").then((m) => ({ default: m.Market }))),
+  plans: screen(() => import("@/components/harness/Plans").then((m) => ({ default: m.Plans }))),
+  newAgent: screen(() => import("@/components/harness/NewAgent").then((m) => ({ default: m.NewAgent }))),
+  groupsHome: screen(() => import("@/components/groups/GroupsHome").then((m) => ({ default: m.GroupsHome }))),
+  groupChat: screen(() => import("@/components/groups/GroupChat").then((m) => ({ default: m.GroupChat }))),
+  joinGroup: screen(() => import("@/components/groups/JoinGroup").then((m) => ({ default: m.JoinGroup }))),
+};
+const Home = SCREENS.home.Lazy, HistoryPage = SCREENS.history.Lazy, OptionsPage = SCREENS.options.Lazy, PerpsPage = SCREENS.perps.Lazy, SpotPage = SCREENS.spot.Lazy;
+const PredictionsLayout = SCREENS.predictionsLayout.Lazy, PredictionsPage = SCREENS.predictions.Lazy, PredictionPage = SCREENS.prediction.Lazy;
+const Improve = SCREENS.improve.Lazy, Market = SCREENS.market.Lazy, Plans = SCREENS.plans.Lazy, NewAgent = SCREENS.newAgent.Lazy;
+const GroupChat = SCREENS.groupChat.Lazy, GroupsHome = SCREENS.groupsHome.Lazy, JoinGroup = SCREENS.joinGroup.Lazy;
 
 type Glyph = ComponentType<{ size?: number }>;
 interface Place { label: string; href: string; Icon: Glyph; on: (path: string) => boolean }
@@ -204,6 +224,8 @@ export function App() {
   useEffect(() => window.brokerage.onNavigate((href) => nav.push(href)), []);
   // A move landed: the new screen starts at its top, while a chat keeps to its latest words.
   useLayoutEffect(() => { landed(DESK.test(path)); }, [path]);
+  // Once the window has settled, every other screen is fetched, so the first move to each is instant.
+  useEffect(() => whenIdle(() => { for (const s of Object.values(SCREENS)) void s.fetch(); }, 4_000), []);
 
   if (!s) return <div className="boot" aria-busy="true" />;
   if (!inApp && !gated) return <Onboarding session={s} />;
@@ -214,7 +236,9 @@ export function App() {
         {/* A group's round taking calls: only people in groups, with experimental features on, ever see it. */}
         {s.phase === "signed-in" && b.experimental ? <RoundBanner on /> : null}
         <ScreenSwap key={screenOf(path)}>
-          <Screen path={path} />
+          <Suspense fallback={null}>
+            <Screen path={path} />
+          </Suspense>
         </ScreenSwap>
       </main>
       {browser?.open ? <BrowserPanel state={browser} /> : null}
