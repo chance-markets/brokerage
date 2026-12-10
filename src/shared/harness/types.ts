@@ -179,6 +179,8 @@ export interface Thread {
   title?: string;
   /** A room's members and who answers next. */
   room?: Room;
+  /** A chat the agent keeps for a group it trades in: the group, and the call it's working on now. */
+  group?: { groupId: string; postId?: string; roundId?: string; day?: string; closesAt?: number };
   /** Put away by the owner: kept, but out of the lists. */
   archivedAt?: number;
   /** The owner read up to this message. */

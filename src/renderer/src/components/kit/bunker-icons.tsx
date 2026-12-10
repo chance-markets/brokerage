@@ -54,6 +54,23 @@ export function IconCoins(props: P) {
   );
 }
 
+/**
+ * Two chat bubbles (Groups): the starred one in front with its tail, another behind it, cut clear by an even gap,
+ * drawn like the two coins.
+ */
+export function IconGroups(props: P) {
+  return (
+    <Svg {...props}>
+      <path fill="currentColor" d="M10.725 5.102A6 6 0 1 1 17.985 14.106A8.6 8.6 0 0 0 10.725 5.102z" />
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M7.588 20.361A7 7 0 1 0 4.45 18.55Q2.4 22.2 7.588 20.361zM9.4 9.8c.33 2.07 1.53 3.27 3.6 3.6c-2.07.33-3.27 1.53-3.6 3.6c-.33-2.07-1.53-3.27-3.6-3.6c2.07-.33 3.27-1.53 3.6-3.6z"
+      />
+    </Svg>
+  );
+}
+
 /** A sprout (earn). */
 export function IconSprout(props: P) {
   return (

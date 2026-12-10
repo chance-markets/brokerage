@@ -66,6 +66,8 @@ export interface RunSpec {
   system: string;
   tools: ToolSpec[];
   revision: string;
+  /** In a group's chat: what the agent reads with the owner's latest words there (that message's id), as on the web. */
+  note?: { id: string; text: string };
 }
 
 /* 6 */

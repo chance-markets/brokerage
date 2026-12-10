@@ -1,0 +1,871 @@
+/* ── Groups: what it is, your groups and the feed, a group's chat with its round and scores ── */
+
+/* Gains and losses, in the house's long and short tones. */
+:is(.groups-home, .group, .g-board-dialog) .is-up {
+  color: var(--color-long);
+}
+:is(.groups-home, .group, .g-board-dialog) .is-down {
+  color: var(--color-short);
+}
+
+/* ── what it is: the group in one picture, the four beats of a day, the two ways in ── */
+.page.groups-intro {
+  gap: 44px;
+  padding-bottom: 56px;
+}
+.gi-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: 8px;
+  text-align: center;
+}
+.gi-art {
+  width: min(640px, 100%);
+  height: auto;
+  margin-bottom: 6px;
+}
+.gi-title {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+/* The second line, a step quieter in the same ink. */
+.gi-title-tone {
+  display: block;
+  color: var(--color-ink-3);
+}
+.gi-line {
+  max-width: 44ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+/* The four beats share their rows (picture, title, line), so a title on two lines never pushes its line below the
+   others'. */
+.gi-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 32px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gi-step {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  justify-items: center;
+  align-content: start;
+  row-gap: 6px;
+  text-align: center;
+}
+.gi-step > img {
+  width: 132px;
+  height: 132px;
+  margin-bottom: 8px;
+  object-fit: contain;
+}
+.gi-step-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.gi-step-line {
+  max-width: 26ch;
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--color-ink-3);
+  text-wrap: pretty;
+}
+.gi-acts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+/* ── your groups, and the feed ── */
+.page.groups-home {
+  gap: 28px;
+}
+.gh-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+.gh-head .t-title {
+  margin: 0;
+}
+.gh-acts {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.gh-faces {
+  display: inline-flex;
+  flex: none;
+  width: 56px;
+}
+.gh-faces img {
+  width: 28px;
+  height: 28px;
+  margin-left: -10px;
+  object-fit: contain;
+}
+.gh-faces img:first-child {
+  margin-left: 0;
+}
+.gh-now {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.gh-unread {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gh-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gh-feed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding-left: 4px;
+}
+.gh-feed-head .t-name {
+  margin: 0;
+}
+.gh-search {
+  width: min(320px, 100%);
+}
+.gh-search .input {
+  height: 44px;
+  font-size: 15px;
+}
+.gh-side {
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.gh-open {
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.gh-empty {
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--color-ink-3);
+}
+
+/* ── a group: the chat, and its scores beside it on a wide screen ── */
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  align-items: start;
+  min-height: 100%;
+}
+.group .group-chat {
+  max-width: 780px;
+}
+.g-side {
+  position: sticky;
+  top: calc(var(--banner-h) + 16px);
+  padding: 18px 22px 22px 0;
+}
+.g-board-open {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g-side {
+    display: none;
+  }
+  .g-board-open {
+    display: inline-flex;
+  }
+}
+.g-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 0;
+}
+
+/* The round of the day, over the box you write in: its clock while it takes calls, in full ink while yours is to come. */
+.g-round {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 6px;
+  padding: 10px 18px 10px 10px;
+  border-radius: var(--radius-row);
+  background: var(--color-surface-2);
+}
+.g-round.is-quiet {
+  padding-left: 18px;
+}
+.g-round > img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.g-round.is-yours {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+.g-round-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.g-round-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.g-round-line {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+}
+.g-round.is-yours .g-round-line {
+  color: color-mix(in srgb, var(--color-on-ink) 72%, transparent);
+}
+.g-round-clock {
+  flex: none;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the group itself says, quietly centred; a round starting, in ink. */
+.g-event {
+  margin: 20px auto 2px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+  text-align: center;
+}
+.g-event.is-round {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* Someone else's words: their name, then a bubble of their own on the left. */
+.g-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 14px;
+}
+.g-msg-who {
+  padding-left: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.g-msg-call {
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.g-bubble {
+  max-width: min(540px, 86%);
+  margin: 0;
+  padding: 8px 13px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  font-size: 14.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A call reads a little larger than talk. */
+.g-msg.is-call .g-bubble,
+.mine.is-call .bubble {
+  font-size: 15.5px;
+}
+.mine.is-call {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.g-tag {
+  padding-right: 6px;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+
+/* A member's agent at work for their call, and each trade it made. */
+.g-whose {
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.g-trade {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 540px;
+  padding: 10px 14px;
+  border-radius: var(--radius-row);
+  background: var(--color-surface-2);
+}
+.g-trade-what {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+.g-trade-meta {
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.g-trade-why {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-rose-v);
+}
+
+/* A round's results: the calls together, then each one, best first. */
+.g-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(560px, 100%);
+  margin: 18px auto 6px;
+  padding: 16px 18px 12px;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-2);
+}
+.g-results-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+}
+.g-results-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.g-results-n {
+  grid-row: span 2;
+  align-self: center;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.g-results-sub {
+  font-size: 13.5px;
+  color: var(--color-ink-3);
+}
+/* One grid for every row: the names' column as wide as the longest name, so each call starts on the same line. */
+.g-results-list {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.g-results-list li {
+  display: contents;
+}
+.g-results-list li > span {
+  padding: 7px 0;
+}
+.g-results-who {
+  max-width: 120px;
+}
+.g-results-who {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-results-call {
+  font-size: 14px;
+  color: var(--color-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-results-pnl {
+  font-size: 14.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The box, and what keeps it from trading for you. */
+.g-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+
+/* ── scores ── */
+.g-scores {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.g-scores-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.g-total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-row);
+  background: var(--color-surface-2);
+}
+.g-total > span:first-child {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.g-total-n {
+  grid-row: span 2;
+  align-self: center;
+  font-size: 22px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.g-total-sub {
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.g-board {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.g-board li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 14px;
+}
+.g-board li.is-you {
+  background: var(--color-surface-2);
+}
+.g-rank {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: right;
+  color: var(--color-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.g-who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.g-who-name {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+.g-who-sub,
+.g-best {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+}
+.g-best {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-best-text {
+  color: var(--color-ink-2);
+}
+.g-n {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.g-board-dialog {
+  width: min(460px, calc(100vw - 32px));
+}
+
+/* ── dialogs: starting, bringing your agent, settings ── */
+.g-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.g-check-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.g-check-line {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--color-ink-3);
+}
+/* The looks, bare, each on a small floor that shows on hover and stays for the one picked. */
+.g-looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.g-look {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+}
+.g-look::before {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 3px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  opacity: 0;
+  content: "";
+  transition: opacity 0.18s ease, background-color 0.18s ease;
+}
+.g-look:hover::before {
+  opacity: 1;
+}
+.g-look.is-on::before {
+  opacity: 1;
+  background: var(--color-surface-4);
+}
+.g-look img {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.g-look:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 0;
+  border-radius: 14px;
+}
+.input.g-area {
+  height: auto;
+  min-height: 72px;
+  padding: 12px 20px;
+  border-radius: 22px;
+  font-size: 15px;
+  line-height: 1.4;
+  resize: none;
+}
+.g-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.g-mine-row.is-on {
+  background: var(--color-surface-2);
+}
+.g-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.g-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  text-align: left;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.g-choice:hover {
+  background: var(--color-surface-3);
+}
+.g-choice.is-on {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+.g-choice-title {
+  font-size: 15px;
+  font-weight: 500;
+}
+.g-choice-line {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-ink-3);
+}
+.g-choice.is-on .g-choice-line {
+  color: color-mix(in srgb, var(--color-on-ink) 72%, transparent);
+}
+@media (max-width: 560px) {
+  .g-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.g-settings {
+  width: min(560px, calc(100vw - 32px));
+}
+.g-pane {
+  min-height: 320px;
+  padding-top: 18px;
+}
+.g-you,
+.g-people,
+.g-links,
+.g-whole {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.g-agent-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.g-agent-line img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.g-agent-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  color: var(--color-ink);
+}
+.g-row2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 12px;
+}
+.g-browser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-left: 4px;
+}
+.g-leave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-top: 4px;
+}
+.g-people ul,
+.g-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.g-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+}
+.g-person > img,
+.g-person-none {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.g-person-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.g-person-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.g-role {
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+.g-person-sub {
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.g-person-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+.g-links-make {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.g-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+}
+.g-link.is-new {
+  background: var(--color-surface-3);
+}
+.g-link-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.g-link-url {
+  overflow: hidden;
+  font-size: 14.5px;
+  color: var(--color-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-link-sub {
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.g-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ── a group's link, opened ── */
+.page.g-join {
+  align-items: center;
+  gap: 22px;
+  padding-top: 40px;
+  text-align: center;
+}
+.g-join-art {
+  width: min(360px, 80%);
+  height: auto;
+}
+.g-join-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.g-join-head .t-title,
+.g-join-head .t-line {
+  margin: 0;
+}
+.g-join-form {
+  width: min(380px, 100%);
+  text-align: left;
+}
+
+/* ── a round taking calls while yours isn't in: one line over the page, on the page's own column ── */
+.g-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: calc(100% - 72px);
+  max-width: 808px;
+  margin: 18px auto 0;
+  padding: 10px 18px;
+  border-radius: var(--radius-row);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-size: 14.5px;
+  text-decoration: none;
+}
+.g-banner-text {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-banner-clock {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.g-banner-go {
+  color: color-mix(in srgb, var(--color-on-ink) 72%, transparent);
+  transition: color 0.18s ease;
+}
+.g-banner:hover .g-banner-go {
+  color: var(--color-on-ink);
+}
+
+@media (max-width: 900px) {
+  .gi-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gi-title {
+    font-size: 28px;
+  }
+}

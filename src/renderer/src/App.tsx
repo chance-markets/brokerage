@@ -1,9 +1,10 @@
 /**
  * The window: Brokerage's frame (a sidebar and the island) around the same screens the web shows: the agents (Self
- * Improvement among them), Home with the balance, the markets (Perps, Predictions, Options, Spot) and History, plus
- * this computer's settings. Until the account is connected and the AI picked, the first-run steps take the whole
- * window. A money place on a computer that isn't connected asks it to sign in. Beside the island, while an agent
- * browses the web (or when the person opens it from the sidebar), the agents' browser.
+ * Improvement among them), Home with the balance, the markets (Perps, Predictions, Options, Spot), History and Groups
+ * (once the account turns on experimental features), plus this computer's settings. Until the account is connected
+ * and the AI picked, the first-run steps take the whole window. A money place on a computer that isn't connected asks
+ * it to sign in. Beside the island, while an agent browses the web (or when the person opens it from the sidebar), the
+ * agents' browser.
  */
 import { useEffect, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
@@ -20,7 +21,12 @@ import { Improve } from "@/components/harness/Improve";
 import { Market } from "@/components/harness/Market";
 import { Plans } from "@/components/harness/Plans";
 import { NewAgent } from "@/components/harness/NewAgent";
-import { IconBunker, IconCoins, IconMarket } from "@/components/kit/bunker-icons";
+import { ExperimentalGate } from "@/components/groups/ExperimentalGate";
+import { GroupChat } from "@/components/groups/GroupChat";
+import { GroupsHome } from "@/components/groups/GroupsHome";
+import { JoinGroup } from "@/components/groups/JoinGroup";
+import { RoundBanner } from "@/components/groups/RoundBanner";
+import { IconBunker, IconCoins, IconGroups, IconMarket } from "@/components/kit/bunker-icons";
 import { ChanceMark } from "@/components/kit/ChanceMark";
 import { IconBrowser, IconDesk, IconHistory, IconRefresh, IconSettings } from "@/components/kit/house-icons";
 import { DeriveGlyph, HyperliquidGlyph, PolymarketGlyph } from "@/components/kit/Marks";
@@ -45,6 +51,11 @@ const IMPROVE: Place = { label: "Self Improvement", href: "/agents/improve", Ico
 const MARKET: Place = { label: "Marketplace", href: "/agents/market", Icon: IconMarket, on: under("/agents/market") };
 /** The services this computer connected for its agents (Coinbase, Robinhood, your own). */
 const CONNECTORS: Place = { label: "Connectors", href: "/connectors", Icon: IconBrowser, on: under("/connectors") };
+/**
+ * Group chats with friends, where each person's own agent trades their calls: right after Connectors, as on the web.
+ * Still being built, so it's there only once the account turns on experimental features.
+ */
+const GROUPS: Place = { label: "Groups", href: "/groups", Icon: IconGroups, on: (p) => under("/groups")(p) || p.startsWith("/g/") };
 /** The markets, in the web's order. */
 const MARKETS: Place[] = [
   { label: "Perps", href: "/perps", Icon: HyperliquidGlyph, on: under("/perps") },
@@ -57,9 +68,9 @@ const LOWER: Place[] = [
   { label: "Settings", href: "/settings", Icon: IconSettings, on: under("/settings") },
 ];
 /** The places that need the account, which ask a computer that isn't connected to sign in. */
-const MONEY = /^\/(home|history|perps|predictions|options|spot)(\/|$)/;
+const MONEY = /^\/(home|history|perps|predictions|options|spot|groups|g)(\/|$)/;
 /** Every place the app has; anywhere else goes to Chief's chat. */
-const KNOWN = /^\/(agents|settings|signin|connectors|home|history|perps|predictions|options|spot)(\/|$)/;
+const KNOWN = /^\/(agents|settings|signin|connectors|home|history|perps|predictions|options|spot|groups|g)(\/|$)/;
 /** The faces Agents wears in the sidebar: the team every desk starts with. */
 const TEAM_FACES = ["chief", "scout", "trader"] as const;
 
@@ -102,6 +113,7 @@ function Side({ path, browser }: { path: string; browser: BrowserState | null })
         {b.session?.phase === "signed-in" ? <PlaceRow p={IMPROVE} path={path} /> : null}
         <PlaceRow p={MARKET} path={path} />
         <PlaceRow p={CONNECTORS} path={path} />
+        {b.session?.phase === "signed-in" && b.experimental ? <PlaceRow p={GROUPS} path={path} /> : null}
         <BrowserPlace state={browser} />
         <div className="places-label">Markets</div>
         {MARKETS.map((p) => <PlaceRow key={p.href} p={p} path={path} />)}
@@ -159,6 +171,11 @@ function Screen({ path }: { path: string }) {
   if (path === "/options") return money("options", <OptionsPage />);
   if (path === "/predictions") return money("predictions", <PredictionsLayout><PredictionsPage /></PredictionsLayout>);
   if (/^\/predictions\/[^/]+$/.test(path)) return money("predictions", <PredictionsLayout><PredictionPage /></PredictionsLayout>);
+  if (path === "/groups") return money("groups", <ExperimentalGate><GroupsHome /></ExperimentalGate>);
+  const group = path.match(/^\/groups\/([^/]+)$/);
+  if (group) return money("groups", <ExperimentalGate><GroupChat id={decodeURIComponent(group[1])} /></ExperimentalGate>);
+  const link = path.match(/^\/g\/([^/]+)$/);
+  if (link) return money("groups", <JoinGroup code={decodeURIComponent(link[1])} />);
   return null;
 }
 
@@ -184,6 +201,8 @@ export function App() {
     <div className="window">
       <Side path={path} browser={browser} />
       <main className="island">
+        {/* A group's round taking calls: only people in groups, with experimental features on, ever see it. */}
+        {s.phase === "signed-in" && b.experimental ? <RoundBanner on /> : null}
         <Screen path={path} />
       </main>
       {browser?.open ? <BrowserPanel state={browser} /> : null}

@@ -31,18 +31,29 @@ const agentView = (id: string) => ({
   id, name: NAMES[id], title: "", look: "chief", starter: NAMES[id].toLowerCase(), instructions: "", model: "", access: {}, limits: { perTrade: 100, perDay: 500 },
   skills: [], routines: [], threadId: `t-${id}`, createdAt: 0, updatedAt: 0, last: null, unread: false, waiting: 0,
 });
+/** A group's chat on the account: its own rules, the quiet ending for words that aren't a call, and its note. */
+const GROUP_NOTE = "If it's clearly a call, trade it; if it isn't, call no_update and write nothing.";
+const groupRun = (who: string) => ({
+  system: `You are ${who}. THIS CHAT IS FOR A GROUP.`,
+  tools: [spec("fund_app"), { ...spec("no_update"), title: "Not a call", description: "End this turn without a message: what your owner wrote in the group isn't a call to trade." }],
+  revision: "r-group",
+  note: { id: "g1", text: GROUP_NOTE },
+});
 async function serve(path: string, body: Record<string, unknown> | undefined): Promise<unknown> {
-  const p = new URL(path, "http://account").pathname;
+  const url = new URL(path, "http://account");
+  const p = url.pathname;
+  const thread = url.searchParams.get("thread");
   if (p === "/api/desktop/runner") {
     if (Array.isArray(body?.waits)) account.waits.push(body.waits as HeldWait[]);
     return { ok: true };
   }
   const chat = p.match(/^\/api\/harness\/agents\/([^/]+)$/);
   if (chat) {
-    const c = account.chats.get(chat[1]) ?? { messages: [], needsStep: false };
-    return { agent: agentView(chat[1]), chat: { id: `t-${chat[1]}`, messages: c.messages, readAt: null, needsStep: c.needsStep } };
+    const c = account.chats.get(thread ? `${chat[1]}:${thread}` : chat[1]) ?? { messages: [], needsStep: false };
+    return { agent: agentView(chat[1]), chat: { id: thread ?? `t-${chat[1]}`, messages: c.messages, readAt: null, needsStep: c.needsStep } };
   }
   const desk = p.match(/^\/api\/desktop\/agents\/([^/]+)\/(run|call|turn)$/);
+  if (desk?.[2] === "run" && thread === "t-group") return groupRun(NAMES[desk[1]]);
   if (desk?.[2] === "run") return { system: `You are ${NAMES[desk[1]]}.`, tools: [spec("fund_app"), spec("message_agent")], revision: "r1" };
   if (desk?.[2] === "call" && body) {
     if (body.name === "fund_app") return body.approved ? { state: "done", result: "Started. In Predictions: $25.00." } : { state: "ask", summary: "Move $25.00 into Predictions", usd: 25, app: "predictions" };
@@ -183,6 +194,34 @@ describe("a web chat's turn on this computer, and the owner writing again meanwh
     expect(lastWaits()).toEqual([]);
     expect(account.turns[0]).toMatchObject({ reply: "Okay, I left it.", after: "u6", calls: [expect.objectContaining({ name: "fund_app", state: "denied", result: "The owner moved on without approving this." })] });
   }, 15_000);
+});
+
+describe("a group's chat, run on this computer", () => {
+  it("reads the note with the owner's words, and on words that aren't a call ends without a reply", async () => {
+    account.chats.set("a-trader:t-group", { messages: [{ id: "g1", role: "user", text: "lol same", at: 1 }], needsStep: true });
+    ai.plans.Trader = async (client) => { await client.callTool({ name: "no_update", arguments: {} }); return "Not a call, so nothing to trade."; };
+    await agents.answerFromWeb({ id: "job-g1", target: { agentId: "a-trader", threadId: "t-group" } });
+    expect(ai.prompts[0]).toBe(`lol same\n\n(${GROUP_NOTE})`);
+    expect(account.turns).toEqual([expect.objectContaining({ agent: "a-trader", thread: "t-group", calls: [expect.objectContaining({ name: "no_update", state: "done" })] })]);
+    expect(account.turns[0]).not.toHaveProperty("reply");
+  });
+
+  it("trades a call there as anywhere, and says so", async () => {
+    account.chats.set("a-trader:t-group", { messages: [{ id: "g1", role: "user", text: "predictions are cheap today", at: 1 }], needsStep: true });
+    ai.plans.Trader = async (client) => { await fund(client); return "Moved $25 into Predictions for the call."; };
+    const done = agents.answerFromWeb({ id: "job-g2", target: { agentId: "a-trader", threadId: "t-group" } });
+    const told = await until(() => (lastWaits()?.length ? lastWaits() : undefined));
+    expect(agents.answer({ agent: "a-trader", thread: "t-group" }, told[0].id, { approve: true })).toBe(true);
+    await done;
+    expect(account.turns[0]).toMatchObject({ thread: "t-group", reply: "Moved $25 into Predictions for the call.", calls: [expect.objectContaining({ name: "fund_app", state: "done" })] });
+  });
+
+  it("leaves the note out of a turn whose words aren't the ones it came with", async () => {
+    account.chats.set("a-trader:t-group", { messages: [{ id: "g0", role: "user", text: "older words", at: 1 }], needsStep: true });
+    ai.plans.Trader = async () => "Done.";
+    await agents.answerFromWeb({ id: "job-g3", target: { agentId: "a-trader", threadId: "t-group" } });
+    expect(ai.prompts[0]).toBe("older words");
+  });
 });
 
 describe("a step Brokerage ran, answered since", () => {

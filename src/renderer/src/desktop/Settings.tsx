@@ -1,6 +1,6 @@
 /**
- * This computer's settings: the AI the agents run on, the account it's connected to, where routines run, and the
- * app's version (a newer one leads the page until it's in).
+ * This computer's settings: the AI the agents run on, the account it's connected to, where routines run, the
+ * account's experimental features, and the app's version (a newer one leads the page until it's in).
  */
 import { useEffect, useState } from "react";
 import type { AiChoice } from "@shared/ipc";
@@ -8,6 +8,7 @@ import { useBunker } from "@/components/providers/BunkerProvider";
 import { AiSource } from "@/components/harness/AiSource";
 import { AiSettings } from "@/components/harness/AiSettings";
 import { AnalyticsChoice } from "@/components/harness/AnalyticsChoice";
+import { ExperimentalChoice } from "@/components/harness/ExperimentalChoice";
 import { AiPicker } from "./AiPicker";
 import { UpdateSection, isNew, useUpdate } from "./AppUpdate";
 
@@ -90,6 +91,13 @@ export function Settings() {
         <h2 id="s-privacy" className="dsk-sec-head">Privacy</h2>
         <AnalyticsChoice />
       </section>
+
+      {s.phase === "signed-in" ? (
+        <section className="dsk-sec" aria-labelledby="s-early">
+          <h2 id="s-early" className="dsk-sec-head">Early access</h2>
+          <ExperimentalChoice />
+        </section>
+      ) : null}
 
       {update && !isNew(update) ? <UpdateSection u={update} /> : null}
 
