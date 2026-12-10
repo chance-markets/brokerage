@@ -193,15 +193,17 @@ export async function loadActivity(wallet: string, signal?: AbortSignal): Promis
 
 /** Bets that are over, newest first: what each cost and what it made, all told. */
 export async function loadClosed(wallet: string, signal?: AbortSignal): Promise<PmClosed[]> {
-  const rows = list(await get(`${DATA}/closed-positions?user=${wallet}&limit=50&sortBy=TIMESTAMP&sortDirection=DESC`, signal));
-  return rows.flatMap((x) => {
+  const body = obj(await get(`${DATA}/v2/positions?user=${wallet}&status=CLOSED&limit=50&sort_by=TIMESTAMP&sort_direction=DESC`, signal));
+  // An account that owns other wallets gets their closed bets too: only this wallet's, like its holdings.
+  const me = wallet.toLowerCase();
+  return list(body.data).flatMap((x) => {
     const c = obj(x);
-    const tokenId = str(c.asset) ?? "", bought = num(c.totalBought) ?? 0;
-    if (!tokenId || !(bought > 0)) return [];
+    const tokenId = str(c.token_id) ?? "", bought = num(c.total_size) ?? 0, owner = str(c.proxy_wallet);
+    if (!tokenId || !(bought > 0) || (owner && owner.toLowerCase() !== me)) return [];
     return [{
-      tokenId, conditionId: str(c.conditionId) ?? "", title: str(c.title) ?? "", slug: str(c.eventSlug) ?? str(c.slug) ?? "",
-      outcome: str(c.outcome) ?? "", avgPrice: num(c.avgPrice) ?? 0, bought, realized: num(c.realizedPnl) ?? 0, price: num(c.curPrice) ?? 0,
-      time: (num(c.timestamp) ?? 0) * 1000,
+      tokenId, conditionId: str(c.condition_id) ?? "", title: str(c.title) ?? "", slug: str(c.event_slug) ?? str(c.slug) ?? "",
+      outcome: str(c.outcome) ?? "", avgPrice: num(c.avg_price) ?? 0, bought, realized: num(c.realized_pnl) ?? 0, price: num(c.current_price) ?? 0,
+      time: (num(c.last_event_at) ?? 0) * 1000,
     }];
   });
 }
