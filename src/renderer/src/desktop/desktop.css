@@ -4,7 +4,8 @@
  */
 
 :root {
-  --font-geist: "Geist Sans";
+  /* Google's build of Geist, the one the site loads, so a line takes the same width in both. */
+  --font-geist: "Geist Variable";
 }
 
 body {
@@ -38,6 +39,31 @@ body {
 .side-drag {
   height: 30px;
   flex: none;
+}
+/* The app's sidebar holds more than the site's (the space for the window's buttons, the browser): its parts sit a
+   little closer, and a short window scrolls it instead of cutting off its foot. */
+@media (min-width: 901px) {
+  .side {
+    gap: 12px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .side::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* The smallest window: the bar along the top drags the window by itself, and its first row lines up with the
+   window's buttons (top left), the name starting after them. */
+@media (max-width: 900px) {
+  .side {
+    padding-top: 2px;
+  }
+  .side-drag {
+    display: none;
+  }
+  .side-brand {
+    margin-left: 58px;
+  }
 }
 .ob-drag {
   position: fixed;
@@ -305,23 +331,6 @@ dialog,
   gap: 12px;
 }
 
-/* ── sections (Connectors) ── */
-
-.dsk-sec {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 22px 24px;
-  border-radius: var(--radius-v2);
-  background: var(--color-surface-0);
-}
-.dsk-sec-head {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--color-ink);
-}
-
 /* ── settings ── */
 
 /* The AI the agents run on, in its dialog: wide enough for four tiles a row, each a step off the white. */
@@ -564,8 +573,7 @@ dialog,
 }
 
 /* One entry: its mark, its name over one line, and what can be done with it at the end. */
-.cn-item,
-.cn-row {
+.cn-item {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -576,11 +584,6 @@ dialog,
 }
 .cn-item {
   min-height: 72px;
-}
-.cn-row {
-  min-height: 64px;
-  padding-top: 10px;
-  padding-bottom: 10px;
 }
 .cn-item.is-skel {
   background: var(--color-surface-1);
@@ -662,36 +665,14 @@ dialog,
   }
 }
 
-/* The screen: the computer's connectors, then the catalog two to a row, kept to the window for a handful of them. */
-.page.cn-page {
-  gap: 16px;
-  padding-bottom: 24px;
+/* The screen's own rows, in the account's lists: one checking again says so beside its spinner. */
+.cx-line.is-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-.cn-grid > .cn-item {
-  padding-top: 10px;
-  padding-bottom: 10px;
-}
-.cn-mine {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cn-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.cn-trust .tab {
-  padding: 0 12px;
-}
-.cn-remove {
-  color: var(--color-ink-3);
+.cx-card .cn-key {
+  margin-top: 6px;
 }
 
 /* The first run: the same entries, one to a row, the width of the AI picker. */
@@ -743,12 +724,6 @@ dialog,
 }
 .dialog.cn-own .actions {
   margin-top: 6px;
-}
-
-@media (max-width: 1020px) {
-  .cn-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -975,12 +950,9 @@ button.place:hover > svg {
 }
 
 /* With the browser open, the island is as narrow as on a small window: the chat's header keeps the agent's name
-   whole, and the connectors line up one to a row. */
+   whole. */
 .window:has(> .bw) .chat-rules {
   display: none;
-}
-.window:has(> .bw) .cn-grid {
-  grid-template-columns: minmax(0, 1fr);
 }
 /* With the browser open, an agent's settings float over the chat, clear of the browser. */
 @media (min-width: 1241px) {

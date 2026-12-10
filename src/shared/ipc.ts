@@ -91,6 +91,8 @@ export interface Session {
   ai: AiChoice;
   /** The first-run steps finished (signing in or skipping it, the AI). */
   onboarded: boolean;
+  /** The app shows its notifications (Settings, General). */
+  notify: boolean;
   /** A fake server answers instead of the real one (development). */
   mock: boolean;
   /** The account's sign-in id, signed in: what analytics know the person by. */
@@ -319,6 +321,8 @@ export interface DesktopApi {
   openExternal(url: string): Promise<void>;
   setOnboarded(done: boolean): Promise<Session>;
   setMock(on: boolean): Promise<Session>;
+  /** Turns the app's notifications on or off on this computer. */
+  setNotify(on: boolean): Promise<Session>;
   /** A place the window is sent to from outside it: the chat a notification the person clicked is about. */
   onNavigate(fn: (href: string) => void): () => void;
 }

@@ -99,6 +99,7 @@ const api: DesktopApi = {
   openExternal: (url) => ipcRenderer.invoke("openExternal", url),
   setOnboarded: (done) => ipcRenderer.invoke("setOnboarded", done),
   setMock: (on) => ipcRenderer.invoke("setMock", on),
+  setNotify: (on) => ipcRenderer.invoke("setNotify", on),
   onNavigate: (fn) => listen<[string]>("navigate", fn),
 };
 

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createContext, memo, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ChanceMark } from "@/components/kit/ChanceMark";
 import { Dialog } from "@/components/kit/Dialog";
+import { WhereMark } from "@/components/kit/Marks";
 import { IconBack, IconCheck, IconClose, IconDown, IconMore, IconNext, IconPlus, IconSettings, IconUpRight } from "@/components/kit/house-icons";
 import { STAR } from "@/components/kit/live";
 import { EASE, Fold, rise, Steady, stillMotion, useRise } from "@/components/kit/motion";
@@ -97,7 +98,10 @@ function Approve({ call, who, onAnswer }: { call: CallView; who: { name: string;
         {who.name} needs your yes
       </p>
       <p className="approve-what">{call.summary ?? call.title}</p>
-      <p className="approve-meta">{where}{call.usd != null ? ` · ${usd(call.usd)}` : ""}</p>
+      <p className="approve-meta">
+        <WhereMark app={call.app} tool={call.name} source={call.source} chain={call.input?.find(([k]) => k === "chain")?.[1]} />
+        <span>{where}{call.usd != null ? ` · ${usd(call.usd)}` : ""}</span>
+      </p>
       {rows.length ? (
         <>
           <button type="button" className="approve-more" aria-expanded={open} onClick={() => setOpen((o) => !o)}>

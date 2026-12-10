@@ -48,7 +48,7 @@ export function OptionsAccount() {
       {moving.map((m) => (
         <button key={m.id} type="button" className="acct-move" onClick={() => ui.open({ kind: "move", id: m.id })}>
           <Puff who="chief" size={30} />
-          <span>{m.kind === "dvdeposit" ? `${usd6(m.amount6)} on its way in` : `Withdrawal of ${usd6(m.amount6)} on its way`}</span>
+          <span>{m.kind === "dvdeposit" ? "Adding" : "Withdrawing"} {usd6(m.amount6)}, on its way</span>
           <IconNext className="row-chev" />
         </button>
       ))}

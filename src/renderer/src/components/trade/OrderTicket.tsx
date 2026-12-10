@@ -329,7 +329,7 @@ export function OrderTicket({ limitAt }: { limitAt?: { price: number; n: number 
       );
       action = topping
         ? <button type="button" className="pill pill-lg pill-full pill-tone" onClick={() => ui.open({ kind: "move", id: topping.id })}>See your top up</button>
-        : <button type="button" className="pill pill-lg pill-full pill-ink" onClick={() => ui.open({ kind: "topup" })}>Top up to trade</button>;
+        : <button type="button" className="pill pill-lg pill-full pill-ink" onClick={() => ui.open({ kind: "topup" })}>Add money to trade</button>;
       break;
     case "needs-approval":
     case "approving": {

@@ -6,9 +6,9 @@
  * it to sign in. Beside the island, while an agent browses the web (or when the person opens it from the sidebar), the
  * agents' browser.
  */
-import { lazy, Suspense, useEffect, useLayoutEffect, type ComponentType, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
-import { Desk, lastChat } from "@/components/harness/Desk";
+import { Desk, lastChat, Team, useNarrowDesk } from "@/components/harness/Desk";
 import { ExperimentalGate } from "@/components/groups/ExperimentalGate";
 import { RoundBanner } from "@/components/groups/RoundBanner";
 import { whenIdle } from "@/lib/idle";
@@ -16,17 +16,20 @@ import { IconBunker, IconCoins, IconGroups, IconMarket } from "@/components/kit/
 import { ChanceMark, StarMark } from "@/components/kit/ChanceMark";
 import { useCredits } from "@/components/harness/Credits";
 import { ScreenSwap } from "@/components/kit/motion";
-import { IconBrowser, IconDesk, IconHistory, IconRefresh, IconSettings } from "@/components/kit/house-icons";
+import { IconArrowDown, IconBrowser, IconDesk, IconHistory, IconRefresh, IconSettings } from "@/components/kit/house-icons";
 import { DeriveGlyph, HyperliquidGlyph, PolymarketGlyph } from "@/components/kit/Marks";
+import { SideMenu } from "@/components/kit/SideMenu";
 import { useBunker } from "@/components/providers/BunkerProvider";
+import { SearchMarkets } from "@/components/trade/SearchMarkets";
 import { lookSrc, starCount } from "@/lib/harness";
-import type { BrowserState } from "@shared/ipc";
-import { UpdatePlace, useUpdate } from "@/desktop/AppUpdate";
+import type { BrowserState, UpdateState } from "@shared/ipc";
+import { UpdatePlace, isNew, useUpdate } from "@/desktop/AppUpdate";
 import { BrowserPanel, BrowserPlace, useBrowser } from "@/desktop/BrowserPanel";
 import { Connectors } from "@/desktop/Connectors";
 import { MoneyGate } from "@/desktop/MoneyGate";
 import { Onboarding } from "@/desktop/Onboarding";
 import { Settings } from "@/desktop/Settings";
+import { SignOutDialog } from "@/desktop/SignOut";
 import { landed, nav, usePath } from "@/router";
 
 /**
@@ -91,7 +94,7 @@ const LOWER: Place[] = [
 ];
 /** The places that need the account, which ask a computer that isn't connected to sign in. */
 const MONEY = /^\/(home|history|perps|predictions|options|spot|groups|g)(\/|$)/;
-/** Every place the app has; anywhere else goes to Chief's chat. */
+/** Every place the app has; anywhere else goes Home (signed in) or to Chief's chat. */
 const KNOWN = /^\/(agents|settings|signin|connectors|home|history|perps|predictions|options|spot|groups|g)(\/|$)/;
 /** A chat (an agent's or a room's): the desk stays as you move between them, and the chat keeps to its latest words. */
 const DESK = /^\/agents\/(?!(new|market|improve|plans)$)[^/]+(\/[^/]+)?$/;
@@ -138,23 +141,54 @@ function AgentsPlace({ path }: { path: string }) {
   );
 }
 
+/**
+ * In the smallest window the sidebar is a bar along the top: what sits at its foot (a new version, Stars, History,
+ * Settings, the account) is behind the menu, top right, as on a phone on the web.
+ */
+function NarrowMenu({ path, update, onSignOut }: { path: string; update: UpdateState | null; onSignOut: () => void }) {
+  const b = useBunker();
+  const signedIn = b.session?.phase === "signed-in";
+  const here = (href: string) => (under(href)(path) ? "page" : undefined);
+  return (
+    <SideMenu>
+      {(close) => (
+        <>
+          {signedIn && b.label ? <p className="side-menu-who">{b.label}</p> : null}
+          {isNew(update) ? <Link href="/settings" className="menu-item"><IconArrowDown size={20} />{update.phase === "ready" ? "Update ready" : "New version"}</Link> : null}
+          {signedIn ? <Link href="/agents/plans" className="menu-item" aria-current={here("/agents/plans")}><StarMark size={20} />Plans and usage</Link> : null}
+          <Link href="/history" className="menu-item" aria-current={here("/history")}><IconHistory size={20} />History</Link>
+          <Link href="/settings" className="menu-item" aria-current={here("/settings")}><IconSettings size={20} />Settings</Link>
+          {signedIn
+            ? <button type="button" className="menu-item side-menu-out" onClick={() => { close(); onSignOut(); }}>Sign out</button>
+            : <Link href="/signin" className="menu-item side-menu-out">Sign in</Link>}
+        </>
+      )}
+    </SideMenu>
+  );
+}
+
 function Side({ path, browser }: { path: string; browser: BrowserState | null }) {
   const b = useBunker();
   const update = useUpdate();
+  const signedIn = b.session?.phase === "signed-in";
+  const [leaving, setLeaving] = useState(false);
   return (
     <aside className="side">
       <div className="side-drag" aria-hidden />
-      <Link href="/agents/chief" className="side-brand" aria-label="Chance Brokerage">
+      <Link href={signedIn ? "/home" : "/agents/chief"} className="side-brand" aria-label="Chance Brokerage">
         <ChanceMark size={20} />
         <span>Brokerage</span>
       </Link>
+      <NarrowMenu path={path} update={update} onSignOut={() => setLeaving(true)} />
+      {/* Signed out, a market picked here opens Perps, which asks this computer to sign in first. */}
+      <SearchMarkets />
       <nav className="places" aria-label="Brokerage">
         <PlaceRow p={HOME} path={path} />
         <AgentsPlace path={path} />
-        {b.session?.phase === "signed-in" ? <PlaceRow p={IMPROVE} path={path} /> : null}
+        {signedIn ? <PlaceRow p={IMPROVE} path={path} /> : null}
         <PlaceRow p={MARKET} path={path} />
         <PlaceRow p={CONNECTORS} path={path} />
-        {b.session?.phase === "signed-in" && b.experimental ? <PlaceRow p={GROUPS} path={path} /> : null}
+        {signedIn && b.experimental ? <PlaceRow p={GROUPS} path={path} /> : null}
         <BrowserPlace state={browser} />
         <div className="places-label">Markets</div>
         {MARKETS.map((p) => <PlaceRow key={p.href} p={p} path={path} />)}
@@ -162,15 +196,17 @@ function Side({ path, browser }: { path: string; browser: BrowserState | null })
       <div className="side-foot">
         <nav className="places" aria-label="More">
           <UpdatePlace u={update} />
-          {b.session?.phase === "signed-in" ? <StarsPlace on={under("/agents/plans")(path)} /> : null}
+          {signedIn ? <StarsPlace on={under("/agents/plans")(path)} /> : null}
           {LOWER.map((p) => <PlaceRow key={p.href} p={p} path={path} />)}
         </nav>
-        {b.session?.phase === "signed-in" ? (
+        {signedIn ? (
           <div className="side-account">
             <span title={b.label ?? undefined}>{b.label ?? "Signed in"}</span>
+            <button type="button" className="text-action is-quiet" onClick={() => setLeaving(true)}>Sign out</button>
           </div>
         ) : b.session?.onboarded ? <SignInNudge /> : null}
       </div>
+      <SignOutDialog open={leaving} onClose={() => setLeaving(false)} />
     </aside>
   );
 }
@@ -193,8 +229,15 @@ function ToChat() {
   return null;
 }
 
+/** Agents: straight into a chat, or, in a window too narrow for the team beside a chat, the team, where a row opens its chat. */
+function Agents() {
+  const narrow = useNarrowDesk();
+  useEffect(() => { if (narrow === false) nav.replace(lastChat()); }, [narrow]);
+  return narrow ? <Team /> : null;
+}
+
 function Screen({ path }: { path: string }) {
-  if (path === "/agents") return <ToChat />;
+  if (path === "/agents") return <Agents />;
   if (path === "/connectors") return <Connectors />;
   if (path === "/agents/new") return <NewAgent />;
   if (path === "/agents/market") return money("market", <Market />);
@@ -230,10 +273,11 @@ export function App() {
   const inApp = !!s && s.onboarded && s.phase !== "linking";
   const gated = !!s && s.onboarded && MONEY.test(path);
 
-  // The start, and any place the app doesn't have, is Chief's chat.
+  // The start, and any place the app doesn't have: Home once signed in, as on the web, else Chief's chat.
+  const signedIn = s?.phase === "signed-in";
   useEffect(() => {
-    if (inApp && !KNOWN.test(path)) nav.replace("/agents/chief");
-  }, [inApp, path]);
+    if (inApp && !KNOWN.test(path)) nav.replace(signedIn ? "/home" : "/agents/chief");
+  }, [inApp, path, signedIn]);
   // A notification the person clicked: its chat.
   useEffect(() => window.brokerage.onNavigate((href) => nav.push(href)), []);
   // A move landed: the new screen starts at its top, while a chat keeps to its latest words.

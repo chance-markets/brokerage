@@ -58,7 +58,6 @@ export function Market() {
       <Link href="/agents" className="text-action back-link"><IconBack />Agents</Link>
       <div className="market-head">
         <h1 className="t-title">Marketplace</h1>
-        <p className="t-small">Agents other people made, checked by Chance</p>
       </div>
       <div className="market-find">
         <span className="input-wrap"><IconFind /><input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search agents" aria-label="Search agents" /></span>

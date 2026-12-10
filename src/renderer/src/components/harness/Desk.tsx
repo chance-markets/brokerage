@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { IconDown, IconFind, IconPlus } from "@/components/kit/house-icons";
 import { Fold, ScreenSwap, Steady } from "@/components/kit/motion";
 import { Popover } from "@/components/kit/Popover";
@@ -304,6 +304,33 @@ function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visito
       )}
       {visitor ? null : <RoomPeople open={newRoom} onClose={() => setNewRoom(false)} onDone={(r) => { setNewRoom(false); onChanged(); router.push(roomHref(r.room.id)); }} />}
     </aside>
+  );
+}
+
+/** Too narrow for the team beside a chat (a phone, a small window): the width at which desk.css folds the rail away. */
+const NARROW = "(max-width: 1100px)";
+const onNarrow = (fn: () => void) => {
+  const q = window.matchMedia(NARROW);
+  q.addEventListener("change", fn);
+  return () => q.removeEventListener("change", fn);
+};
+/** Whether the team can't sit beside a chat here: null until the page knows its width. */
+export function useNarrowDesk(): boolean | null {
+  return useSyncExternalStore(onNarrow, () => window.matchMedia(NARROW).matches, () => null);
+}
+
+/**
+ * The team on its own, where it can't sit beside a chat: on a phone, Agents and every chat's back arrow lead here, and
+ * a row opens its chat.
+ */
+export function Team() {
+  "use no memo";
+  const b = useBunker();
+  ownChats(b.wallet ?? b.trading ?? "here");
+  return (
+    <div className="desk is-team">
+      <Rail at={{ agent: "" }} visitor={false} working={false} version={0} onChanged={() => {}} />
+    </div>
   );
 }
 

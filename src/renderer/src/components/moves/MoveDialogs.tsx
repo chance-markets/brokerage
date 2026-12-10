@@ -498,7 +498,7 @@ function VenueDialog({ kind, open, onClose, onStarted, onDeposit }: { kind: "top
     <Dialog
       open={open}
       onClose={onClose}
-      title={top ? "Top up Hyperliquid" : "Withdraw from Hyperliquid"}
+      title={top ? "Add to Hyperliquid" : "Withdraw from Hyperliquid"}
       host={top ? { who: "trader", pose: "working" } : { who: "chief", pose: "pouch" }}
     >
       {top && b.balance6 === 0n && onDeposit ? <EmptyBalance onDeposit={onDeposit} onStarted={onStarted} /> : <>
@@ -510,7 +510,7 @@ function VenueDialog({ kind, open, onClose, onStarted, onDeposit }: { kind: "top
       <div className="actions">
         <button type="button" className="pill pill-ink pill-lg pill-full" aria-disabled={!!problem || busy || undefined} aria-busy={busy || undefined} onClick={submit}>
           {busy ? <span className="spin" aria-hidden /> : null}
-          {problem ?? `${top ? "Top up" : "Withdraw"} ${usd6(a)}`}
+          {problem ?? `${top ? "Add" : "Withdraw"} ${usd6(a)}`}
         </button>
       </div>
       </>}

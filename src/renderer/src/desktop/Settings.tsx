@@ -1,8 +1,8 @@
 /**
- * This computer's settings, a tab at a time, with the web's tabs in the web's order. General: appearance, usage data
- * and experimental features, then this app's version. Agents: the AI they run on here and their routines; signed in,
+ * This computer's settings, a tab at a time, with the web's tabs in the web's order. General: appearance and
+ * notifications, usage data and experimental features, then this app's version. Agents: the AI they run on here and their routines; signed in,
  * the Stars and what the web's chats think on. Account: who's signed in, the wallets the money is in, and
- * disconnecting this computer. A newer version of the app sits over the tabs until it's in. Each tab fits the window:
+ * signing this computer out. A newer version of the app sits over the tabs until it's in. Each tab fits the window:
  * the list of AIs and the routines open in a dialog of their own.
  */
 import { useEffect, useState } from "react";
@@ -23,6 +23,7 @@ import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs, type TabOption } from "@/components/kit/Tabs";
 import { AiPicker, limitWords, ready } from "./AiPicker";
 import { NewVersion, ThisApp, isNew, useUpdate } from "./AppUpdate";
+import { SignOutDialog } from "./SignOut";
 
 const when = (t: number) => new Date(t).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -52,8 +53,9 @@ export function Settings() {
       panels={{
         general: (
           <>
-            <section className="venue-group settings-group" aria-label="Appearance">
+            <section className="venue-group settings-group" aria-label="Appearance and notifications">
               <AppearanceChoice />
+              <Notifications on={s.notify !== false} />
             </section>
             <section className="venue-group settings-group" aria-label="Usage data and experimental features">
               <AnalyticsChoice />
@@ -78,8 +80,8 @@ export function Settings() {
                 <section className="venue-group settings-group" aria-label="Stars">
                   <AiCredits />
                 </section>
-                <section className="venue-group settings-group" aria-label="Your web chats">
-                  <AiSource inApp name="Your web chats" />
+                <section className="venue-group settings-group" aria-label="Who answers your web chats">
+                  <AiSource inApp />
                   <AiModel />
                 </section>
               </>
@@ -130,9 +132,9 @@ function Routines() {
   useEffect(() => { void window.brokerage.routines.status().then((r) => setSt({ ...r, next: [...r.next].sort((a, b) => a.at - b.at) })); }, []);
   const next = st?.next[0];
   const line = !st ? null
-    : !st.local ? "Your 24/7 machine runs them, with this app closed."
-    : !next ? "None yet. Add them in an agent's settings."
-    : `They run here while this app is open. Next: ${next.agent}, ${next.routine}, ${when(next.at)}`;
+    : !st.local ? "On your 24/7 machine"
+    : !next ? "None yet"
+    : `Next: ${next.agent}, ${next.routine}, ${when(next.at)} · while the app is open`;
   const text = (
     <span className="row-text">
       <span className="row-name">Routines</span>
@@ -160,12 +162,11 @@ function Routines() {
   );
 }
 
-/** Who's signed in (or the way in), the wallets the money is in, and disconnecting this computer. */
+/** Who's signed in (or the way in), the wallets the money is in, and signing this computer out. */
 function Account() {
   const b = useBunker();
   const s = b.session!;
   const [confirm, setConfirm] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const signedIn = s.phase === "signed-in";
   return (
     <>
@@ -178,7 +179,7 @@ function Account() {
               <span className="row-sub">{s.account?.label ?? b.label ?? "Your Brokerage account"}</span>
             </span>
             <span className="row-end">
-              <button type="button" className="pill pill-sm pill-tone" onClick={() => setConfirm(true)}>Disconnect</button>
+              <button type="button" className="pill pill-sm pill-tone" onClick={() => setConfirm(true)}>Sign out</button>
             </span>
           </div>
         ) : (
@@ -208,19 +209,29 @@ function Account() {
           <Wallets />
         </section>
       ) : null}
-      <Dialog open={confirm} onClose={() => setConfirm(false)} title="Disconnect this computer?" line="Your agents and chats stay in Brokerage.">
-        <div className="actions">
-          <button type="button" className="text-action is-quiet" disabled={leaving} onClick={() => setConfirm(false)}>Keep it connected</button>
-          <button type="button" className="pill pill-ink" disabled={leaving} aria-busy={leaving || undefined} onClick={() => { setLeaving(true); void b.logout().finally(() => { setLeaving(false); setConfirm(false); }); }}>
-            {leaving ? <span className="spin" aria-hidden /> : null}Disconnect
-          </button>
-        </div>
-      </Dialog>
+      <SignOutDialog open={confirm} onClose={() => setConfirm(false)} />
     </>
   );
 }
 
-const STAND_IN: TabOption<"on" | "off">[] = [
+/** The app's notifications on this computer: an agent waiting on a yes or a question, its replies, a group's ping. */
+function Notifications({ on }: { on: boolean }) {
+  const [v, setV] = useState<"on" | "off">(on ? "on" : "off");
+  useEffect(() => setV(on ? "on" : "off"), [on]);
+  const pick = (next: "on" | "off") => { setV(next); void window.brokerage.setNotify(next === "on"); };
+  return (
+    <div className="row settings-row settings-theme">
+      <span className="row-text">
+        <span className="row-name">Notifications</span>
+      </span>
+      <span className="row-end">
+        <Tabs label="Notifications" value={v} options={ON_OFF} onChange={pick} size="sm" />
+      </span>
+    </div>
+  );
+}
+
+const ON_OFF: TabOption<"on" | "off">[] = [
   { value: "on", label: "On" },
   { value: "off", label: "Off" },
 ];
@@ -234,7 +245,7 @@ function StandIn({ on }: { on: boolean }) {
         <span className="row-sub">Nothing is real.</span>
       </span>
       <span className="row-end">
-        <Tabs label="Stand-in server" value={on ? "on" : "off"} options={STAND_IN} onChange={(v) => void window.brokerage.setMock(v === "on")} size="sm" />
+        <Tabs label="Stand-in server" value={on ? "on" : "off"} options={ON_OFF} onChange={(v) => void window.brokerage.setMock(v === "on")} size="sm" />
       </span>
     </div>
   );

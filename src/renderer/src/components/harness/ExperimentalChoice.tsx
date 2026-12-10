@@ -37,7 +37,7 @@ export function ExperimentalChoice() {
       <div className="row settings-row settings-theme">
         <span className="row-text">
           <span className="row-name">Experimental features</span>
-          <span className="row-sub">Groups, while it&apos;s still being built.</span>
+          <span className="row-sub">Groups</span>
         </span>
         <span className="row-end">
           {v ? <Tabs label="Experimental features" value={v} options={CHOICES} onChange={pick} size="sm" /> : <Skeleton w={104} h={40} r={20} />}

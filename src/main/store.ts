@@ -43,6 +43,8 @@ interface Saved {
   sessions: Record<string, AgentSession>;
   onboarded: boolean;
   mock: boolean;
+  /** The app's notifications: off only once the person turned them off in Settings. */
+  notify?: boolean;
   /** The run of each routine last started here (its due time, ms), by routine id, so one run never starts twice. */
   routineDone: Record<string, number>;
   ran: { agent: string; routine: string; at: number; result: string }[];

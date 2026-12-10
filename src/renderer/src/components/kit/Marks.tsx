@@ -22,10 +22,10 @@ import TokenMON from "@web3icons/react/icons/tokens/TokenMON";
 import TokenPOL from "@web3icons/react/icons/tokens/TokenPOL";
 import TokenSOL from "@web3icons/react/icons/tokens/TokenSOL";
 import TokenUSDC from "@web3icons/react/icons/tokens/TokenUSDC";
-import type { SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 import { cx } from "@/lib/cx";
 import type { Network } from "@/lib/moves";
-import { OC_CHAINS, type OcChain } from "@/lib/oc";
+import { OC_CHAINS, isOcChain, type OcChain } from "@/lib/oc";
 
 /** The wordmark, cut from its artwork (2048 × 440) and filled with ink, so it reads in either theme. */
 export function Wordmark({ height = 22, className }: { height?: number; className?: string }) {
@@ -122,6 +122,37 @@ export function DeriveMark({ size = 32, className }: { size?: number; className?
 export function PapertradeMark({ size = 32, className }: { size?: number; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src="/marks/papertrade.svg" alt="" width={size} height={size} className={className} draggable={false} />;
+}
+
+/** The services a connector's call can go to that have a mark of their own, found by their name or their address. */
+const SERVICES: { test: RegExp; mark: (size: number) => ReactNode }[] = [
+  { test: /coinbase/i, mark: (s) => <CoinbaseMark size={s} /> },
+  { test: /robinhood/i, mark: (s) => <RobinhoodMark size={s} /> },
+  // eslint-disable-next-line @next/next/no-img-element
+  { test: /coingecko/i, mark: (s) => <img src="/marks/coingecko.webp" alt="" width={s} height={s} draggable={false} /> },
+  // eslint-disable-next-line @next/next/no-img-element
+  { test: /coinmarketcap/i, mark: (s) => <img src="/marks/coinmarketcap.webp" alt="" width={s} height={s} draggable={false} /> },
+];
+
+/**
+ * Where an agent's move takes the money, as that place's own mark: Hyperliquid for Perps, Polymarket for predictions,
+ * Derive for options, the network a Spot trade is on, the coin a send moves (or NEAR Intents, which carries a send to
+ * another network), or the outside service a connector's call goes to. Nothing for a place without a mark of its own.
+ */
+export function WhereMark({ app, tool, source, chain, size = 16 }: { app: string | null; tool?: string; source?: string | null; chain?: string; size?: number }) {
+  if (source) return SERVICES.find((s) => s.test.test(source))?.mark(size) ?? null;
+  switch (app) {
+    case "perps": return <HyperliquidMark size={size} />;
+    case "predictions": return <PolymarketGlyph size={size} style={{ color: "#1652f0" }} />;
+    case "options": return <DeriveMark size={size} />;
+    case "spot": return isOcChain(chain) ? <NetworkMark chain={chain} size={size} /> : null;
+    case "wallet":
+      if (tool === "send_usdc") return <UsdcMark size={size} />;
+      if (tool === "send_solana") return <NativeMark chain="solana" size={size} />;
+      if (tool === "send_to_another_network") return <NearIntentsMark size={size} />;
+      return null;
+    default: return null;
+  }
 }
 
 /*

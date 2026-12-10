@@ -29,7 +29,7 @@ export interface Bunker {
   wallet: string | null;
   /** What Chance's orders carry on Hyperliquid (address, fee in tenths of a bp), when configured. */
   builder: { b: `0x${string}`; f: number } | null;
-  /** The web's prompt for the team on Home: the agents have their own screens here. */
+  /** Agents are on for the account: Home shows its prompt for the team, as on the web. */
   agents: boolean;
   /**
    * Experimental features (Groups, for now) are on for the account: what's still being built shows only then. Null
@@ -260,7 +260,7 @@ export function BunkerProvider({ children }: { children: ReactNode }) {
     trading: me?.account?.trading ?? null,
     wallet: me?.account?.wallet ?? session?.account?.wallet ?? null,
     builder: me?.builder ?? null,
-    agents: false,
+    agents: true,
     experimental,
     setExperimental,
     balance6,

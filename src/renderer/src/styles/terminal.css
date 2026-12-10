@@ -850,6 +850,18 @@ button.tk-free:hover {
   gap: 12px;
   padding-top: 4px;
 }
+/* A ticket's button stays at its foot however short the window: what's above it scrolls under, fading out. */
+.tk:has(> .tk-go) {
+  padding-bottom: 0;
+}
+.tk > .tk-go {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 -18px;
+  padding: 14px 18px 20px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-surface-1) 0%, transparent), var(--color-surface-1) 14px);
+}
 .tk-why {
   font-size: 14px;
   line-height: 1.45;

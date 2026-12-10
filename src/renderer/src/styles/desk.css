@@ -1600,6 +1600,25 @@ button.work-step-head:hover {
   .rail {
     display: none;
   }
+  /* Agents on its own (a phone): the team is the page, on the island's own tone. */
+  /* In the chat's own column, so moving between the team and a chat keeps one width. */
+  .desk.is-team .rail {
+    position: static;
+    display: flex;
+    width: 100%;
+    max-width: 860px;
+    height: auto;
+    margin: 0 auto;
+    padding: 12px 8px 20px;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  .desk.is-team .rail-search {
+    height: 44px;
+    border-radius: 22px;
+    background: var(--color-surface-2);
+  }
 }
 @media (max-width: 640px) {
   .chat {

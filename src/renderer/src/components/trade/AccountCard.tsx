@@ -28,7 +28,7 @@ export function AccountCard() {
   if (!a) line = p.accountError;
   else if (a.positions.length) line = <>Open profit <b className={cx(pnl && "is-" + pnl)}>{formatUsd(a.unrealizedPnl, { sign: true })}</b>, {formatUsd(a.marginUsed)} in use</>;
   else if (a.accountValue > 0) line = <>{formatUsd(a.withdrawable)} free to trade or withdraw</>;
-  else line = "Tops up from your balance";
+  else line = "Adds from your balance";
 
   return (
     <section className="tile acct" aria-labelledby="acct-name">
@@ -52,14 +52,14 @@ export function AccountCard() {
       {moving.map((m) => (
         <button key={m.id} type="button" className="acct-move" onClick={() => ui.open({ kind: "move", id: m.id })}>
           <Puff who="chief" size={30} />
-          <span>{m.kind === "topup" ? "Top up" : "Withdrawal"} of {usd6(m.amount6)} on its way</span>
+          <span>{m.kind === "topup" ? "Adding" : "Withdrawing"} {usd6(m.amount6)}, on its way</span>
           <IconNext className="row-chev" />
         </button>
       ))}
       {/* An empty account has one thing to do, and the ticket's button does it. */}
       {p.trading === "needs-funds" || p.trading === "off" ? null : (
         <div className="acct-actions">
-          <button type="button" className="pill pill-sm pill-tone" onClick={() => ui.open({ kind: "topup" })}>Top up</button>
+          <button type="button" className="pill pill-sm pill-tone" onClick={() => ui.open({ kind: "topup" })}>Add money</button>
           <button type="button" className="pill pill-sm pill-tone" onClick={() => ui.open({ kind: "withdraw" })} disabled={!a || !(a.withdrawable > 0)}>Withdraw</button>
         </div>
       )}
