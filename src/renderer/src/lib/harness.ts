@@ -24,6 +24,8 @@ export interface AgentView {
   /** Where it trades each kind of market, in order. */
   venues?: Partial<Record<"perps" | "spot" | "stocks" | "predictions", string[]>>;
   routines: Routine[];
+  /** Its practice week: until when, and whether it said how it went. */
+  practice?: { until: number; doneAt?: number };
   starter?: "chief" | "scout" | "trader" | "strategist";
   from?: { listingId: string; version: number };
   threadId: string;
@@ -97,6 +99,34 @@ export interface MessageView {
   from?: { agentId: string; name: string; look: Look | null };
   /** In a room: the agent that said it. */
   by?: { agentId: string; name: string; look: Look | null };
+  /** A routine's report: the trades it would have made in its practice week, for the owner to rate. */
+  ideas?: IdeaView[];
+  /** Chief's note that the AI credits run low, or ran out, with a top-up under it. */
+  credits?: "low" | "out";
+}
+
+/** A trade an agent's routine would have made in its practice week, as its report shows it. */
+export interface IdeaView {
+  id: string;
+  /** The trade in a sentence ("Long BTC with $25 at 3x"). */
+  label: string;
+  app: string;
+  /** The price when it had the idea. */
+  px: number | null;
+  at: number;
+  rating: "good" | "bad" | null;
+}
+
+/** An agent's practice week as its settings show it: days left, and how its ideas would have done by now. */
+export interface PracticeView {
+  practicing: boolean;
+  started: boolean;
+  daysLeft: number;
+  until: number | null;
+  ideas: { id: string; label: string; at: number; rating: "good" | "bad" | null; pnl: number | null }[];
+  told: number;
+  up: number;
+  total: number;
 }
 
 export interface ChatView {
@@ -154,6 +184,8 @@ export interface CreditsView {
   paying: number | null;
   amounts: number[];
   min: number;
+  /** Running low, or out: under what a few days of routines and alerts take. */
+  low?: boolean;
 }
 
 export interface TeamView {

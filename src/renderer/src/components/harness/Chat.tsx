@@ -20,7 +20,8 @@ import { ChatPicture, PictureTray, usePictures } from "./Pictures";
 import { TaggedText, useMentions } from "./Mentions";
 import { RoomFaces, RoomPeople } from "./Rooms";
 import { HoldButton } from "./Hold";
-import { CreditsOut, OwnAiOff } from "./Credits";
+import { CreditsOut, CreditsTopUp, OwnAiOff } from "./Credits";
+import { Ideas } from "./Ideas";
 import { useChat, type ChatTarget } from "./useChat";
 
 type Starter = NonNullable<AgentView["starter"]>;
@@ -164,8 +165,10 @@ function rowsOf(msgs: MessageView[]): Row[] {
     }
     if (m.role !== "assistant") continue;
     const prev = turn[turn.length - 1];
-    // A routine's report stands on its own, and in a room each agent's words are its own turn.
-    if (prev && ((m.routine ?? null) !== (prev.routine ?? null) || (m.by?.agentId ?? null) !== (prev.by?.agentId ?? null))) flush();
+    // A routine's report stands on its own (each run's, the same routine's too), so does Brokerage's word on the
+    // credits, and in a room each agent's words are its own turn. A run's own steps, in its thread, stay one turn.
+    const report = (x: MessageView) => !!x.routine && !x.calls?.length;
+    if (prev && ((m.routine ?? null) !== (prev.routine ?? null) || (report(m) && report(prev)) || !!m.credits || !!prev.credits || (m.by?.agentId ?? null) !== (prev.by?.agentId ?? null))) flush();
     turn.push(m);
     const q = m.calls?.find((c) => c.name === "ask_user");
     const reply = q ? answered(q) : null;
@@ -284,6 +287,9 @@ function Turn({ msgs, who, named, routine, live, draft, onAnswer, visitor }: {
   const askCall = asking?.calls?.find((c) => c.name === "ask_user");
   const question = msgs.find((m) => m.ask)?.ask?.question?.trim();
   const text = final?.text.trim() ?? "";
+  // A routine's report in its practice week: the trades it would have made, to rate. Chief's word on credits: the top-up.
+  const ideas = msgs.flatMap((m) => m.ideas ?? []);
+  const credits = msgs.some((m) => m.credits);
   return (
     <div className={cx("turn", named && "is-named")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -295,6 +301,8 @@ function Turn({ msgs, who, named, routine, live, draft, onAnswer, visitor }: {
         {text ? <Md text={text} /> : null}
         {question && !text.includes(question) ? <Md text={question} /> : null}
         {live && draft ? <Md text={draft} /> : null}
+        {ideas.length && !visitor ? <Ideas agentId={who.agentId} ideas={ideas} /> : null}
+        {credits && !visitor ? <CreditsTopUp /> : null}
         {moves.map((id) => <MoveCard key={id} id={id} />)}
         {waiting.map((c) => <Approve key={c.id} call={c} who={who} onAnswer={(yes) => onAnswer(c.id, { approve: yes })} />)}
         {signIn ? <SignInCard line={signIn.summary ?? "Sign in and I'll take it from there."} /> : null}

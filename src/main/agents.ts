@@ -167,7 +167,8 @@ interface Host {
   room(id: string): Promise<{ room: RoomView; chat: ChatView }>;
   roomSay(id: string, text: string): Promise<void>;
   spec(agent: AgentView, o: { routine: Routine | null; thread: string | null; timeZone: string }): Promise<RunSpec>;
-  call(agent: AgentView, b: { callId: string; name: string; args: Record<string, unknown>; timeZone: string; approved?: boolean; thread: string | null }): Promise<CallAnswer>;
+  /** One tool call; `routine`: the routine whose run it's in (Brokerage holds such a call to the rules for acting alone). */
+  call(agent: AgentView, b: { callId: string; name: string; args: Record<string, unknown>; timeZone: string; approved?: boolean; thread: string | null; routine?: string | null }): Promise<CallAnswer>;
   save(agent: AgentView, body: TurnBody & { thread?: string | null }): Promise<void>;
 }
 
@@ -179,7 +180,7 @@ const serverHost: Host = {
   room: (id) => request(`/api/harness/rooms/${enc(id)}`),
   roomSay: async (id, text) => { await request(`/api/harness/rooms/${enc(id)}/say`, { body: { text } }); },
   spec: (agent, o) => request(`/api/desktop/agents/${enc(agent.id)}/run?${new URLSearchParams({ timeZone: o.timeZone, ...(o.routine ? { routine: o.routine.id } : {}), ...(o.thread ? { thread: o.thread } : {}) })}`),
-  call: (agent, b) => request(`/api/desktop/agents/${enc(agent.id)}/call`, { body: { callId: b.callId, name: b.name, args: b.args, timeZone: b.timeZone, ...(b.approved ? { approved: true } : {}), ...(b.thread ? { thread: b.thread } : {}) }, timeoutMs: 5 * 60_000 }),
+  call: (agent, b) => request(`/api/desktop/agents/${enc(agent.id)}/call`, { body: { callId: b.callId, name: b.name, args: b.args, timeZone: b.timeZone, ...(b.approved ? { approved: true } : {}), ...(b.thread ? { thread: b.thread } : {}), ...(b.routine ? { routine: b.routine } : {}) }, timeoutMs: 5 * 60_000 }),
   save: async (agent, body) => { await request(`/api/desktop/agents/${enc(agent.id)}/turn`, { body }); },
 };
 
@@ -755,7 +756,7 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
 
     let call: CallView = { id: callId, name, title: title(name), app: null, summary: null, usd: null, decision: "auto", state: "running", result: null, input: inputOf(args) };
     emit(key, { type: "message", message: { id: messageId, role: "assistant", text: note, at: Date.now(), calls: [call], ...tag, ...by } });
-    const ask = (approved: boolean) => h.call(agent, { callId, name, args, timeZone, approved, thread });
+    const ask = (approved: boolean) => h.call(agent, { callId, name, args, timeZone, approved, thread, routine: routine?.id ?? null });
     let ans: CallAnswer;
     try {
       ans = await ask(false);

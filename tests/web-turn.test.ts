@@ -24,6 +24,7 @@ const account = {
   chats: new Map<string, { messages: Msg[]; needsStep: boolean }>(),
   waits: [] as HeldWait[][],
   turns: [] as Record<string, unknown>[],
+  calls: [] as Record<string, unknown>[],
 };
 const NAMES: Record<string, string> = { "a-chief": "Chief", "a-trader": "Trader", "a-nova": "Nova" };
 const spec = (name: string): ToolSpec => ({ name, title: name === "fund_app" ? "Fund an app" : name, description: name, input_schema: { type: "object", properties: {} } });
@@ -56,6 +57,7 @@ async function serve(path: string, body: Record<string, unknown> | undefined): P
   if (desk?.[2] === "run" && thread === "t-group") return groupRun(NAMES[desk[1]]);
   if (desk?.[2] === "run") return { system: `You are ${NAMES[desk[1]]}.`, tools: [spec("fund_app"), spec("message_agent")], revision: "r1" };
   if (desk?.[2] === "call" && body) {
+    account.calls.push(body);
     if (body.name === "fund_app") return body.approved ? { state: "done", result: "Started. In Predictions: $25.00." } : { state: "ask", summary: "Move $25.00 into Predictions", usd: 25, app: "predictions" };
     if (body.name === "message_agent") return { state: "delegate", to: { id: "a-trader", name: "Trader" }, text: String((body.args as Record<string, unknown>).text ?? ""), expectsReply: true };
   }
@@ -118,6 +120,7 @@ beforeEach(() => {
   events.length = 0;
   account.waits.length = 0;
   account.turns.length = 0;
+  account.calls.length = 0;
   ai.prompts.length = 0;
   ai.plans = {};
 });
@@ -258,5 +261,17 @@ describe("a step Brokerage ran, answered since", () => {
     await new Promise((r) => setTimeout(r, 200));
     expect(ai.prompts).toEqual([]);
     expect(agents.liveChat(["agent:a-trader"])).toBeNull();
+  });
+});
+
+describe("a routine's run on this computer", () => {
+  it("tells the account which routine each call is for, so a trade it makes alone is held to the rules for that", async () => {
+    ai.plans.Trader = async (client) => { await fund(client); return "I would have moved $25 into Predictions."; };
+    const routine = { id: "r-dip", name: "SOL dip", instruction: "If it's a good dip, buy it.", schedule: { kind: "move" as const, coin: "SOL", pct: 5, minutes: 60 }, quiet: false, active: true, nextAt: 1, lastAt: null, runs: [] };
+    expect(agents.startTurn("a-trader", `Routine "${routine.name}": ${routine.instruction}`, { routine }).ok).toBe(true);
+    const turn = await until(() => account.turns.find((t) => t.routine === "r-dip"));
+    expect(account.calls).toEqual([expect.objectContaining({ name: "fund_app", routine: "r-dip" })]);
+    // Nobody is there to say yes: the call that wanted one is answered no, and the run reports what it would have done.
+    expect(turn).toMatchObject({ agent: "a-trader", reply: "I would have moved $25 into Predictions." });
   });
 });
