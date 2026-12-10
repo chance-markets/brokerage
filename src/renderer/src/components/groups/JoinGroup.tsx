@@ -13,7 +13,8 @@ type Invite = { name: string; by: string | null; members: number };
 
 /**
  * A group's link, opened: the group's name and who sent it, then the name you'll go by there. Someone who isn't
- * signed in signs in first and comes straight back here.
+ * signed in signs in first and comes straight back here. Groups is still being built: joining turns on the account's
+ * experimental features, so Groups shows in the app from then on.
  */
 export function JoinGroup({ code }: { code: string }) {
   const b = useBunker();
@@ -40,6 +41,8 @@ export function JoinGroup({ code }: { code: string }) {
     try {
       const r = await b.api<{ group: GroupView }>("/api/groups/join", { body: { code, name } });
       track("group joined");
+      // The account has them on now: the app shows Groups too. A miss here only means a press on the group's page.
+      if (!b.experimental) await b.setExperimental(true).catch(() => undefined);
       router.replace(groupHref(r.group.id));
     } catch (e2) {
       setErr(e2 instanceof Error ? e2.message : "That didn't go through. Try again.");
@@ -50,14 +53,14 @@ export function JoinGroup({ code }: { code: string }) {
   return (
     <div className="page g-join">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="g-join-art" src="/puffs/groups-together.webp" alt="" width={360} height={151} draggable={false} />
+      <img className="g-join-art" src="/puffs/groups-together.webp" alt="" width={360} height={106} draggable={false} />
       {invite === null ? (
         <div className="g-join-head"><Skeleton w={240} h={28} /><Skeleton w={180} h={18} /></div>
       ) : invite === "gone" ? (
         <div className="g-join-head">
           <h1 className="t-title">That link doesn&apos;t work any more</h1>
           <p className="t-line">Ask whoever sent it for a new one.</p>
-          <Link href="/groups" className="text-action">Groups</Link>
+          {b.experimental ? <Link href="/groups" className="text-action">Groups</Link> : null}
         </div>
       ) : (
         <>

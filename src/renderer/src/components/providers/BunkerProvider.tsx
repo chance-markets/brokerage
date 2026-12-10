@@ -31,6 +31,13 @@ export interface Bunker {
   builder: { b: `0x${string}`; f: number } | null;
   /** The web's prompt for the team on Home: the agents have their own screens here. */
   agents: boolean;
+  /**
+   * Experimental features (Groups, for now) are on for the account: what's still being built shows only then. Null
+   * until the account is read (and signed out, when there's no account to read).
+   */
+  experimental: boolean | null;
+  /** Turn experimental features on or off, for the account (in this app and on the web alike). */
+  setExperimental(on: boolean): Promise<void>;
   /** Their balance: the wallet's USDC, 6 dp. Null until first read. */
   balance6: bigint | null;
   balanceError: string | null;
@@ -102,7 +109,7 @@ const DONE_WORDS: Record<MoveView["kind"], (m: MoveView) => { title: string; bod
 };
 
 /** What /api/me answers for the account this computer is connected to. */
-type Me = { account: { trading: `0x${string}`; wallet: string } | null; label: string | null; builder?: Bunker["builder"] };
+type Me = { account: { trading: `0x${string}`; wallet: string } | null; label: string | null; builder?: Bunker["builder"]; experimental?: boolean };
 
 export function BunkerProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -128,6 +135,7 @@ export function BunkerProvider({ children }: { children: ReactNode }) {
   const api = useCallback(<T,>(path: string, init?: { method?: string; body?: unknown }) => desktopApi<T>(path, init), []);
 
   const [me, setMe] = useState<Me | null>(null);
+  const [experimental, setExperimentalNow] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [read6, setRead6] = useState<bigint | null>(null);
   const [balanceError, setBalanceError] = useState<string | null>(null);
@@ -140,6 +148,7 @@ export function BunkerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) {
       setMe(null);
+      setExperimentalNow(null);
       setError(null);
       setRead6(null);
       setMoves([]);
@@ -152,7 +161,7 @@ export function BunkerProvider({ children }: { children: ReactNode }) {
       for (let i = 0; !dead; i++) {
         try {
           const r = await api<Me>("/api/me");
-          if (!dead) { setMe(r); setError(null); }
+          if (!dead) { setMe(r); setExperimentalNow(r.experimental === true); setError(null); }
           return;
         } catch (e) {
           if (dead) return;
@@ -229,6 +238,10 @@ export function BunkerProvider({ children }: { children: ReactNode }) {
     setTick((n) => n + 1);
   }, []);
   const refresh = useCallback(() => setTick((n) => n + 1), []);
+  const setExperimental = useCallback(async (on: boolean) => {
+    const r = await api<{ experimental: boolean }>("/api/me", { method: "PATCH", body: { experimental: on } });
+    setExperimentalNow(r.experimental === true);
+  }, [api]);
 
   // Until the balance is read here, the one the account came with.
   const balance6 = useMemo(() => {
@@ -248,6 +261,8 @@ export function BunkerProvider({ children }: { children: ReactNode }) {
     wallet: me?.account?.wallet ?? session?.account?.wallet ?? null,
     builder: me?.builder ?? null,
     agents: false,
+    experimental,
+    setExperimental,
     balance6,
     balanceError,
     moves,
@@ -258,7 +273,7 @@ export function BunkerProvider({ children }: { children: ReactNode }) {
     logout: async () => { await window.brokerage.link.disconnect(); },
     refresh,
     track,
-  }), [session, ready, error, me, balance6, balanceError, moves, movesReady, api, refresh, track]);
+  }), [session, ready, error, me, experimental, setExperimental, balance6, balanceError, moves, movesReady, api, refresh, track]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

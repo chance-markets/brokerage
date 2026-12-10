@@ -69,6 +69,8 @@ const MODELS = [
   { id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", maker: "Anthropic", cost: 4, pictures: true, default: false },
 ];
 let model = "z-ai/glm-5.3";
+/** Experimental features (Groups), as the account keeps them: off until they're turned on in Settings. */
+let experimental = false;
 
 /**
  * The turns web chats ask this computer for (handed out one at a time as it asks), and everything it last said it
@@ -317,7 +319,7 @@ export function mockFeed(path: string, signal: AbortSignal): Response | null {
 
 /** The money screens' reads, or null when the path isn't one of theirs. */
 function money(p: string, method: string, q: URLSearchParams): Res | null {
-  if (p === "/api/me") return ok({ account: { trading: TRADING, wallet: WALLET, ready: true }, label: "you@example.com", builder: null, agents: true });
+  if (p === "/api/me") return ok({ account: { trading: TRADING, wallet: WALLET, ready: true }, label: "you@example.com", builder: null, agents: true, experimental });
   if (p === "/api/balance") return ok({ balance6: "250000000" });
   if (p === "/api/moves" && method === "GET") return ok({ moves });
   const move = p.match(/^\/api\/moves\/([^/]+)$/);
@@ -386,6 +388,11 @@ export async function mockRequest(path: string, method: string, body: unknown, t
     return ok({ ok: true });
   }
   if (p === "/api/desktop/me") return ok({ account: { label: "you@example.com", wallet: "7Xb9qkLmP3vRt8sWzN2cY4dHf6JgA1eKuQ5oTiBnCx2E", trading: "0x5A3c9e1B7d2F40a8C6e91b3D4f7a2E8c0B1d9F63" }, hosting: { active: false }, balance6: "250000000" });
+  if (p === "/api/me" && method === "PATCH") {
+    if (typeof b.experimental !== "boolean") return no("Say whether experimental features are on.", 400);
+    experimental = b.experimental;
+    return ok({ experimental });
+  }
   const cash = money(p, method, url.searchParams);
   if (cash) return cash;
   if (p === "/api/harness/agents" && method === "GET") return ok({ agents: agents.map(withChats), rooms: [], credits: CREDITS, hosting: { active: false, periodEnd: null, renew: false, paying: null, price: 19 }, improve: { waiting: improve.candidates.length, learned: improve.lessons.length } });
