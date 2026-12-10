@@ -6,7 +6,7 @@
 import { formatPrice, formatSize } from "@nktkas/hyperliquid/utils";
 import { parseUnits, unitsToDecimal } from "@/lib/format";
 import { BASE_FEES, maintenanceMargin, maintTiers, solveLiquidationPx, type HlMeta } from "./data";
-import type { MarginMode, OrderPreview, OrderRequest, PerpAccount, PerpMarket, Side } from "./types";
+import type { MarginMode, OrderPreview, OrderRequest, PerpAccount, PerpMarket, PerpOrder, PerpPosition, Side } from "./types";
 
 /** HL's own UI: market orders are IOC limits 8% through the mark; sells never below 30% of it. */
 export const MARKET_SLIPPAGE = 0.08;
@@ -77,6 +77,11 @@ function priceOf(input: string | undefined, szDecimals: number): { typed: string
   let onTick: string;
   try { onTick = formatPrice(typed, szDecimals); } catch { return null; } // rounds to 0
   return Number(onTick) > 0 ? { typed, onTick } : null;
+}
+
+/** A price as Hyperliquid takes it (on the market's tick), or null when it isn't one. */
+export function tickPx(input: string, szDecimals: number): string | null {
+  return priceOf(input, szDecimals)?.onTick ?? null;
 }
 
 /** PerpAccount, optionally with parseState()'s cross numbers (spread its result in and they're used). */
@@ -237,6 +242,18 @@ export function closeSize(szi: string, fraction: number, szDecimals: number): st
  * Why a position's take profit or stop loss can't be set as typed, or null. A take profit sits on the winning side of
  * the price and a stop loss on the losing side (or it would fire at once); a stop loss past liquidation never fires.
  */
+/**
+ * A position's take profit and stop loss: the reduce-only triggers on the other side of it. HL names take profits
+ * "Take Profit …" and stop losses "Stop …". With several, the one nearest the price is the one that fires first.
+ */
+export function tpslOf(orders: PerpOrder[], pos: PerpPosition): { tp: number | null; sl: number | null } {
+  const closing = pos.side === "long" ? "short" : "long";
+  const mine = orders.filter((o) => o.coin === pos.coin && o.isTrigger && o.reduceOnly && o.side === closing && o.triggerPx != null);
+  const mark = pos.markPx ?? pos.entryPx;
+  const nearest = (os: PerpOrder[]) => os.map((o) => o.triggerPx!).sort((x, y) => Math.abs(x - mark) - Math.abs(y - mark))[0] ?? null;
+  return { tp: nearest(mine.filter((o) => /take profit/i.test(o.orderType))), sl: nearest(mine.filter((o) => !/take profit/i.test(o.orderType))) };
+}
+
 export function tpslProblem(market: PerpMarket, position: { side: Side; liquidationPx: number | null }, tp: string | null, sl: string | null): string | null {
   const mark = market.markPx ?? market.midPx;
   if (!mark) return "Waiting for a price";

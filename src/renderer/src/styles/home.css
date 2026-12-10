@@ -507,8 +507,34 @@
 }
 
 /* ── settings ── */
+/* A tab at a time: the tabs under the title, the open tab's groups under them, closer together than the page's parts
+   so they read as one tab. On a phone the tabs share the width. */
+.settings-tabs {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-panel[hidden] {
+  display: none;
+}
+@media (max-width: 560px) {
+  .settings-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    width: 100%;
+  }
+}
 .settings-group {
   gap: 4px;
+}
+/* Signed in with Chance: its mark, ultramarine, or white on the dark page. */
+.settings-chance {
+  color: light-dark(var(--color-accent-v), #ffffff);
 }
 .settings-account {
   display: flex;

@@ -1,6 +1,6 @@
 /**
- * A newer version of the app: the sidebar's row that says one is out, and the part of Settings that downloads it and
- * restarts into it.
+ * A newer version of the app: the sidebar's row that says one is out, and Settings' parts: the row over its tabs that
+ * downloads it and restarts into it, and General's row with the version this is.
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -34,41 +34,51 @@ export function UpdatePlace({ u }: { u: UpdateState | null }) {
   );
 }
 
-/** Settings' part: the version this is, and a newer one to download and restart into. */
-export function UpdateSection({ u }: { u: UpdateState }) {
+/** Over Settings' tabs while a newer version is out: download it, then restart into it. */
+export function NewVersion({ u }: { u: UpdateState & { next: string } }) {
   const [asked, setAsked] = useState(false);
   const run = (p: Promise<unknown>) => { setAsked(true); void p.finally(() => setAsked(false)); };
-
-  if (!isNew(u)) {
-    const checking = u.phase === "checking";
-    return (
-      <section className="dsk-sec" aria-labelledby="s-version">
-        <h2 id="s-version" className="dsk-sec-head">This app</h2>
-        <p className="dsk-sec-line">Version {u.current}{u.can && u.checkedAt ? ", the newest" : ""}.</p>
-        {u.can ? (
-          <button type="button" className="text-action" disabled={checking || asked} aria-busy={checking || undefined} onClick={() => run(window.brokerage.update.check())}>
-            {checking ? <span className="spin" aria-hidden /> : null}Check for a new version
-          </button>
-        ) : null}
-      </section>
-    );
-  }
-
   const downloading = u.phase === "downloading";
-  const line = u.phase === "ready" ? "Downloaded." : downloading ? `Downloading, ${u.percent ?? 0}%` : u.phase === "failed" ? "The download stopped." : `Version ${u.next} is out. You have ${u.current}.`;
+  const line = u.phase === "ready" ? "Downloaded: it opens with a restart." : downloading ? `Downloading, ${u.percent ?? 0}%` : u.phase === "failed" ? "The download stopped." : `You have ${u.current}.`;
   return (
-    <section className="dsk-sec" aria-labelledby="s-version">
-      <h2 id="s-version" className="dsk-sec-head">{u.phase === "ready" ? `Version ${u.next} is ready` : "New version"}</h2>
-      <p className="dsk-sec-line" aria-live="polite">{line}</p>
-      <div className="dsk-row">
-        {u.phase === "ready" ? (
-          <button type="button" className="pill pill-ink" disabled={asked} onClick={() => run(window.brokerage.update.install())}>Restart to update</button>
-        ) : (
-          <button type="button" className="pill pill-ink" disabled={downloading || asked} aria-busy={downloading || undefined} onClick={() => run(window.brokerage.update.download())}>
-            {downloading ? <span className="spin" aria-hidden /> : null}{u.phase === "failed" ? "Try again" : "Download"}
-          </button>
-        )}
+    <section className="venue-group settings-group" aria-label="New version">
+      <div className="row settings-row">
+        <span className="row-text">
+          <span className="row-name">{u.phase === "ready" ? `Version ${u.next} is ready` : `Version ${u.next} is out`}</span>
+          <span className="row-sub" aria-live="polite">{line}</span>
+        </span>
+        <span className="row-end">
+          {u.phase === "ready" ? (
+            <button type="button" className="pill pill-sm pill-ink" disabled={asked} onClick={() => run(window.brokerage.update.install())}>Restart to update</button>
+          ) : (
+            <button type="button" className="pill pill-sm pill-ink" disabled={downloading || asked} aria-busy={downloading || undefined} onClick={() => run(window.brokerage.update.download())}>
+              {downloading ? <span className="spin" aria-hidden /> : null}{u.phase === "failed" ? "Try again" : "Download"}
+            </button>
+          )}
+        </span>
       </div>
     </section>
+  );
+}
+
+/** General's row: the version this is, and a look for a newer one. */
+export function ThisApp({ u }: { u: UpdateState }) {
+  const [asked, setAsked] = useState(false);
+  const checking = u.phase === "checking";
+  const line = isNew(u) ? `Version ${u.current}. ${u.next} is out.` : `Version ${u.current}${u.can && u.checkedAt ? ", the newest" : ""}.`;
+  return (
+    <div className="row settings-row">
+      <span className="row-text">
+        <span className="row-name">This app</span>
+        <span className="row-sub">{line}</span>
+      </span>
+      {u.can && !isNew(u) ? (
+        <span className="row-end">
+          <button type="button" className="pill pill-sm pill-tone" disabled={checking || asked} aria-busy={checking || undefined} onClick={() => { setAsked(true); void window.brokerage.update.check().finally(() => setAsked(false)); }}>
+            {checking ? <span className="spin" aria-hidden /> : null}Check for updates
+          </button>
+        </span>
+      ) : null}
+    </div>
   );
 }

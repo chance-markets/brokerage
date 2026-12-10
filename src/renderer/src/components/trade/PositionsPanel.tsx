@@ -9,7 +9,7 @@ import { usePerps } from "@/components/providers/PerpsProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { cx } from "@/lib/cx";
 import { formatUsd, formatWhen } from "@/lib/format";
-import { MIN_ORDER_USD, closeSize, tpslProblem } from "@/lib/hl/preview";
+import { MIN_ORDER_USD, closeSize, tpslOf, tpslProblem } from "@/lib/hl/preview";
 import type { PerpFill, PerpOrder, PerpPosition, PerpsApi, PerpTwap, Side } from "@/lib/hl/types";
 import { CoinMark } from "./CoinMark";
 import { RangeSlider } from "./LeverageControl";
@@ -41,18 +41,6 @@ function tradeWord(dir: string): string {
   if (d === "long > short") return "Flipped to short";
   if (d === "short > long") return "Flipped to long";
   return dir;
-}
-
-/**
- * A position's take profit and stop loss: the reduce-only triggers on the other side of it. HL names take profits
- * "Take Profit …" and stop losses "Stop …". With several, the one nearest the price is the one that fires first.
- */
-function tpslOf(orders: PerpOrder[], pos: PerpPosition): { tp: number | null; sl: number | null } {
-  const closing = pos.side === "long" ? "short" : "long";
-  const mine = orders.filter((o) => o.coin === pos.coin && o.isTrigger && o.reduceOnly && o.side === closing && o.triggerPx != null);
-  const mark = pos.markPx ?? pos.entryPx;
-  const nearest = (os: PerpOrder[]) => os.map((o) => o.triggerPx!).sort((x, y) => Math.abs(x - mark) - Math.abs(y - mark))[0] ?? null;
-  return { tp: nearest(mine.filter((o) => /take profit/i.test(o.orderType))), sl: nearest(mine.filter((o) => !/take profit/i.test(o.orderType))) };
 }
 
 /** Open trades, resting orders (and running TWAPs) and past fills, under three tabs. */

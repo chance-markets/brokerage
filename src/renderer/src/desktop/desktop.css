@@ -305,7 +305,7 @@ dialog,
   gap: 12px;
 }
 
-/* ── settings ── */
+/* ── sections (Connectors) ── */
 
 .dsk-sec {
   display: flex;
@@ -321,76 +321,83 @@ dialog,
   font-weight: 600;
   color: var(--color-ink);
 }
-.dsk-sec-line {
-  margin: 0;
-  color: var(--color-hint);
-  font-size: 15px;
-  line-height: 1.5;
-  max-width: 62ch;
+
+/* ── settings ── */
+
+/* The AI the agents run on, in its dialog: wide enough for four tiles a row, each a step off the white. */
+.dialog.ai-dialog {
+  width: 680px;
 }
-.dsk-list {
+.ai-dialog .aig-tile {
+  background: var(--color-surface-2);
+}
+.ai-dialog .aig-tile:hover,
+.ai-dialog .aig-tile.is-look {
+  background: var(--color-surface-3);
+}
+.ai-dialog .aig-tile.is-on {
+  background: var(--color-surface-4);
+}
+
+/* The routines coming up here: each agent's routine, and when, on one line. */
+.routines-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
-.dsk-list li {
+.routines-list li {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
+  min-height: 40px;
+  padding: 9px 0;
   font-size: 15px;
 }
-.dsk-facts {
-  margin: 0;
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 24px;
-  font-size: 15px;
-}
-.dsk-facts dt {
-  color: var(--color-hint);
-}
-.dsk-facts dd {
-  margin: 0;
+.routines-name {
+  min-width: 0;
   color: var(--color-ink);
   overflow-wrap: anywhere;
 }
-.dsk-mono {
+.routines-when {
+  flex: none;
+  font-size: 14px;
+  color: var(--color-ink-3);
   font-variant-numeric: tabular-nums;
 }
-.dsk-quiet {
-  color: var(--color-hint);
-  font-size: 14px;
-}
-/* A lone text action sits at its own width, its words on the section's edge. */
-.dsk-sec > .text-action {
-  align-self: flex-start;
-  margin-left: -12px;
-}
-.dsk-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-}
-.dsk-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.dsk-confirm p {
-  margin: 0;
-  font-size: 15px;
-  color: var(--color-ink);
-  max-width: 60ch;
-}
-.dsk-switch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 15px;
+
+/* Settings in a short window (down to the smallest, 620 high): the tabs beside the title instead of under it, and the
+   groups closer together, so each tab still fits without scrolling. */
+@media (max-height: 760px) {
+  .page.settings {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 22px;
+    padding-top: 16px;
+    padding-bottom: 12px;
+  }
+  .page.settings > * {
+    grid-column: 1 / -1;
+  }
+  .page.settings > .t-title {
+    grid-area: 1 / 1;
+  }
+  .page.settings > .settings-tabs {
+    grid-area: 1 / 2;
+    justify-self: start;
+  }
+  .page.settings .settings-panel {
+    gap: 10px;
+  }
+  .page.settings .venue-group .row {
+    min-height: 58px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
 }
 
 /* ── the web's screens, where the desktop differs ── */

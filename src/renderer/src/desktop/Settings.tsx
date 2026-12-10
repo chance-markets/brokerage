@@ -1,115 +1,241 @@
 /**
- * This computer's settings: the AI the agents run on, the account it's connected to, where routines run, the
- * account's experimental features, and the app's version (a newer one leads the page until it's in).
+ * This computer's settings, a tab at a time, with the web's tabs in the web's order. General: appearance, usage data
+ * and experimental features, then this app's version. Agents: the AI they run on here and their routines; signed in,
+ * the AI credits and what the web's chats think on. Account: who's signed in, the wallets the money is in, and
+ * disconnecting this computer. A newer version of the app sits over the tabs until it's in. Each tab fits the window:
+ * the list of AIs and the routines open in a dialog of their own.
  */
 import { useEffect, useState } from "react";
-import type { AiChoice } from "@shared/ipc";
+import Link from "next/link";
+import type { AiChoice, ProviderState } from "@shared/ipc";
 import { useBunker } from "@/components/providers/BunkerProvider";
+import { AiCredits, AiModel } from "@/components/harness/AiSettings";
 import { AiSource } from "@/components/harness/AiSource";
-import { AiSettings } from "@/components/harness/AiSettings";
 import { AnalyticsChoice } from "@/components/harness/AnalyticsChoice";
+import { AppearanceChoice } from "@/components/harness/AppearanceChoice";
 import { ExperimentalChoice } from "@/components/harness/ExperimentalChoice";
-import { AiPicker } from "./AiPicker";
-import { UpdateSection, isNew, useUpdate } from "./AppUpdate";
+import { SettingsTabs, settingsHref, settingsTabOf, type SettingsTab } from "@/components/harness/SettingsTabs";
+import { Wallets } from "@/components/harness/Wallets";
+import { ChanceMark } from "@/components/kit/ChanceMark";
+import { Dialog } from "@/components/kit/Dialog";
+import { IconNext } from "@/components/kit/house-icons";
+import { Skeleton } from "@/components/kit/Skeleton";
+import { Tabs, type TabOption } from "@/components/kit/Tabs";
+import { AiPicker, limitWords, ready } from "./AiPicker";
+import { NewVersion, ThisApp, isNew, useUpdate } from "./AppUpdate";
 
 const when = (t: number) => new Date(t).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
-const short = (a: string | null | undefined) => (a && a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a ?? "");
 
 type Status = Awaited<ReturnType<typeof window.brokerage.routines.status>>;
 
 export function Settings() {
   const b = useBunker();
   const s = b.session;
+  const [tab, setTab] = useState<SettingsTab>(() => settingsTabOf(new URLSearchParams(window.location.search).get("tab")) ?? "general");
   const [choice, setChoice] = useState<AiChoice | null>(s?.ai ?? null);
-  const [routines, setRoutines] = useState<Status | null>(null);
-  const [confirm, setConfirm] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const update = useUpdate();
   useEffect(() => { if (s && !choice) setChoice(s.ai); }, [s, choice]);
-  useEffect(() => { void window.brokerage.routines.status().then(setRoutines); }, []);
   if (!s || !choice) return null;
 
-  const choose = (c: AiChoice) => { setChoice(c); void window.brokerage.ai.choose(c); };
+  const signedIn = s.phase === "signed-in";
+  const choose = (t: SettingsTab) => {
+    setTab(t);
+    window.history.replaceState(null, "", settingsHref(t));
+  };
+  const chooseAi = (c: AiChoice) => { setChoice(c); void window.brokerage.ai.choose(c); };
 
   return (
-    <div className="page dsk-settings">
-      <h1 className="t-title">Settings</h1>
+    <SettingsTabs
+      tab={tab}
+      onTab={choose}
+      lead={update && isNew(update) ? <NewVersion u={update} /> : null}
+      panels={{
+        general: (
+          <>
+            <section className="venue-group settings-group" aria-label="Appearance">
+              <AppearanceChoice />
+            </section>
+            <section className="venue-group settings-group" aria-label="Usage data and experimental features">
+              <AnalyticsChoice />
+              {signedIn ? <ExperimentalChoice /> : null}
+            </section>
+            {update || import.meta.env.DEV ? (
+              <section className="venue-group settings-group" aria-label="This app">
+                {update ? <ThisApp u={update} /> : null}
+                {import.meta.env.DEV ? <StandIn on={s.mock} /> : null}
+              </section>
+            ) : null}
+          </>
+        ),
+        agents: (
+          <>
+            <section className="venue-group settings-group" aria-label="On this computer">
+              <YourAi choice={choice} onChoice={chooseAi} />
+              <Routines />
+            </section>
+            {signedIn ? (
+              <>
+                <section className="venue-group settings-group" aria-label="AI credits">
+                  <AiCredits />
+                </section>
+                <section className="venue-group settings-group" aria-label="Your web chats">
+                  <AiSource inApp name="Your web chats" />
+                  <AiModel />
+                </section>
+              </>
+            ) : null}
+          </>
+        ),
+        account: <Account />,
+      }}
+    />
+  );
+}
 
-      {update && isNew(update) ? <UpdateSection u={update} /> : null}
+/** Where the picked AI stands, for its row: what's left of its plan when it says, else ready, or what it still needs. */
+function standing(p: ProviderState): string {
+  if (!ready(p)) return !p.installed ? "not on this computer" : p.signedIn === false ? "not signed in" : "installed";
+  const left = limitWords(p);
+  return left ? left.charAt(0).toLowerCase() + left.slice(1) : "ready";
+}
 
-      <section className="dsk-sec" aria-labelledby="s-ai">
-        <h2 id="s-ai" className="dsk-sec-head">Your AI</h2>
-        <p className="dsk-sec-line">The one agents run on here, unless you give an agent its own in its chat.</p>
-        <AiPicker choice={choice} onChoice={choose} />
-      </section>
+/** The AI the agents run on here, unless an agent has its own: its row, and every AI in a dialog. */
+function YourAi({ choice, onChoice }: { choice: AiChoice; onChoice: (c: AiChoice) => void }) {
+  const [list, setList] = useState<ProviderState[] | null>(null);
+  const [open, setOpen] = useState(false);
+  // Read again as the dialog closes: a sign-in or an install there changes what the row says.
+  useEffect(() => { if (!open) void window.brokerage.ai.providers().then(setList); }, [open]);
+  const p = list?.find((x) => x.id === choice.provider) ?? null;
+  const line = !list ? null : !p ? "None picked yet" : `${p.name}, ${standing(p)}`;
+  return (
+    <>
+      <button type="button" className="row venue settings-row" onClick={() => setOpen(true)}>
+        <span className="row-text">
+          <span className="row-name">Your AI</span>
+          <span className="row-sub">{line ?? <Skeleton w={180} h={14} />}</span>
+        </span>
+        <span className="row-end"><IconNext className="row-chev" /></span>
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Your AI" className="ai-dialog">
+        <AiPicker choice={choice} onChoice={onChoice} />
+      </Dialog>
+    </>
+  );
+}
 
-      {s.phase === "signed-in" ? (
-        <section className="dsk-sec" aria-labelledby="s-web">
-          <h2 id="s-web" className="dsk-sec-head">Your web chats</h2>
-          <AiSource inApp />
-          <AiSettings />
-        </section>
-      ) : null}
+/** Where the agents' routines run, the next one, and (opened) all that are coming up here. */
+function Routines() {
+  const [st, setSt] = useState<Status | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { void window.brokerage.routines.status().then((r) => setSt({ ...r, next: [...r.next].sort((a, b) => a.at - b.at) })); }, []);
+  const next = st?.next[0];
+  const line = !st ? null
+    : !st.local ? "They run on Brokerage's servers, with this app closed."
+    : !next ? "None yet. Add them in an agent's settings."
+    : `They run here while this app is open. Next: ${next.agent}, ${next.routine}, ${when(next.at)}`;
+  const text = (
+    <span className="row-text">
+      <span className="row-name">Routines</span>
+      <span className="row-sub">{line ?? <Skeleton w={220} h={14} />}</span>
+    </span>
+  );
+  if (!st?.local || !next) return <div className="row settings-row">{text}</div>;
+  return (
+    <>
+      <button type="button" className="row venue settings-row" onClick={() => setOpen(true)}>
+        {text}
+        <span className="row-end"><IconNext className="row-chev" /></span>
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Routines">
+        <ul className="routines-list">
+          {st.next.map((r) => (
+            <li key={`${r.agent}-${r.routine}-${r.at}`}>
+              <span className="routines-name">{r.agent}: {r.routine}</span>
+              <span className="routines-when">{when(r.at)}</span>
+            </li>
+          ))}
+        </ul>
+      </Dialog>
+    </>
+  );
+}
 
-      <section className="dsk-sec" aria-labelledby="s-routines">
-        <h2 id="s-routines" className="dsk-sec-head">Routines</h2>
-        {routines ? (
-          routines.local ? (
-            <>
-              <p className="dsk-sec-line">Your agents aren't hosted, so their routines run here while this app is open.</p>
-              {routines.next.length ? (
-                <ul className="dsk-list">
-                  {routines.next.map((r) => <li key={`${r.agent}-${r.routine}`}><span>{r.agent}: {r.routine}</span><span className="dsk-quiet">{when(r.at)}</span></li>)}
-                </ul>
-              ) : <p className="dsk-quiet">No routines yet. Add them in an agent's settings.</p>}
-            </>
-          ) : <p className="dsk-sec-line">Your agents are hosted by Chance, so their routines run there with this app closed. This computer doesn't run them too.</p>
+/** Who's signed in (or the way in), the wallets the money is in, and disconnecting this computer. */
+function Account() {
+  const b = useBunker();
+  const s = b.session!;
+  const [confirm, setConfirm] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const signedIn = s.phase === "signed-in";
+  return (
+    <>
+      <section className="venue-group settings-group" aria-label="Sign-in">
+        {signedIn ? (
+          <div className="row settings-row">
+            <span className="row-mark settings-chance"><ChanceMark size={26} /></span>
+            <span className="row-text">
+              <span className="row-name">Signed in</span>
+              <span className="row-sub">{s.account?.label ?? b.label ?? "Your Brokerage account"}</span>
+            </span>
+            <span className="row-end">
+              <button type="button" className="pill pill-sm pill-tone" onClick={() => setConfirm(true)}>Disconnect</button>
+            </span>
+          </div>
+        ) : (
+          <div className="row settings-row">
+            <span className="row-mark settings-chance"><ChanceMark size={26} /></span>
+            <span className="row-text">
+              <span className="row-name">Not signed in</span>
+              <span className="row-sub">Your balance, the markets, and your agents on the web too.</span>
+            </span>
+            <span className="row-end">
+              <Link href="/signin" className="pill pill-sm pill-chance">Sign in</Link>
+            </span>
+          </div>
+        )}
+        {s.server !== "https://brokerage.chance.cc" ? (
+          <div className="row settings-row">
+            <span className="row-mark" aria-hidden />
+            <span className="row-text">
+              <span className="row-name">Server</span>
+              <span className="row-sub">{s.server}</span>
+            </span>
+          </div>
         ) : null}
       </section>
-
-      <section className="dsk-sec" aria-labelledby="s-account">
-        <h2 id="s-account" className="dsk-sec-head">Account</h2>
-        <dl className="dsk-facts">
-          <dt>Signed in as</dt><dd>{s.account?.label ?? "Your Brokerage account"}</dd>
-          {s.account?.wallet ? <><dt>Wallet</dt><dd className="dsk-mono" title={s.account.wallet}>{short(s.account.wallet)}</dd></> : null}
-          {s.server !== "https://brokerage.chance.cc" ? <><dt>Server</dt><dd>{s.server}</dd></> : null}
-        </dl>
-        {confirm ? (
-          <div className="dsk-confirm">
-            <p>This computer stops acting on your account until you connect it again. Your agents and chats stay in Brokerage.</p>
-            <div className="dsk-row">
-              <button type="button" className="pill pill-ink" disabled={leaving} aria-busy={leaving || undefined} onClick={() => { setLeaving(true); void b.logout().finally(() => setLeaving(false)); }}>
-                {leaving ? <span className="spin" aria-hidden /> : null}Disconnect
-              </button>
-              <button type="button" className="text-action" onClick={() => setConfirm(false)}>Keep it connected</button>
-            </div>
-          </div>
-        ) : <button type="button" className="text-action" onClick={() => setConfirm(true)}>Disconnect this computer</button>}
-      </section>
-
-      <section className="dsk-sec" aria-labelledby="s-privacy">
-        <h2 id="s-privacy" className="dsk-sec-head">Privacy</h2>
-        <AnalyticsChoice />
-      </section>
-
-      {s.phase === "signed-in" ? (
-        <section className="dsk-sec" aria-labelledby="s-early">
-          <h2 id="s-early" className="dsk-sec-head">Early access</h2>
-          <ExperimentalChoice />
+      {signedIn ? (
+        <section className="venue-group settings-group" aria-label="Your wallets">
+          <Wallets />
         </section>
       ) : null}
+      <Dialog open={confirm} onClose={() => setConfirm(false)} title="Disconnect this computer?" line="Your agents and chats stay in Brokerage.">
+        <div className="actions">
+          <button type="button" className="text-action is-quiet" disabled={leaving} onClick={() => setConfirm(false)}>Keep it connected</button>
+          <button type="button" className="pill pill-ink" disabled={leaving} aria-busy={leaving || undefined} onClick={() => { setLeaving(true); void b.logout().finally(() => { setLeaving(false); setConfirm(false); }); }}>
+            {leaving ? <span className="spin" aria-hidden /> : null}Disconnect
+          </button>
+        </div>
+      </Dialog>
+    </>
+  );
+}
 
-      {update && !isNew(update) ? <UpdateSection u={update} /> : null}
+const STAND_IN: TabOption<"on" | "off">[] = [
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
+];
 
-      {import.meta.env.DEV ? (
-        <section className="dsk-sec" aria-labelledby="s-dev">
-          <h2 id="s-dev" className="dsk-sec-head">Development</h2>
-          <label className="dsk-switch">
-            <input type="checkbox" checked={s.mock} onChange={(e) => void window.brokerage.setMock(e.target.checked)} />
-            <span>Use the stand-in server (nothing is real)</span>
-          </label>
-        </section>
-      ) : null}
+/** A development build only: the stand-in server, where nothing is real. */
+function StandIn({ on }: { on: boolean }) {
+  return (
+    <div className="row settings-row settings-theme">
+      <span className="row-text">
+        <span className="row-name">Stand-in server</span>
+        <span className="row-sub">Nothing is real.</span>
+      </span>
+      <span className="row-end">
+        <Tabs label="Stand-in server" value={on ? "on" : "off"} options={STAND_IN} onChange={(v) => void window.brokerage.setMock(v === "on")} size="sm" />
+      </span>
     </div>
   );
 }

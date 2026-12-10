@@ -303,6 +303,19 @@ export function IconPhone(props: IconProps) {
   );
 }
 
+/** computer (thing): a laptop, its screen in the phone's bezel and corners, on a base a little wider */
+export function IconComputer(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M7.20 4.00H16.80A3.00 3.00 0 0 1 19.80 7.00V13.00A3.00 3.00 0 0 1 16.80 16.00H7.20A3.00 3.00 0 0 1 4.20 13.00V7.00A3.00 3.00 0 0 1 7.20 4.00ZM7.40 6.10H16.60A1.10 1.10 0 0 1 17.70 7.20V12.80A1.10 1.10 0 0 1 16.60 13.90H7.40A1.10 1.10 0 0 1 6.30 12.80V7.20A1.10 1.10 0 0 1 7.40 6.10ZM3.10 17.40H20.90A1.30 1.30 0 0 1 22.20 18.70V18.70A1.30 1.30 0 0 1 20.90 20.00H3.10A1.30 1.30 0 0 1 1.80 18.70V18.70A1.30 1.30 0 0 1 3.10 17.40Z"
+      />
+    </Svg>
+  );
+}
+
 /** find (thing) */
 export function IconFind(props: IconProps) {
   return (
