@@ -11,7 +11,7 @@ export type Who = "privacy" | "trader" | "chief" | "guide" | "scout" | "blank" |
 const POSES: Record<Who, string[]> = {
   privacy: ["idle", "hello", "vault", "working", "cheer"],
   trader: ["idle", "hello", "asking", "asleep", "cheer", "connect", "oops", "stop", "working"],
-  chief: ["idle", "hello", "asking", "asleep", "box", "browser", "cheer", "notebook", "oops", "phone", "point", "pouch", "pouch-empty", "sad-wave", "shrug"],
+  chief: ["idle", "hello", "asking", "asleep", "box", "browser", "cheer", "notebook", "oops", "phone", "point", "pouch", "pouch-empty", "sad-wave", "shrug", "star", "web", "computer", "server", "night"],
   guide: ["idle", "hello", "lens-empty", "look", "phone", "thinking"],
   scout: ["idle", "hello", "asking", "asleep", "cheer", "research"],
   blank: ["tada"],

@@ -10,11 +10,9 @@ import { shares as fmtShares } from "./format";
 
 export type ShareKind = "split" | "merge" | "convert";
 
-const SAY: Record<ShareKind, string> = {
-  split: "Turn dollars into the same number of shares on both sides, without the order book.",
-  merge: "Turn the same number of shares on both sides back into dollars, one for each pair.",
-  convert: "Turn No shares on this outcome into Yes shares on every other outcome in the event.",
-};
+/** What each does, in a few words, with the market's own outcome names. */
+const say = (kind: ShareKind, a: string, b: string) =>
+  kind === "split" ? `Dollars into ${a} and ${b} shares` : kind === "merge" ? `${a} and ${b} shares back into dollars` : `${b} here into ${a} on every other outcome`;
 
 /**
  * The ticket's Pro side: working with shares directly. Split and merge for any market; convert where the event is
@@ -82,7 +80,7 @@ export function PmShares({ market, oneOfMany, others }: { market: PmMarket | nul
           <button key={k.value} type="button" role="radio" aria-checked={kind === k.value} className="tk-kind" onClick={() => setKind(k.value)}>{k.label}</button>
         ))}
       </div>
-      <p className="tk-note">{SAY[kind]}</p>
+      <p className="tk-note">{say(kind, a, b)}</p>
       <div className="tk-fields">
         <label className="tk-field" htmlFor={`${id}-amt`}>
           <span className="pm-field-head">

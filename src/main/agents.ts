@@ -348,7 +348,7 @@ const cut = (v: string | null | undefined, max = 600) => {
 };
 
 /**
- * A step Brokerage ran (a web turn on AI credits) stopped to wait on the owner, and they've answered: what came of
+ * A step Brokerage ran (a web turn on Stars) stopped to wait on the owner, and they've answered: what came of
  * each of its calls, for the agent to go on from here. This computer's AI didn't see that step, so it's told.
  */
 function wentOn(m: MessageView): string {

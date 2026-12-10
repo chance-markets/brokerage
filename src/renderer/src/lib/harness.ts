@@ -177,16 +177,39 @@ export interface HostingView {
   price: number;
 }
 
-/** The account's AI credits: dollars left, free messages left, a top-up on its way, and what a top-up offers. */
+/**
+ * The account's Stars, what its agents think on with Brokerage's AI: a cent of it each. Free ones (500 after signing
+ * in, spent only by GLM 5.3) and bought ones (any model); a purchase on its way, and the packs one offers.
+ */
 export interface CreditsView {
+  stars: number;
+  freeLeft: number;
+  freeGiven: number;
+  bought: number;
+  payingStars: number | null;
+  packs: { stars: number; usd: number }[];
+  /** Running low, or out: under what a few days of routines and alerts take. */
+  low?: boolean;
+  /** As before Stars had a name: dollars left, free messages (none now), a purchase's dollars, the packs' dollars. */
   usd: number;
   free: number;
   paying: number | null;
   amounts: number[];
   min: number;
-  /** Running low, or out: under what a few days of routines and alerts take. */
-  low?: boolean;
 }
+
+/** What the Stars paid for over a span: the sum, each agent's share (most first) and each day's (oldest first). */
+export interface UsageView {
+  days: number;
+  total: number;
+  items: { on: string; usd: number; name: string; look: Look | null }[];
+  perDay?: { day: string; usd: number }[];
+}
+
+/** Stars in dollars of AI: a Star is a cent. */
+export const starsOf = (usdValue: number) => Math.round(usdValue * 100);
+/** A count of Stars as people read it: 1,000. */
+export const starCount = (n: number) => n.toLocaleString("en-US");
 
 export interface TeamView {
   agents: AgentView[];

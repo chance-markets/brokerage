@@ -176,7 +176,6 @@ export function PmTicket({ market, outcome, onOutcome, book, limitAt, words, one
   if (!account || !ready) {
     // It opens by itself; only a failed opening needs the button above.
     const stuck = account?.phase === "stopped" || !!pm.openError;
-    note = stuck ? <p className="tk-why">Open your Polymarket account first. It takes a minute and costs nothing.</p> : null;
     action = (
       <button type="button" className="pill pill-lg pill-full pill-tone" disabled aria-busy={!stuck || undefined}>
         {stuck ? null : <span className="spin" aria-hidden />}{stuck ? "Open the account above" : "Opening your account"}
@@ -186,7 +185,7 @@ export function PmTicket({ market, outcome, onOutcome, book, limitAt, words, one
     note = (
       <div className="tk-step">
         <Puff who="chief" pose={adding ? "box" : "pouch"} size={56} />
-        <p>{adding ? "Your money is on its way. You can bet when it lands." : "Add money from your balance to bet here."}</p>
+        <p>{adding ? "Your money is on its way" : "Nothing to bet with yet"}</p>
       </div>
     );
     action = adding
@@ -261,7 +260,7 @@ export function PmTicket({ market, outcome, onOutcome, book, limitAt, words, one
         <dt>Fee</dt>
         <dd>{formatUsd(pv?.fee ?? 0)}</dd>
       </dl>
-      {pv?.short && kind === "market" ? <p className="tk-why">The book can&apos;t fill all of it right now. What it can fills; the rest is left.</p> : null}
+      {pv?.short && kind === "market" ? <p className="tk-why">Only part of it can fill right now</p> : null}
       <div className="tk-go">
         {note}
         {action}

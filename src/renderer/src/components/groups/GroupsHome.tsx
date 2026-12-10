@@ -126,7 +126,7 @@ function Feed() {
           {items.map((it) => <FeedRow key={`${it.kind}${it.id}`} it={it} />)}
         </div>
       ) : (
-        <p className="t-small gh-empty">{q ? "Nothing matches that." : "Calls and trades from your groups show here."}</p>
+        <p className="t-small gh-empty">{q ? "Nothing matches that." : "No calls yet"}</p>
       )}
     </section>
   );

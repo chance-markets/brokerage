@@ -117,7 +117,7 @@ export function OcHoldings({ account, error, picked, onPick }: {
         ) : (
           <div className="sp-swaps-empty oc-hold-empty">
             <Puff who="chief" pose="idle" size={56} />
-            <p className="t-small">Tokens you buy show up here.</p>
+            <p className="t-small">No tokens yet</p>
           </div>
         )}
       </div>

@@ -57,8 +57,12 @@ const welcome = new Set<string>();
 /** Where the stand-in account's agents think. */
 const aiSource: { own: boolean; fallback: "ask" | "credits" } = { own: false, fallback: "ask" };
 
-/** The account's AI credits, as the stand-in has them. */
-const CREDITS = { usd: 4.2, free: 0, paying: null, amounts: [5, 10, 25], min: 5 };
+/** The account's Stars, as the stand-in has them: some of the free ones used, none bought. */
+const CREDITS = {
+  stars: 420, freeLeft: 420, freeGiven: 500, bought: 0, payingStars: null, low: false,
+  packs: [{ stars: 500, usd: 5 }, { stars: 1_000, usd: 10 }, { stars: 2_500, usd: 25 }],
+  usd: 4.2, free: 0, paying: null, amounts: [5, 10, 25], min: 5,
+};
 
 /** The models the stand-in offers, and the one picked (the default). */
 const MODELS = [
@@ -441,15 +445,19 @@ export async function mockRequest(path: string, method: string, body: unknown, t
   if (p === "/api/harness/credits" && method === "GET") {
     const days = Number(url.searchParams.get("usage"));
     if (!days) return ok({ credits: CREDITS });
-    // What the credits paid for: made up, a share for each of the first two agents.
+    // What the Stars paid for: made up, a share for each of the first two agents, and a little most days.
     const items = agents.slice(0, 2).map((a, i) => ({ on: a.id, usd: (i ? 0.58 : 1.72) * (days / 30), name: a.name, look: a.look }));
-    return ok({ credits: CREDITS, usage: { days, total: items.reduce((t, x) => t + x.usd, 0), items } });
+    const total = items.reduce((t, x) => t + x.usd, 0);
+    const weights = Array.from({ length: days }, (_, i) => [0, 2, 5, 1, 3, 0, 4][i % 7]);
+    const sum = weights.reduce((t, w) => t + w, 0) || 1;
+    const perDay = weights.map((w, i) => ({ day: new Date(Date.now() - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10), usd: (total * w) / sum }));
+    return ok({ credits: CREDITS, usage: { days, total, items, perDay } });
   }
-  if (p === "/api/harness/ai-model" && method === "GET") return ok({ model, models: MODELS });
+  if (p === "/api/harness/ai-model" && method === "GET") return ok({ model, models: MODELS, free: "z-ai/glm-5.3", bought: false });
   if (p === "/api/harness/ai-model" && method === "PATCH") {
     if (typeof b.model !== "string" || !MODELS.some((m) => m.id === b.model)) return no("The stand-in knows only the models it lists.", 400);
     model = b.model;
-    return ok({ model, models: MODELS });
+    return ok({ model, models: MODELS, free: "z-ai/glm-5.3", bought: false });
   }
   if (p === "/api/harness/credits" && method === "POST") return no("The stand-in server doesn't take payments. Nothing here is real.", 409);
   // A computer's team carried in at sign-in: the starters join the account's, the rest join the team.

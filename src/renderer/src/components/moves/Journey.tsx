@@ -10,7 +10,8 @@ const usd = (v6: string | null) => (v6 == null ? null : formatAsset(BigInt(v6), 
 
 /**
  * Where the money is: one stop per place it passes. The stop at work turns a slow ring and the rail under it carries
- * a stretch of light, so a long wait still reads as moving. Finished stops link to their public transactions.
+ * a stretch of light, so a long wait still reads as moving. A stop's public transactions are arrows beside its name,
+ * each named on hover.
  */
 export function Journey({ move }: { move: MoveView }) {
   return (
@@ -31,14 +32,12 @@ export function Journey({ move }: { move: MoveView }) {
               <span className={`jr-rail${s.state === "done" ? " is-done" : s.state === "active" ? " is-flow" : ""}`} aria-hidden><i /></span>
             ) : null}
             <div className="jr-body">
-              <div className="jr-title">{s.label}</div>
-              {s.links.length ? (
-                <div className="jr-links">
-                  {s.links.map((l) => (
-                    <a key={l.href} href={l.href} target="_blank" rel="noreferrer">{l.label}<IconUpRight /></a>
-                  ))}
-                </div>
-              ) : null}
+              <div className="jr-title">
+                <span>{s.label}</span>
+                {s.links.map((l) => (
+                  <a key={l.href} className="jr-link" href={l.href} target="_blank" rel="noreferrer" title={l.label} aria-label={l.label}><IconUpRight /></a>
+                ))}
+              </div>
               {s.state === "active" && move.batch && !move.note ? <BatchClock batch={move.batch} /> : null}
               {s.state === "active" || s.state === "stopped" ? (move.note ? <p className="jr-note" role="status">{move.note}</p> : null) : null}
             </div>
@@ -74,9 +73,11 @@ export function MoveSums({ move }: { move: MoveView }) {
   const lands = usd(move.lands6);
   const sent = BigInt(move.amount6 || "0") > 0n;
   const fee = move.networkFee6 && BigInt(move.networkFee6) > 0n && sent ? usd(move.networkFee6) : null;
+  // What arrives says it alone when it's all of what was sent.
+  const whole = !!move.lands6 && move.lands6 === move.amount6;
   return (
     <dl className="facts">
-      {sent ? (
+      {sent && !whole ? (
         <>
           <dt>You sent</dt>
           <dd>{usd(move.amount6)}</dd>

@@ -45,7 +45,7 @@ export function PmAccountCard() {
       <>
         <div className="tk-step pm-open">
           <Puff who="chief" pose={working ? "box" : "pouch"} size={56} />
-          <p>{working ? "Opening your Polymarket account. This takes about a minute." : a.phase === "stopped" ? a.error ?? "Opening your account stopped." : "An account of its own, opened without gas."}</p>
+          <p>{working ? "Opening your account, about a minute" : a.phase === "stopped" ? a.error ?? "Opening your account stopped." : "No Polymarket account yet"}</p>
         </div>
         {working ? null : (
           <button type="button" className="pill pill-lg pill-full pill-ink" onClick={open}>{a.phase === "stopped" ? "Try again" : "Open Polymarket account"}</button>

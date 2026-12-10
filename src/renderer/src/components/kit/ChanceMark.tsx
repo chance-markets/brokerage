@@ -115,3 +115,15 @@ export function ChanceMark({ size = 24, className, title }: { size?: number; cla
     </svg>
   );
 }
+
+/**
+ * A Star, what the agents think on: the mark's own four-point star, alone. Ultramarine, or white on the dark page,
+ * set beside a count of Stars like a currency's sign, never as decoration.
+ */
+export function StarMark({ size = 14, className, title }: { size?: number; className?: string; title?: string }) {
+  return (
+    <svg viewBox="-4.4 -4.4 8.8 8.8" width={size} height={size} className={className ? `star-mark ${className}` : "star-mark"} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      <path d={STAR} fill="currentColor" />
+    </svg>
+  );
+}

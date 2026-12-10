@@ -12,8 +12,9 @@ import { Popover } from "@/components/kit/Popover";
 import { ASK_KEY } from "@/components/home/HomePrompt";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { cx } from "@/lib/cx";
-import { agentHref, appName, lookFigure, lookSrc, rulesWords, usd, whenShort, type AgentView, type CallView, type ChatRef, type HeldView, type Look, type MessageView, type RoomView, type TeammateAsk } from "@/lib/harness";
+import { agentHref, appName, lookFigure, lookSrc, usd, whenShort, type AgentView, type CallView, type ChatRef, type HeldView, type Look, type MessageView, type RoomView, type TeammateAsk } from "@/lib/harness";
 import { AgentEngine } from "./AgentEngine";
+import { AgentRules } from "./AgentRules";
 import { AgentSettings } from "./AgentSettings";
 import { Md } from "./Md";
 import { MoveCard } from "./MoveCard";
@@ -306,7 +307,7 @@ function Turn({ msgs, who, named, routine, live, draft, onAnswer, visitor, fresh
   const askCall = asking?.calls?.find((c) => c.name === "ask_user");
   const question = msgs.find((m) => m.ask)?.ask?.question?.trim();
   const text = final?.text.trim() ?? "";
-  // A routine's report in its practice week: the trades it would have made, to rate. Chief's word on credits: the top-up.
+  // A routine's report in its practice week: the trades it would have made, to rate. Chief's word on Stars: the ways on.
   const ideas = msgs.flatMap((m) => m.ideas ?? []);
   const credits = msgs.some((m) => m.credits);
   return (
@@ -935,7 +936,7 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
             </div>
             {visitor ? null : (
               <>
-                <span className="chat-rules">{rulesWords(a)}</span>
+                <AgentRules agent={a} />
                 <AgentEngine agent={a} />
                 <button type="button" className="chat-gear" onClick={() => setSettings((v) => !v)} aria-label={`${a.name}'s settings`} aria-expanded={settings}><IconSettings /></button>
               </>
@@ -1009,7 +1010,7 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
       <Steady name="chat-box">
       {out ? (
         <div className="chat-out">
-          <p className="chat-out-line">Sign in to keep going. This chat comes with you.</p>
+          <p className="chat-out-line">Sign in to keep going, with 500 free Stars for your agents. This chat comes with you.</p>
           <button type="button" className="pill pill-chance" onClick={() => login()}><ChanceMark size={18} />Sign in with Chance</button>
         </div>
       ) : (

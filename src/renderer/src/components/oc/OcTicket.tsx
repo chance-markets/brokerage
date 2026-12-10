@@ -122,7 +122,7 @@ export function OcTicket({ side, onSide, pick, token, account, onPick, slippage,
       <>
         <div className="tk-step">
           <Puff who="chief" pose="pouch-empty" size={56} />
-          <p>Deposit to your balance first, then trade here.</p>
+          <p>Your balance is empty</p>
         </div>
         <button type="button" className="pill pill-lg pill-full pill-ink" onClick={() => ui.open({ kind: "deposit" })}>Deposit</button>
       </>
@@ -132,7 +132,7 @@ export function OcTicket({ side, onSide, pick, token, account, onPick, slippage,
       <>
         <div className="tk-step">
           <Puff who="chief" pose="box" size={56} />
-          <p>Your money is on its way in. You can trade once it lands.</p>
+          <p>Your money is on its way in</p>
         </div>
         <button type="button" className="pill pill-lg pill-full pill-tone" onClick={() => ui.open({ kind: "move", id: coming.id })}>See where it is</button>
       </>
@@ -144,7 +144,7 @@ export function OcTicket({ side, onSide, pick, token, account, onPick, slippage,
       <>
         <div className="tk-step">
           <Puff who="trader" pose={stopped ? "idle" : "working"} size={56} />
-          <p>{stopped ? `Your last ${trade ? "trade" : "withdrawal"} stopped partway. Finish it before the next trade.` : trade ? "Your trade is on its way. You can trade again once it lands." : "Money is on its way out. You can trade again once it lands."}</p>
+          <p>{stopped ? `Your last ${trade ? "trade" : "withdrawal"} stopped partway. Finish it first.` : trade ? "Your trade is on its way" : "Money is on its way out"}</p>
         </div>
         <button type="button" className="pill pill-lg pill-full pill-tone" onClick={() => ui.open({ kind: "move", id: holding.id })}>{trade ? "See your trade" : "See where it is"}</button>
       </>
@@ -209,9 +209,9 @@ export function OcTicket({ side, onSide, pick, token, account, onPick, slippage,
       {quote && token && !problem && !empty && !holding && (wide || under) ? (
         <p className="oc-steep" role="status">
           {[
-            wide ? `${token.symbol} can move up to ${slippageText(quote.slippageBps)} before this lands.` : null,
-            under ? `You get ${Math.round(lost * 100)}% less than its market price.` : null,
-          ].filter(Boolean).join(" ")}
+            wide ? `Price can move up to ${slippageText(quote.slippageBps)}` : null,
+            under ? `${Math.round(lost * 100)}% under its market price` : null,
+          ].filter(Boolean).join(" · ")}
         </p>
       ) : null}
       {err ? <p className="form-error sw-err" role="alert">{err}</p> : null}

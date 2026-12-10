@@ -118,38 +118,41 @@
   padding-top: 4px;
 }
 .jr-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 2px;
   font-size: 17px;
   font-weight: 500;
   color: var(--color-ink);
+}
+.jr-title > span {
+  margin-right: 4px;
 }
 .jr-stop.is-todo .jr-title {
   color: var(--color-ink-3);
   font-weight: 400;
 }
-.jr-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 4px;
-}
-.jr-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
+/* A stop's transaction: a bare arrow beside its name, the name on hover. The arrow's box is the press target. */
+.jr-link {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0;
+  border-radius: 50%;
   color: var(--color-ink-3);
-  text-decoration: none;
   transition: color 0.18s ease;
 }
-.jr-links a:hover {
+.jr-link:hover {
   color: var(--color-ink);
 }
-.jr-links a svg {
-  width: 12px;
-  height: 12px;
+.jr-link svg {
+  width: 15px;
+  height: 15px;
   transition: transform 0.22s var(--ease);
 }
-.jr-links a:hover svg {
+.jr-link:hover svg {
   transform: translate(1.5px, -1.5px);
 }
 .jr-note {

@@ -34,10 +34,10 @@ const OUTCOME: Record<LookView["outcome"], string> = {
   full: "Too many lessons waiting already",
   failed: "Couldn't look this time",
 };
-const BARS: { value: ImproveSettings["bar"]; label: string; line: string }[] = [
-  { value: "open", label: "Relaxed", line: "Brings you more to sort: the task mostly went well, and the lesson might be worth keeping." },
-  { value: "balanced", label: "Balanced", line: "Beacon's own bar: the task went well, and the lesson is worth keeping and shown in the chat." },
-  { value: "strict", label: "Strict", line: "Only the clearest: the task plainly went well, and the chat clearly shows the lesson." },
+const BARS: TabOption<ImproveSettings["bar"]>[] = [
+  { value: "open", label: "Relaxed" },
+  { value: "balanced", label: "Balanced" },
+  { value: "strict", label: "Strict" },
 ];
 const AUTO: TabOption<"on" | "off">[] = [{ value: "on", label: "On" }, { value: "off", label: "Off" }];
 
@@ -222,7 +222,6 @@ function Review({ list, total, cleared, onOpen, onAnswered, onMany }: {
       <div className="empty improve-empty">
         <Puff who="teacher" pose={cleared ? "cheer" : "idle"} size={150} />
         <p className="t-name">{cleared ? "All reviewed" : "Nothing to review"}</p>
-        <p className="t-line">{cleared ? "Your agents learn what you approved from their next message." : "When you correct an agent, or a quiet chat shows a better way, the lesson waits here for your yes."}</p>
       </div>
     );
   }
@@ -336,7 +335,6 @@ function Learned({ list, total, onOpen, onAnswered }: { list: LessonView[]; tota
       <div className="empty improve-empty">
         <Puff who="teacher" pose="idle" size={150} />
         <p className="t-name">Nothing learned yet</p>
-        <p className="t-line">Lessons you approve show here, and every agent they&apos;re for follows them.</p>
       </div>
     );
   }
@@ -351,7 +349,7 @@ function Learned({ list, total, onOpen, onAnswered }: { list: LessonView[]; tota
 /* ── history ── */
 
 function History({ list, total, onOpen, onAnswered }: { list: LessonView[]; total: number; onOpen: (id: string) => void; onAnswered: (l: LessonView | null, id: string) => void }) {
-  if (!total) return <p className="t-line improve-none">Lessons you turn down or retire show here, so you can bring them back.</p>;
+  if (!total) return <p className="t-line improve-none">Nothing turned down or retired</p>;
   if (!list.length) return <p className="t-line improve-none">Nothing in the history matches.</p>;
   return (
     <div className="venue-group improve-rows" aria-label="History">
@@ -447,31 +445,31 @@ function Options({ view, team, onView, onOpen }: { view: ImproveView; team: Memb
       setLooking(false);
     }
   };
-  const bar = BARS.find((b) => b.value === settings.bar) ?? BARS[1];
   const looks = view.looks ?? [];
   return (
     <div className="improve-options">
       <div className="improve-teacher">
         <Puff who="teacher" pose="teach" size={120} />
-        <p className="t-line">I read your agents&apos; chats once they go quiet, and bring you only what&apos;s worth keeping. Nothing changes until you approve it.</p>
+        <p className="t-line">Nothing changes until you approve it.</p>
       </div>
 
       <section className="venue-group improve-set" aria-label="Options">
         <div className="row settings-row improve-opt">
           <span className="row-text">
             <span className="row-name">Look on its own</span>
-            <span className="row-sub">Each chat, once it&apos;s been quiet for 15 minutes.</span>
+            <span className="row-sub">After 15 quiet minutes</span>
           </span>
           <span className="row-end">
             <Tabs label="Look on its own" size="sm" value={settings.auto ? "on" : "off"} options={AUTO} onChange={(v) => void save({ auto: v === "on" })} />
           </span>
         </div>
-        <div className="row settings-row improve-opt is-stack">
+        <div className="row settings-row improve-opt">
           <span className="row-text">
             <span className="row-name">How picky</span>
-            <span className="row-sub">{bar.line}</span>
           </span>
-          <Tabs label="How picky" size="sm" value={settings.bar} options={BARS.map(({ value, label }) => ({ value, label }))} onChange={(v) => void save({ bar: v })} />
+          <span className="row-end">
+            <Tabs label="How picky" size="sm" value={settings.bar} options={BARS} onChange={(v) => void save({ bar: v })} />
+          </span>
         </div>
         <div className="row settings-row improve-opt">
           <span className="row-text">

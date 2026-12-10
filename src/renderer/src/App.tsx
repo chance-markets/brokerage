@@ -13,12 +13,13 @@ import { ExperimentalGate } from "@/components/groups/ExperimentalGate";
 import { RoundBanner } from "@/components/groups/RoundBanner";
 import { whenIdle } from "@/lib/idle";
 import { IconBunker, IconCoins, IconGroups, IconMarket } from "@/components/kit/bunker-icons";
-import { ChanceMark } from "@/components/kit/ChanceMark";
+import { ChanceMark, StarMark } from "@/components/kit/ChanceMark";
+import { useCredits } from "@/components/harness/Credits";
 import { ScreenSwap } from "@/components/kit/motion";
 import { IconBrowser, IconDesk, IconHistory, IconRefresh, IconSettings } from "@/components/kit/house-icons";
 import { DeriveGlyph, HyperliquidGlyph, PolymarketGlyph } from "@/components/kit/Marks";
 import { useBunker } from "@/components/providers/BunkerProvider";
-import { lookSrc } from "@/lib/harness";
+import { lookSrc, starCount } from "@/lib/harness";
 import type { BrowserState } from "@shared/ipc";
 import { UpdatePlace, useUpdate } from "@/desktop/AppUpdate";
 import { BrowserPanel, BrowserPlace, useBrowser } from "@/desktop/BrowserPanel";
@@ -111,9 +112,21 @@ function PlaceRow({ p, path }: { p: Place; path: string }) {
   );
 }
 
+/** Stars, with how many are left after it: the way to Plans and usage, in the same spot as on the web. */
+function StarsPlace({ on }: { on: boolean }) {
+  const { credits } = useCredits({ quiet: true });
+  return (
+    <Link href="/agents/plans" className="place place-stars" aria-current={on ? "page" : undefined}>
+      <StarMark size={20} />
+      <span>Stars</span>
+      <span className="place-count">{credits ? starCount(credits.stars) : null}</span>
+    </Link>
+  );
+}
+
 /** Agents, right under Home and set apart: in full ink, with the team's faces after it, as on the web. */
 function AgentsPlace({ path }: { path: string }) {
-  const on = path.startsWith("/agents") && !IMPROVE.on(path) && !MARKET.on(path);
+  const on = path.startsWith("/agents") && !IMPROVE.on(path) && !MARKET.on(path) && !under("/agents/plans")(path);
   return (
     <Link href="/agents" className="place place-agents" aria-current={on ? "page" : undefined}>
       <IconDesk size={20} />
@@ -149,6 +162,7 @@ function Side({ path, browser }: { path: string; browser: BrowserState | null })
       <div className="side-foot">
         <nav className="places" aria-label="More">
           <UpdatePlace u={update} />
+          {b.session?.phase === "signed-in" ? <StarsPlace on={under("/agents/plans")(path)} /> : null}
           {LOWER.map((p) => <PlaceRow key={p.href} p={p} path={path} />)}
         </nav>
         {b.session?.phase === "signed-in" ? (

@@ -399,73 +399,62 @@
 .rail-foot-links a:hover {
   color: var(--color-ink);
 }
-/* In a chat whose credits ran out: one line, and the top-up. */
+/*
+ * In a chat whose Stars ran out: Chief with its empty pouch, what happened in a line, then the desktop app (the way on
+ * that needs no Stars) and buying more. The same card, without Chief, asks whether Stars may answer while the owner's
+ * computer is away.
+ */
 .credits-out {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  width: min(540px, calc(100% - 36px));
+  gap: 4px 14px;
+  width: min(560px, calc(100% - 36px));
   margin: 16px 0 0 36px;
-  padding: 12px 12px 12px 16px;
-  border-radius: 16px;
+  padding: 14px 18px 16px 12px;
+  border-radius: 18px;
   background: var(--color-surface-2);
+}
+.credits-out.is-plain,
+.credits-out.is-waiting {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px 18px 16px;
+}
+.credits-out-puff {
+  align-self: center;
+}
+.credits-out-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.credits-out-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.credits-out-line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-ink-3);
+  text-wrap: pretty;
+}
+.credits-out.is-plain .credits-out-line {
+  color: var(--color-ink);
 }
 .credits-out-acts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
-}
-.credits-out p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--color-ink);
-}
-
-/* A top-up's amount: three picks and one of your own. */
-.topup-picks {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 4px 0 14px;
-}
-.topup-pick {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: 48px;
-  padding: 0 10px;
-  border-radius: 14px;
-  background: var(--color-surface-2);
-  font-size: 16px;
-  font-weight: 550;
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
-  transition: background-color 0.18s ease, color 0.18s ease;
-}
-.topup-pick:hover {
-  background: var(--color-surface-3);
-}
-.topup-pick.is-on {
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-}
-.topup-pick.is-own input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-}
-.topup-pick.is-own input::placeholder {
-  color: inherit;
-  opacity: 0.6;
+  gap: 6px 16px;
+  margin-top: 8px;
 }
 
 /* A room's faces, a small huddle: the lead in front. */
@@ -665,11 +654,20 @@
   height: 14px;
   flex: none;
 }
+/* The agent's rules at a glance: its lock, then a few words. */
 .chat-rules {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   color: var(--color-ink-3);
   white-space: nowrap;
+}
+.chat-rules svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 .chat .chat-log {
   gap: 0;
@@ -906,10 +904,13 @@
     margin: 8px 0 0 -11px;
   }
 }
-/* Under Chief's word that the AI credits run low or ran out: the top-up, or that one is on its way. */
-.credits-note-top {
-  align-self: flex-start;
-  margin-top: 2px;
+/* Under Chief's word that the Stars run low or ran out: the desktop app and buying more, or that some are on the way. */
+.credits-note-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 4px;
 }
 .credits-note {
   margin: 0;

@@ -32,7 +32,7 @@ export default function HistoryPage() {
       ) : (
         <div className="empty history-empty">
           <Puff who="chief" pose="idle" size={150} />
-          <p className="t-line">Deposits, top ups and withdrawals show here, with every step they took.</p>
+          <p className="t-line">Nothing here yet</p>
           <button type="button" className="pill pill-ink" onClick={() => ui.open({ kind: "deposit" })}>Deposit</button>
         </div>
       )}

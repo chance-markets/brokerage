@@ -166,7 +166,7 @@ export function useChat(target: ChatTarget, _visitor = false, onSettled?: () => 
   }), [key, base, thread, api, load, set]);
 
   /** Let the chat go on: a reply owed (the owner's last words, a new agent's hello, someone due in a room). */
-  // The web's chat can hand a turn to the owner's computer, or answer with AI credits when it's off; here, this
+  // The web's chat can hand a turn to the owner's computer, or answer with Stars when it's off; here, this
   // computer is the one, so the options are accepted and change nothing.
   const drive = useCallback(async (_o: { credits?: boolean } = {}) => {
     set({ error: null });
@@ -222,7 +222,7 @@ export function useChat(target: ChatTarget, _visitor = false, onSettled?: () => 
 
   /**
    * The owner's answer: a yes or no, or a reply to an agent's question. A turn running here takes it and goes on by
-   * itself. Otherwise, signed in, it was a step Brokerage ran (a web chat on AI credits) that waits in the chat on
+   * itself. Otherwise, signed in, it was a step Brokerage ran (a web chat on Stars) that waits in the chat on
    * the account: it's answered there, as the web answers it, and the agent goes on here.
    */
   const answer = useCallback(async (callId: string, a: { approve: boolean } | { reply: string }) => {
