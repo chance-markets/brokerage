@@ -18,7 +18,14 @@ export default defineConfig({
   },
   renderer: {
     root: resolve(import.meta.dirname, "src/renderer"),
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      // The window can open at any of the app's places (a notification's chat, when the window was closed), so its
+      // own files are asked for from the app's root, never beside the place: electron-vite makes them relative to the
+      // page in a build, and from /agents/chief that's /agents/assets/…, which isn't there.
+      { name: "files-from-root", config: () => ({ base: "/" }) },
+      react(),
+      tailwindcss(),
+    ],
     resolve: {
       // Order matters: the more specific names first.
       alias: [
