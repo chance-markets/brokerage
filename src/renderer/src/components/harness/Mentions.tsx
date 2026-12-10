@@ -68,7 +68,7 @@ const COMMANDS: Pick[] = [
   { key: "c-remember", group: "Agent", label: "/remember", sub: "Teach it something for next time", insert: "/remember " },
   { key: "c-new", group: "Here", label: "/new", sub: "Start a fresh chat", run: "new" },
   { key: "c-settings", group: "Here", label: "/settings", sub: "This agent's settings", run: "settings" },
-  { key: "c-plans", group: "Here", label: "/plans", sub: "Plans and hosting", run: "plans" },
+  { key: "c-plans", group: "Here", label: "/plans", sub: "Your Stars, plans and usage", run: "plans" },
   { key: "c-improve", group: "Here", label: "/improve", sub: "Self Improvement", run: "improve" },
 ];
 

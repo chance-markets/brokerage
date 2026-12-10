@@ -298,7 +298,7 @@ function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visito
       {visitor ? null : (
         <div className="rail-foot">
           <div className="rail-foot-links">
-            <Link href="/agents/plans">Hosting</Link>
+            <Link href="/agents/plans">Plans and usage</Link>
           </div>
         </div>
       )}

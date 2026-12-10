@@ -182,7 +182,7 @@ export default function Home() {
               b.balanceError ? <span className="balance-wait">Can&apos;t read it right now</span> : <><Skeleton w={300} h={56} r={14} className="balance-skel" /><span className="sr-only">Reading your balance</span></>
             ) : <Amount value={usd6(b.balance6)} />}
           </span>
-          {inbound6 > 0n ? <span className="balance-sub">{usd6(inbound6)} on its way in</span> : empty ? <span className="balance-sub">Deposit from any wallet to begin.</span> : null}
+          {inbound6 > 0n ? <span className="balance-sub">{usd6(inbound6)} on its way in</span> : null}
         </div>
         <div className="balance-actions">
           <button type="button" className="pill pill-ink" onClick={() => ui.open({ kind: "deposit" })}>Deposit</button>

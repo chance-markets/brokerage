@@ -1,5 +1,6 @@
 "use client";
 
+import { StarMark } from "@/components/kit/ChanceMark";
 import { IconNext } from "@/components/kit/house-icons";
 import { ChainMark, DeriveMark, HyperliquidMark, NetworkMark, PapertradeMark, PolymarketMark, SpotMark } from "@/components/kit/Marks";
 import { Puff } from "@/components/kit/Puff";
@@ -34,7 +35,7 @@ function MoveMark({ m, logo }: { m: MoveView; logo?: LogoOf }) {
     case "sldeposit":
       return <NetworkMark chain="solana" size={32} />;
     case "solsend":
-      return m.desk ? <Puff who="chief" size={32} /> : <NetworkMark chain="solana" size={32} />;
+      return m.pays === "stars" ? <StarMark size={26} /> : m.desk ? <Puff who="chief" size={32} /> : <NetworkMark chain="solana" size={32} />;
     case "nideposit":
       if (m.near) return <TokenOnChain d={m.near} size={32} />;
       break;

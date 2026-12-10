@@ -1,139 +1,503 @@
-/* ── the plans: what Hosted adds, the three ways to run agents compared, and Hosted's payment behind a confirmation ── */
+/* ── Plans and usage: your Stars, the ways to run the team side by side, what the Stars paid for, and paying ── */
 .page.plans {
-  gap: 28px;
+  gap: 26px;
 }
-.plans-head {
+
+/* A Star, beside a count of them: the mark's own star, in Chance's ultramarine (white on the dark page). */
+.star-mark {
+  flex: none;
+  color: light-dark(var(--color-accent-v), #ffffff);
+}
+/* The star stands on the line the digits stand on, like a currency sign; bigger counts lift it to the digits' middle. */
+.stars {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+.stars > .star-mark {
+  position: relative;
+  top: 0.05em;
+}
+
+/* The free Stars: a short track, the part still left filled in ink, how many it is beside it. */
+.free-meter {
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 4px 0;
-  text-align: center;
+  min-width: 0;
 }
-.plans-title {
-  max-width: 20ch;
-  font-size: 34px;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+.free-meter-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 64px;
+  max-width: 240px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-4);
 }
-.plans-line {
-  max-width: 46ch;
-  text-wrap: pretty;
+.free-meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  transition: width 0.5s var(--ease);
 }
-.plans-adds {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
-  padding: 6px;
-  border-radius: var(--radius-v2);
-  background: var(--color-surface-2);
-}
-.plans-add {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 12px;
-  padding: 16px 18px;
-}
-.plans-add-icon {
-  padding-top: 1px;
-  color: var(--color-ink);
-}
-.plans-add-icon svg {
-  width: 20px;
-  height: 20px;
-}
-.plans-add-title {
-  display: block;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--color-ink);
-}
-.plans-add-line {
-  display: block;
-  margin-top: 3px;
+.free-meter-words {
+  flex: none;
   font-size: 14px;
-  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
   color: var(--color-ink-3);
-  text-wrap: pretty;
+  white-space: nowrap;
 }
-.plans-compare {
-  overflow-x: auto;
+
+/* Your Stars: how many are left, big, then the free ones' meter, then buying more. */
+.stars-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 36px;
+  padding: 22px 22px 22px 28px;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-2);
+}
+.stars-card-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stars-card-n {
+  gap: 12px;
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+.stars-card-n > .star-mark {
+  top: -0.11em;
+}
+.stars-card-label {
+  font-size: 15px;
+  color: var(--color-ink-3);
+}
+.stars-card-meter .free-meter-track {
+  max-width: 280px;
+}
+
+/*
+ * The ways, side by side: one table on the group's grey, each with Chief at its machine on top. The desktop app's
+ * column is lit (white, or a lit step on the dark page) from its picture to its button, one shape.
+ */
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ways-title {
+  padding: 0 4px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+.ways-island {
+  --lit: light-dark(var(--color-surface-1), var(--color-surface-3));
   padding: 6px;
   border-radius: var(--radius-v2);
   background: var(--color-surface-2);
 }
-.plans-compare table {
+.ways table {
   width: 100%;
-  min-width: 560px;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
 }
-.plans-compare th,
-.plans-compare td {
+.ways th,
+.ways td {
   padding: 12px 16px;
-  text-align: left;
-  vertical-align: top;
   font-size: 15px;
-  line-height: 1.4;
+  line-height: 1.42;
+  text-align: center;
+  vertical-align: top;
 }
-.plans-compare thead th {
-  padding-top: 16px;
-  padding-bottom: 12px;
+.ways .ways-corner {
+  width: 150px;
 }
-.plans-compare tbody th {
+.ways thead th {
+  padding: 18px 14px 14px;
   font-weight: 400;
+}
+.ways-puff {
+  display: block;
+  width: 118px;
+  height: 118px;
+  margin: -6px auto 2px;
+  user-select: none;
+}
+.ways-name {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+.ways-best {
+  display: block;
+  margin-top: 3px;
   font-size: 14px;
   color: var(--color-ink-3);
 }
-.plans-compare tbody td {
+.ways tbody th {
+  padding-left: 18px;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--color-ink-3);
+}
+.ways tbody td {
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.ways .is-app {
+  background: var(--lit);
+}
+.ways thead th.is-app {
+  border-radius: 20px 20px 0 0;
+}
+.ways tbody tr:last-child td.is-app {
+  border-radius: 0 0 20px 20px;
+}
+/* The foot: what to do about each, on one line across. */
+.ways-acts td {
+  padding: 10px 14px 20px;
+  vertical-align: middle;
+}
+.ways-acts th {
+  padding: 0;
+}
+.ways-get {
+  max-width: 100%;
+}
+.ways-here,
+.ways-soon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--pill);
+  font-size: 15px;
+}
+.ways-here {
+  font-weight: 500;
   color: var(--color-ink);
 }
-/* Hosted's column: a step lighter, as one shape from its name to its last row. */
-.plans-compare .is-hosted {
-  background: light-dark(var(--color-surface-1), var(--color-surface-3));
+.ways-soon {
+  color: var(--color-ink-3);
 }
-.plans-compare thead th.is-hosted {
-  border-radius: 16px 16px 0 0;
+
+/*
+ * On a phone the three stay side by side, narrower; each row's name takes its own line above them, and the lit
+ * column's tone runs through those lines too, so the app's column stays one shape.
+ */
+@media (max-width: 720px) {
+  .ways-island {
+    padding: 4px;
+  }
+  .ways table,
+  .ways thead,
+  .ways tbody {
+    display: block;
+  }
+  .ways tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ways .ways-corner {
+    display: none;
+  }
+  .ways th,
+  .ways td {
+    padding: 4px 6px 12px;
+    font-size: 14px;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+  .ways thead th {
+    padding: 12px 6px 10px;
+  }
+  .ways-puff {
+    width: 84px;
+    height: 84px;
+    margin-top: -4px;
+  }
+  .ways-name {
+    font-size: 15px;
+  }
+  .ways-best {
+    font-size: 13px;
+  }
+  .ways tbody th {
+    grid-column: 1 / -1;
+    padding: 10px 10px 4px;
+    font-size: 13px;
+    background: linear-gradient(to right, transparent calc(100% / 3), var(--lit) calc(100% / 3) calc(200% / 3), transparent calc(200% / 3));
+  }
+  .ways-acts th {
+    padding: 0;
+  }
+  .ways-acts td {
+    padding: 8px 6px 14px;
+  }
+  .ways-acts .pill {
+    width: 100%;
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 14px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .ways-here,
+  .ways-soon {
+    font-size: 14px;
+  }
+  .stars-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 20px 18px 20px 22px;
+  }
+  .stars-card-meter {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .stars-card-n {
+    font-size: 44px;
+  }
 }
-.plans-compare tbody tr:last-child td.is-hosted {
-  border-radius: 0 0 16px 16px;
+
+/* What the Stars paid for: the sum and the span, a column a day, then each agent's share. */
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 24px 20px;
+  border-radius: var(--radius-v2);
+  background: var(--color-surface-2);
 }
-.plans-name {
-  display: block;
-  font-size: 16px;
+.usage-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.usage-head .tabs {
+  background: var(--color-surface-3);
+}
+.usage-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.usage-n {
+  font-size: 34px;
   font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
   color: var(--color-ink);
 }
-.plans-here {
-  display: block;
-  min-height: 1.3em;
-  margin-top: 2px;
-  font-size: 13px;
+.usage-title {
+  font-size: 16px;
   font-weight: 400;
   color: var(--color-ink-3);
 }
-.plans-act {
+/* While another span is read, what's there stays, quieter: no flash, no jump. */
+.usage.is-reading .chart,
+.usage.is-reading .usage-agents {
+  opacity: 0.5;
+}
+.usage .chart,
+.usage .usage-agents {
+  transition: opacity 0.2s ease;
+}
+.usage-agents {
+  margin-top: 2px;
+}
+/* Here each agent's bar runs the width that's left after its name, so the shares read as one chart. */
+.usage .usage-row {
+  grid-template-columns: 28px minmax(0, 150px) minmax(0, 1fr) 56px;
+}
+.usage .usage-bar {
+  height: 8px;
+}
+.usage .usage-none {
+  margin: 0;
+}
+@media (max-width: 720px) {
+  .usage {
+    padding: 20px 18px 18px;
+  }
+  .usage .usage-row {
+    grid-template-columns: 28px minmax(0, 1fr) 96px 40px;
+  }
+}
+
+/* The days: the scale's numbers on the left, three quiet lines, a column a day grown from the bottom line. */
+.chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 168px auto;
+  column-gap: 12px;
+}
+.chart-ticks {
+  position: relative;
+  min-width: 2ch;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-3);
+  text-align: right;
+}
+.chart-ticks > span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  line-height: 1;
+}
+.chart-plot {
+  position: relative;
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.chart-plot:focus-visible {
+  outline-offset: 6px;
+}
+.chart-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--color-edge-2);
+  pointer-events: none;
+}
+.chart-cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+}
+/* A day's slot is the whole height (that's what the pointer finds); its column, 24px at most, stands on the line. */
+.chart-col {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.chart-bar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(24px, calc(100% - 2px));
+  border-radius: 4px 4px 0 0;
+  background: var(--color-ink-3);
+  transform: translateX(-50%);
+  transition: background-color 0.15s ease;
+}
+.chart-col.is-on .chart-bar {
+  background: var(--color-ink);
+}
+.chart-col.is-on::before {
+  content: "";
+  position: absolute;
+  inset: 0 1px;
+  border-radius: 6px;
+  background: var(--wash-hover);
+}
+.chart-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-float);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.chart-tip[data-edge="start"] {
+  transform: translateX(-12px);
+}
+.chart-tip[data-edge="end"] {
+  transform: translateX(calc(-100% + 12px));
+}
+.chart-tip strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.chart-tip span {
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.chart-x {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+
+/* Packs of Stars to buy: how many, big, and what it costs under it. */
+.star-packs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+.star-pack {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding-bottom: 16px;
-  text-align: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
-.plans-act .t-line {
-  max-width: 52ch;
+.star-pack:hover {
+  background: var(--color-surface-3);
 }
-.plans-soon {
-  font-size: 15px;
+.star-pack-n {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.star-pack-usd {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
   color: var(--color-ink-3);
+  transition: color 0.18s ease;
 }
-.plans-paying {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.star-pack.is-on {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
 }
+.star-pack.is-on .star-pack-usd {
+  color: light-dark(rgb(255 255 255 / 0.72), rgb(18 18 17 / 0.7));
+}
+.star-pack.is-on .star-mark {
+  color: currentColor;
+}
+
 /* The payment, spelled out. */
 .pay-facts {
   display: flex;
@@ -180,11 +544,12 @@
 .pay-final {
   margin-top: 14px;
 }
-@media (max-width: 640px) {
-  .plans-adds {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .plans-title {
-    font-size: 28px;
+
+@media (prefers-reduced-motion: reduce) {
+  .free-meter-fill,
+  .chart-bar,
+  .usage .chart,
+  .usage .usage-agents {
+    transition: none;
   }
 }

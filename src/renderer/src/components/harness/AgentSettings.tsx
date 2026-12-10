@@ -16,9 +16,10 @@ import { useBunker } from "@/components/providers/BunkerProvider";
 import { cx } from "@/lib/cx";
 import { CATEGORIES, LOOKS, type Access } from "@/harness/types";
 import { MAX_MOVE, MIN_MOVE, MOVE_WINDOWS, coinName, isAlert, scheduleWords, windowWords } from "@/harness/schedule";
-import { APPS, lookSrc, rulesWords, whenShort, zone, type AgentView, type ConnectorView, type ConnectorsAnswer, type ListingView, type PracticeView, type Routine, type Schedule, type SkillView } from "@/lib/harness";
+import { APPS, lookSrc, whenShort, zone, type AgentView, type ConnectorView, type ConnectorsAnswer, type ListingView, type PracticeView, type Routine, type Schedule, type SkillView } from "@/lib/harness";
 import { useBrowserPings } from "@/components/groups/Notify";
 import { AgentEngine } from "./AgentEngine";
+import { rulesShort } from "./AgentRules";
 import { ConnectorForm, ConnectorMark, TRUST_OPTS, connectorLine, hasMark, makerOf } from "./ConnectorBits";
 
 type Page = "look" | "instructions" | "rules" | "skills" | "connectors" | "research" | "venues" | "routines" | "share";
@@ -184,7 +185,7 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
               <Row icon={<IconRefresh />} label="Lessons" value={lessons == null ? null : count(lessons, "lesson", "lessons")} href="/agents/improve" />
             </Group>
             <Group title="Does">
-              <Row icon={<IconLock />} label="Access and limits" value={rulesWords(agent)} onClick={() => setPage("rules")} />
+              <Row icon={<IconLock />} label="Access and limits" value={rulesShort(agent)} onClick={() => setPage("rules")} />
               <Row icon={<IconSwap />} label="Where it trades" value={venuesWords(agent)} onClick={() => setPage("venues")} />
               <Row icon={<IconClock />} label="Routines and alerts" value={routinesWords(agent)} onClick={() => setPage("routines")} />
               <Row icon={<IconUpRight />} label="Share in the marketplace" onClick={() => setPage("share")} />
@@ -474,7 +475,7 @@ function Practice({ agent, onSaved }: { agent: AgentView; onSaved: (a: AgentView
   const n = v.ideas.length;
   const tally = !n ? "no ideas yet" : `${n} ${n === 1 ? "idea" : "ideas"}${v.told ? `, ${v.up} up, ${signed(v.total)} if made` : ""}`;
   const line = !v.started
-    ? "Its first week of routines is practice: you rate its trades before it makes any"
+    ? "A practice week first: you rate its trades"
     : v.practicing ? `Practice week, ${v.daysLeft} ${v.daysLeft === 1 ? "day" : "days"} left · ${tally}`
     : n ? `Practice done · ${tally}` : "Practice done";
   const end = async () => {
@@ -729,7 +730,7 @@ function VenuesPart({ agent, value, onChange }: { agent: AgentView; value: Venue
 
   return (
     <div className="set-part vn-part">
-      <p className="t-small">The first that lists a market trades it; the next only when it doesn't.</p>
+      <p className="t-small">Tried in this order</p>
       {VENUE_CATEGORIES.map((k) => {
         const conn = (id: string) => usable.find((c) => c.id === id) ?? null;
         const label = (id: string) => (id === BROKERAGE ? k.brokerage : conn(id)?.name ?? null);

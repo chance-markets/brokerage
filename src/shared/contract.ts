@@ -49,7 +49,7 @@ export interface DesktopMe {
   hosting: { active: boolean };
   /** The balance in USDC base units (6 decimals), when the server gives it. */
   balance6?: string | null;
-  /** Where the account's agents think: its own AI (this computer answers its web chats) or AI credits. */
+  /** Where the account's agents think: its own AI (this computer answers its web chats) or Stars. */
   aiSource?: { own: boolean; fallback: "ask" | "credits" };
 }
 

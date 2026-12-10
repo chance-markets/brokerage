@@ -151,8 +151,8 @@ function NearDepositForm({ open, origins, onStarted }: { open: boolean; origins:
 
   const problem = !units ? "Enter an amount" : asks && !back ? `Enter your ${from.chainName} address` : blocked ?? (!quote ? "Finding the price" : null);
   const minutes = quote ? Math.max(1, Math.ceil(quote.seconds / 60)) : null;
-  // With a refund field on screen its label says where it goes back; otherwise one line does.
-  const returns = asks ? "" : `If it can't go through, it comes back to ${REFUND_PLACE[from.refund as Exclude<NearOrigin["refund"], "address">]}.`;
+  // Where it comes back if it can't go through: the refund field when it needs an address, otherwise a row of the quote.
+  const returns = asks ? null : REFUND_PLACE[from.refund as Exclude<NearOrigin["refund"], "address">];
 
   const submit = async () => {
     if (busy || problem || !units) return;
@@ -202,19 +202,28 @@ function NearDepositForm({ open, origins, onStarted }: { open: boolean; origins:
       </label>
       {asks ? (
         <label className="field">
-          <span className="field-label">If it can&apos;t go through, send it back to</span>
+          <span className="field-label">Refund address</span>
           <input className="input" placeholder={`Your ${from.addressHint}`} value={refund} onChange={(e) => { setRefund(e.target.value); setErr(null); }} spellCheck={false} autoComplete="off" />
         </label>
       ) : null}
       {quote && units ? (
         <div className="quote">
+          <dl className="facts">
+            <dt>Takes</dt>
+            <dd className="is-quiet">About {minutes} min</dd>
+            {returns ? (
+              <>
+                <dt>Refunds to</dt>
+                <dd className="is-quiet">{returns}</dd>
+              </>
+            ) : null}
+          </dl>
           <div className="quote-lands">
             <span>Lands in your balance, about</span>
             <b>{usd6(quote.lands6)}</b>
           </div>
         </div>
       ) : null}
-      {minutes || returns ? <p className="t-small sn-line">{minutes ? `In your balance about ${minutes} min after it arrives.` : ""}{minutes && returns ? " " : ""}{returns}</p> : null}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       {err ? <p className="form-error" role="alert">{err}</p> : null}
       <div className="actions">
@@ -261,23 +270,21 @@ export function NearDepositBox({ near }: { near: NearDepositView }) {
         <div className="receive">
           <code className="receive-addr">{near.address}</code>
           <div className="receive-foot">
-            <span className="t-small">{near.chainName} only, from any wallet or exchange.</span>
+            <span className="t-small">{near.chainName} only</span>
             <Copy text={near.address} label="Copy the address" />
           </div>
         </div>
         {near.memo ? (
           <div className="receive">
-            <span className="t-small">With this memo, or it can&apos;t be matched to you</span>
             <code className="receive-addr">{near.memo}</code>
             <div className="receive-foot">
-              <span className="t-small">Paste it in the memo field.</span>
+              <span className="t-small">Memo (required)</span>
               <Copy text={near.memo} label="Copy the memo" />
             </div>
           </div>
         ) : null}
         <p className="t-small sn-line">
-          {left > 0 ? `Send it before ${clock(near.deadline)}. ` : "This address has run out: get a new one. "}
-          At least {near.minIn} {near.symbol}; more is fine.
+          {left > 0 ? `Send before ${clock(near.deadline)} · at least ${near.minIn} ${near.symbol}` : "This address has run out. Get a new one."}
         </p>
       </div>
     </div>

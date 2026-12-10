@@ -192,17 +192,10 @@
 .improve-set .row {
   min-height: 72px;
 }
-.improve-opt.is-stack {
-  flex-wrap: wrap;
-  row-gap: 12px;
-}
-.improve-opt.is-stack .row-text {
-  flex: 1 1 320px;
-}
 .improve-opt .tabs {
   background: var(--color-surface-3);
 }
-/* An option's line says what it does in full: it wraps, never trails off. */
+/* An option's line wraps, never trails off. */
 .improve-opt .row-sub {
   white-space: normal;
   overflow: visible;

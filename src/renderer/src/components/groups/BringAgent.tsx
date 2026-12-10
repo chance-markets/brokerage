@@ -76,7 +76,7 @@ export function BringAgent({ open, group, onClose, onDone }: { open: boolean; gr
       open={open}
       onClose={onClose}
       title={step === "who" ? "Bring your agent" : "What it does with a call"}
-      line={step === "who" ? "It reads what you write here and trades your calls, from your own balance." : mode === "new" ? "It asks for your yes before each trade." : "It keeps the access and limits it has on your desk."}
+      line={step === "who" ? "It trades your calls from your own balance." : mode === "new" ? "It asks for your yes before each trade." : "Same access and limits as on your desk."}
     >
       {step === "who" ? (
         <form className="g-form" onSubmit={next}>
@@ -113,7 +113,7 @@ export function BringAgent({ open, group, onClose, onDone }: { open: boolean; gr
               ))}
             </div>
           ) : (
-            <p className="t-small">You have no agents yet. Make a new one for the group instead.</p>
+            <p className="t-small">No agents yet. Make a new one.</p>
           )}
           {err ? <p className="form-error" role="alert">{err}</p> : null}
           <div className="actions">

@@ -324,7 +324,7 @@ export function OrderTicket({ limitAt }: { limitAt?: { price: number; n: number 
       note = (
         <div className="tk-step">
           <Puff who="chief" pose={topping ? "box" : "pouch"} size={56} />
-          <p>{topping ? "Your top up is on its way. You can trade when it lands." : "Top up from your balance to trade here."}</p>
+          <p>{topping ? "Your top up is on its way" : "Nothing to trade with yet"}</p>
         </div>
       );
       action = topping
@@ -334,7 +334,7 @@ export function OrderTicket({ limitAt }: { limitAt?: { price: number; n: number 
     case "needs-approval":
     case "approving": {
       const waiting = p.trading === "approving";
-      note = <p className="tk-why">Turning on trading lets this browser place trades. It can never withdraw.</p>;
+      note = <p className="tk-why">This browser can trade, never withdraw.</p>;
       action = (
         <button type="button" className="pill pill-lg pill-full pill-ink" aria-busy={waiting || undefined} aria-disabled={waiting || undefined} onClick={enable}>
           {waiting ? <span className="spin" aria-hidden /> : null}Turn on trading

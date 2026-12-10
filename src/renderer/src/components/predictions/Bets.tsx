@@ -40,13 +40,13 @@ export function PmBets() {
       </div>
     );
   } else if (!ready) {
-    body = <p className="pt-note">Your bets show here once your Polymarket account is open.</p>;
+    body = <p className="pt-note">No bets yet</p>;
   } else if (tab === "bets") {
-    body = live?.length ? <Positions rows={live} /> : <p className="pt-note">Your open bets show here.</p>;
+    body = live?.length ? <Positions rows={live} /> : <p className="pt-note">No open bets</p>;
   } else if (tab === "orders") {
-    body = pm.orders!.length ? <Orders rows={pm.orders!} /> : <p className="pt-note">Orders waiting to fill show here.</p>;
+    body = pm.orders!.length ? <Orders rows={pm.orders!} /> : <p className="pt-note">No open orders</p>;
   } else {
-    body = pm.activity!.length ? <History rows={pm.activity!} closed={pm.closed} /> : <p className="pt-note">Every trade and payout shows here.</p>;
+    body = pm.activity!.length ? <History rows={pm.activity!} closed={pm.closed} /> : <p className="pt-note">No trades yet</p>;
   }
 
   return (

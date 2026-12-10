@@ -198,13 +198,13 @@ export interface Message {
   from?: { agentId: string; name: string; delivery: string };
   /** In a room: the agent that wrote it. */
   by?: string;
-  /** It started a turn on one of the account's free messages: the turn's model calls cost it nothing. */
+  /** It started a turn Chance gives (an agent's hello; before Stars, a free message): its model calls cost nothing. */
   free?: boolean;
   /** Pictures the owner put in with it, by id (kept in their own table; see server/harness/pictures). */
   pictures?: string[];
   /** A routine's report: the trades it would have made in its practice week, by id, for the owner to rate. */
   ideas?: string[];
-  /** A note from the host that the AI credits run low, or ran out, with a way to top up. */
+  /** A note from the host that the Stars run low, or ran out, with the ways to go on. */
   credits?: "low" | "out";
 }
 

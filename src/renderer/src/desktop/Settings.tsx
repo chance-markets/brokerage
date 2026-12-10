@@ -1,7 +1,7 @@
 /**
  * This computer's settings, a tab at a time, with the web's tabs in the web's order. General: appearance, usage data
  * and experimental features, then this app's version. Agents: the AI they run on here and their routines; signed in,
- * the AI credits and what the web's chats think on. Account: who's signed in, the wallets the money is in, and
+ * the Stars and what the web's chats think on. Account: who's signed in, the wallets the money is in, and
  * disconnecting this computer. A newer version of the app sits over the tabs until it's in. Each tab fits the window:
  * the list of AIs and the routines open in a dialog of their own.
  */
@@ -75,7 +75,7 @@ export function Settings() {
             </section>
             {signedIn ? (
               <>
-                <section className="venue-group settings-group" aria-label="AI credits">
+                <section className="venue-group settings-group" aria-label="Stars">
                   <AiCredits />
                 </section>
                 <section className="venue-group settings-group" aria-label="Your web chats">
@@ -130,7 +130,7 @@ function Routines() {
   useEffect(() => { void window.brokerage.routines.status().then((r) => setSt({ ...r, next: [...r.next].sort((a, b) => a.at - b.at) })); }, []);
   const next = st?.next[0];
   const line = !st ? null
-    : !st.local ? "They run on Brokerage's servers, with this app closed."
+    : !st.local ? "Your 24/7 machine runs them, with this app closed."
     : !next ? "None yet. Add them in an agent's settings."
     : `They run here while this app is open. Next: ${next.agent}, ${next.routine}, ${when(next.at)}`;
   const text = (

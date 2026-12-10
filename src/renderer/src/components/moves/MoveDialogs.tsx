@@ -15,7 +15,7 @@ import { ChainMark, NearIntentsMark, NetworkMark } from "@/components/kit/Marks"
 import { ApiError, useBunker } from "@/components/providers/BunkerProvider";
 import { usePerps } from "@/components/providers/PerpsProvider";
 import { formatUsd, shortAddress, unitsToDecimal } from "@/lib/format";
-import { CHAIN_IDS, GAS_COIN, NETWORK_NAMES, isActive, moveTitle, type MoveView, type Network, type Quote } from "@/lib/moves";
+import { GAS_COIN, NETWORK_NAMES, isActive, moveTitle, type MoveView, type Network, type Quote } from "@/lib/moves";
 import { Journey, MoveSums } from "./Journey";
 import { AmountField, NetworkPicker, QuoteFacts, typed6, usd6, useQuote } from "./money";
 import { NearDeposit, NearDepositBox, NearSums } from "./NearDeposit";
@@ -133,9 +133,8 @@ const WALLET_KINDS: TabOption<DepositFrom>[] = [
 
 function DepositDialog({ open, onClose, onStarted }: { open: boolean; onClose: () => void; onStarted: (id: string) => void }) {
   const [kind, setKind] = useState<DepositFrom>("solana");
-  const line = kind === "near" ? "Any coin, from any network or exchange. It lands in your balance as USDC." : "USDC into your balance, from a wallet you already use.";
   return (
-    <Dialog open={open} onClose={onClose} title="Deposit" line={line} host={{ who: "chief", pose: "pouch" }}>
+    <Dialog open={open} onClose={onClose} title="Deposit" host={{ who: "chief", pose: "pouch" }}>
       <Tabs value={kind} options={WALLET_KINDS} onChange={setKind} label="Deposit from" fill className="send-to" />
       {kind === "solana" ? <SolanaDeposit open={open} onStarted={onStarted} />
         : kind === "near" ? <NearDeposit open={open} onStarted={onStarted} />
@@ -165,19 +164,7 @@ function EvmDeposit({ open, onStarted }: { open: boolean; onStarted: (id: string
   const { quote, error, blocked } = useQuote("deposit", network ? amount : "", network ?? undefined);
   const [busy, setBusy] = useState<null | "starting" | "switching" | "batch" | "landing" | "approving" | "confirming" | "burning">(null);
   const [err, setErr] = useState<string | null>(null);
-  const [batchable, setBatchable] = useState<boolean | null>(null);
   const address = wallet?.address ?? null;
-
-  // Whether this wallet can allow and deposit in one signature on this network (EIP-5792).
-  useEffect(() => {
-    if (!wallet || !network) { setBatchable(null); return; }
-    let dead = false;
-    setBatchable(null);
-    wallet.getEthereumProvider()
-      .then((p) => canBatch(p as Provider, wallet.address, CHAIN_IDS[network]))
-      .then((ok) => { if (!dead) setBatchable(ok); }, () => { if (!dead) setBatchable(false); });
-    return () => { dead = true; };
-  }, [wallet, network]);
 
   useEffect(() => {
     if (!open) { setAmount(""); setErr(null); setBusy(null); }
@@ -271,7 +258,6 @@ function EvmDeposit({ open, onStarted }: { open: boolean; onStarted: (id: string
   if (!wallet) {
     return (
       <>
-        <p className="field-note">MetaMask, Rabby, Coinbase Wallet or any EVM wallet. You&apos;ll see its USDC on each network.</p>
         <div className="actions">
           <button type="button" className="pill pill-ink pill-lg pill-full" onClick={() => connectWallet({ walletChainType: "ethereum-only" })}>Connect a wallet</button>
         </div>
@@ -287,9 +273,6 @@ function EvmDeposit({ open, onStarted }: { open: boolean; onStarted: (id: string
     : busy === "confirming" ? "Waiting for the allowance to confirm"
     : busy === "burning" ? (needsAllowance ? "2 of 2: confirm the deposit" : "Confirm in your wallet")
     : problem ?? `Deposit ${usd6(a)}`;
-  const signatures = !a || !needsAllowance || batchable === null ? null
-    : batchable ? "One signature: your wallet allows the USDC and deposits it together."
-    : "Two signatures: first allow USDC, then the deposit. The second waits until the first has landed.";
   const empty = !!rows && NETWORKS.every((n) => (rows[n]?.usdc6 ?? 0n) === 0n);
 
   return (
@@ -318,12 +301,11 @@ function EvmDeposit({ open, onStarted }: { open: boolean; onStarted: (id: string
           disabled: !!rows && (rows[n]?.usdc6 ?? 0n) === 0n,
         }))}
       />
-      {empty ? <p className="field-note">No USDC on these networks in this wallet yet.</p> : null}
+      {empty ? <p className="field-note">No USDC in this wallet</p> : null}
       {network ? (
         <>
           <AmountField value={amount} onChange={(v) => { setAmount(v); setErr(null); }} max6={has?.usdc6 ?? null} autoFocus />
           {quote && a ? <QuoteFacts quote={quote} landsLabel="Lands in your balance" /> : null}
-          {signatures ? <p className="t-small sn-line">{signatures}</p> : null}
           {error ? <p className="form-error" role="alert">{error}</p> : null}
         </>
       ) : null}
@@ -352,10 +334,9 @@ const SEND_TO: TabOption<SendTo>[] = [
 function SendDialog({ open, onClose, onStarted, onDeposit }: { open: boolean; onClose: () => void; onStarted: (id: string) => void; onDeposit: () => void }) {
   const b = useBunker();
   const [where, setWhere] = useState<SendTo>("solana");
-  const line = where === "near" ? "From your balance, as any coin on any network." : "USDC from your balance, to anyone.";
   return (
-    <Dialog open={open} onClose={onClose} title="Send" line={line}>
-      {b.balance6 === 0n ? <EmptyBalance then="send" onDeposit={onDeposit} onStarted={onStarted} /> : (
+    <Dialog open={open} onClose={onClose} title="Send">
+      {b.balance6 === 0n ? <EmptyBalance onDeposit={onDeposit} onStarted={onStarted} /> : (
         <>
           <Tabs value={where} options={SEND_TO} onChange={setWhere} label="Send to" fill className="send-to" />
           {where === "evm" ? <EvmSend open={open} onStarted={onStarted} />
@@ -467,16 +448,12 @@ const INBOUND = new Set<MoveView["kind"]>(["deposit", "sldeposit", "withdraw", "
  * An empty balance has one thing to do first: deposit. If a deposit is already on its way, say so and offer to show it
  * instead.
  */
-function EmptyBalance({ then, onDeposit, onStarted }: { then: string; onDeposit: () => void; onStarted: (id: string) => void }) {
+function EmptyBalance({ onDeposit, onStarted }: { onDeposit: () => void; onStarted: (id: string) => void }) {
   const b = useBunker();
   const coming = b.moves.find((m) => INBOUND.has(m.kind) && isActive(m));
   return (
     <>
-      <p className="t-body">
-        {coming
-          ? `Money is on its way into your balance. You can ${then} once it lands.`
-          : `Your balance is empty. Deposit from any wallet first, then ${then} from it.`}
-      </p>
+      <p className="t-body">{coming ? "Money is on its way into your balance." : "Your balance is empty."}</p>
       <div className="actions">
         {coming ? (
           <button type="button" className="pill pill-ink pill-lg pill-full" onClick={() => onStarted(coming.id)}>See where it is</button>
@@ -513,7 +490,7 @@ function VenueDialog({ kind, open, onClose, onStarted, onDeposit }: { kind: "top
   const have = top
     ? inBalance(b)
     : most6 != null
-      ? (most6 > 0n ? `Up to ${usd6(most6)} can leave Hyperliquid now, after its fees` : "Nothing is free to withdraw right now")
+      ? (most6 > 0n ? `Up to ${usd6(most6)} can leave now` : "Nothing to withdraw right now")
       : (p.account ? `${formatUsd(p.account.withdrawable)} on Hyperliquid` : null);
   const submit = () => { if (!problem && a) void start({ kind, amount: unitsToDecimal(a, 6) }); };
 
@@ -522,10 +499,9 @@ function VenueDialog({ kind, open, onClose, onStarted, onDeposit }: { kind: "top
       open={open}
       onClose={onClose}
       title={top ? "Top up Hyperliquid" : "Withdraw from Hyperliquid"}
-      line={top ? "From your balance into your trading account." : "Back into your balance."}
       host={top ? { who: "trader", pose: "working" } : { who: "chief", pose: "pouch" }}
     >
-      {top && b.balance6 === 0n && onDeposit ? <EmptyBalance then="top up" onDeposit={onDeposit} onStarted={onStarted} /> : <>
+      {top && b.balance6 === 0n && onDeposit ? <EmptyBalance onDeposit={onDeposit} onStarted={onStarted} /> : <>
       <AmountField value={amount} onChange={setAmount} max6={most6 ?? (quote?.max6 ? BigInt(quote.max6) : null)} autoFocus />
       {have ? <p className="field-note">{have}</p> : null}
       {quote && a ? <QuoteFacts quote={quote} landsLabel={top ? "Lands on Hyperliquid" : "Lands in your balance"} /> : null}
@@ -566,7 +542,7 @@ function PolymarketDialog({ kind, open, onClose, onStarted, onDeposit }: { kind:
   }, [open, kind, api]);
   const a = typed6(amount);
   const problem = !a ? "Enter an amount" : blocked ?? (!quote ? "Checking fees" : null);
-  const have = most6 == null ? null : add ? inBalance(b) : most6 > 0n ? `Up to ${usd6(most6)} can leave Polymarket now` : "Nothing is free to withdraw right now";
+  const have = most6 == null ? null : add ? inBalance(b) : most6 > 0n ? `Up to ${usd6(most6)} can leave now` : "Nothing to withdraw right now";
   const submit = () => { if (!problem && a) void start({ kind, amount: unitsToDecimal(a, 6) }); };
 
   return (
@@ -574,18 +550,17 @@ function PolymarketDialog({ kind, open, onClose, onStarted, onDeposit }: { kind:
       open={open}
       onClose={onClose}
       title={add ? "Add to Polymarket" : "Withdraw from Polymarket"}
-      line={add ? "From your balance into your Polymarket account." : "Back into your balance."}
       host={add ? { who: "trader", pose: "working" } : { who: "chief", pose: "pouch" }}
     >
       {going ? (
         // One move with the Polymarket account at a time: show the one on its way rather than refuse a second.
         <>
-          <p className="t-body">{going.kind === "pmdeposit" ? `${usd6(going.amount6)} is on its way into Polymarket.` : `${usd6(going.amount6)} is on its way out of Polymarket.`} You can {add ? "add more" : "withdraw again"} once it lands.</p>
+          <p className="t-body">{going.kind === "pmdeposit" ? `${usd6(going.amount6)} is on its way into Polymarket.` : `${usd6(going.amount6)} is on its way out of Polymarket.`}</p>
           <div className="actions">
             <button type="button" className="pill pill-ink pill-lg pill-full" onClick={() => onStarted(going.id)}>See where it is</button>
           </div>
         </>
-      ) : add && b.balance6 === 0n && onDeposit ? <EmptyBalance then="add to Polymarket" onDeposit={onDeposit} onStarted={onStarted} /> : <>
+      ) : add && b.balance6 === 0n && onDeposit ? <EmptyBalance onDeposit={onDeposit} onStarted={onStarted} /> : <>
         <AmountField value={amount} onChange={setAmount} max6={most6 ?? (quote?.max6 ? BigInt(quote.max6) : null)} autoFocus />
         {have ? <p className="field-note">{have}</p> : null}
         {quote && a ? <QuoteFacts quote={quote} landsLabel={add ? "Lands on Polymarket" : "Lands in your balance"} /> : null}
@@ -605,12 +580,12 @@ function PolymarketDialog({ kind, open, onClose, onStarted, onDeposit }: { kind:
 /* ── Accounts of their own (Options, Papertrade): between the balance and the account ── */
 
 const ACCOUNT_KINDS: AccountKind[] = ["ptdeposit", "ptwithdraw", "dvdeposit", "dvwithdraw"];
-/** Each account's words: its name, what the account is called in a sentence, and which way the money goes. */
-const ACCOUNTS: Record<AccountKind, { name: string; account: string; add: boolean; pair: AccountKind }> = {
-  ptdeposit: { name: "Papertrade", account: "Papertrade account", add: true, pair: "ptwithdraw" },
-  ptwithdraw: { name: "Papertrade", account: "Papertrade account", add: false, pair: "ptdeposit" },
-  dvdeposit: { name: "Options", account: "options account", add: true, pair: "dvwithdraw" },
-  dvwithdraw: { name: "Options", account: "options account", add: false, pair: "dvdeposit" },
+/** Each account's name, and which way the money goes. */
+const ACCOUNTS: Record<AccountKind, { name: string; add: boolean; pair: AccountKind }> = {
+  ptdeposit: { name: "Papertrade", add: true, pair: "ptwithdraw" },
+  ptwithdraw: { name: "Papertrade", add: false, pair: "ptdeposit" },
+  dvdeposit: { name: "Options", add: true, pair: "dvwithdraw" },
+  dvwithdraw: { name: "Options", add: false, pair: "dvdeposit" },
 };
 
 /**
@@ -636,7 +611,7 @@ function AccountDialog({ kind, open, onClose, onStarted, onDeposit }: { kind: Ac
   }, [open, kind, api]);
   const a = typed6(amount);
   const problem = !a ? "Enter an amount" : blocked ?? (!quote ? "Checking fees" : null);
-  const have = most6 == null ? null : add ? inBalance(b) : most6 > 0n ? `Up to ${usd6(most6)} is free to leave ${v.name} now` : "Nothing is free to withdraw right now";
+  const have = most6 == null ? null : add ? inBalance(b) : most6 > 0n ? `Up to ${usd6(most6)} can leave now` : "Nothing to withdraw right now";
   const submit = () => { if (!problem && a) void start({ kind, amount: unitsToDecimal(a, 6) }); };
 
   return (
@@ -644,18 +619,17 @@ function AccountDialog({ kind, open, onClose, onStarted, onDeposit }: { kind: Ac
       open={open}
       onClose={onClose}
       title={add ? `Add to ${v.name}` : `Withdraw from ${v.name}`}
-      line={add ? `From your balance into your ${v.account}.` : "Back into your balance."}
       host={add ? { who: "trader", pose: "working" } : { who: "chief", pose: "pouch" }}
     >
       {going ? (
         // One move with the account at a time: show the one on its way rather than refuse a second.
         <>
-          <p className="t-body">{ACCOUNTS[going.kind as AccountKind]?.add ? `${usd6(going.amount6)} is on its way into ${v.name}.` : `${usd6(going.amount6)} is on its way out of ${v.name}.`} You can {add ? "add more" : "withdraw again"} once it lands.</p>
+          <p className="t-body">{ACCOUNTS[going.kind as AccountKind]?.add ? `${usd6(going.amount6)} is on its way into ${v.name}.` : `${usd6(going.amount6)} is on its way out of ${v.name}.`}</p>
           <div className="actions">
             <button type="button" className="pill pill-ink pill-lg pill-full" onClick={() => onStarted(going.id)}>See where it is</button>
           </div>
         </>
-      ) : add && b.balance6 === 0n && onDeposit ? <EmptyBalance then={`add to ${v.name}`} onDeposit={onDeposit} onStarted={onStarted} /> : <>
+      ) : add && b.balance6 === 0n && onDeposit ? <EmptyBalance onDeposit={onDeposit} onStarted={onStarted} /> : <>
         <AmountField value={amount} onChange={setAmount} max6={most6 ?? (quote?.max6 ? BigInt(quote.max6) : null)} autoFocus />
         {have ? <p className="field-note">{have}</p> : null}
         {quote && a ? <QuoteFacts quote={quote} landsLabel={add ? `Lands in ${v.name}` : "Lands in your balance"} /> : null}
@@ -702,7 +676,7 @@ function MoveDialog({ id, onClose }: { id: string | null; onClose: () => void })
       open={!!id && !!m}
       onClose={onClose}
       title={m ? moveTitle(m) : ""}
-      line={m ? (m.status === "done" ? (m.dest?.back && m.note ? m.note : "Done.") : m.status === "failed" ? (m.near ? "It couldn't go through." : m.stops.some((x) => x.state === "stopped") ? (m.stops.some((x) => x.state === "done") ? "It stopped partway." : "It stopped.") : m.note ?? "This stopped.") : m.status === "waiting" ? (m.near ? "Send it from any wallet or exchange." : "Waiting for your wallet.") : "On its way. You can close this; it keeps going.") : null}
+      line={m ? (m.status === "done" ? (m.dest?.back && m.note ? m.note : null) : m.status === "failed" ? (m.near ? "It couldn't go through." : m.stops.some((x) => x.state === "stopped") ? (m.stops.some((x) => x.state === "done") ? "It stopped partway." : "It stopped.") : m.note ?? "This stopped.") : m.status === "waiting" && !m.near ? "Waiting for your wallet." : null) : null}
       host={{ who: "chief", pose: m?.dest?.back ? "shrug" : pose }}
     >
       {m ? (

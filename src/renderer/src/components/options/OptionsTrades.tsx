@@ -48,7 +48,7 @@ export function OptionsTrades() {
 
   let body: ReactNode;
   if (o.trading === "needs-funds" || o.trading === "opening") {
-    body = <p className="pt-note">{o.trading === "opening" ? "Your account opens when your first deposit lands." : "Add money, then your options show here."}</p>;
+    body = <p className="pt-note">{o.trading === "opening" ? "Your account opens when your deposit lands" : "No options yet"}</p>;
   } else if (!p) {
     body = (
       <div className="pt-skel" aria-busy="true" aria-label="Reading your options">
@@ -56,13 +56,13 @@ export function OptionsTrades() {
       </div>
     );
   } else if (tab === "positions") {
-    body = p.positions.length ? <Positions rows={p.positions} /> : <p className="pt-note">Options you hold show here.</p>;
+    body = p.positions.length ? <Positions rows={p.positions} /> : <p className="pt-note">No options held</p>;
   } else if (tab === "history") {
     body = <History />;
   } else if (!p.orders) {
     body = <p className="pt-note">Turn trading on to see your orders here.</p>;
   } else {
-    body = p.orders.length ? <Orders rows={p.orders} /> : <p className="pt-note">Orders waiting on the book show here.</p>;
+    body = p.orders.length ? <Orders rows={p.orders} /> : <p className="pt-note">No open orders</p>;
   }
 
   return (
@@ -252,7 +252,6 @@ function CloseDialog({ pos, onClose }: { pos: DvPosition | null; onClose: () => 
       open={!!pos}
       onClose={onClose}
       title={now ? `Close your ${shortOf(now.name)}` : "Close"}
-      line={how === "limit" ? "It waits for your price." : "At the best prices on the book, now."}
     >
       <Tabs value={how} options={HOW} onChange={(v) => { setHow(v); setErr(null); }} label="How to close" fill />
       {/* The price unfolds under the choice, so the dialog grows into it instead of jumping. */}
@@ -373,7 +372,7 @@ function History() {
     ...h.trades.map((t) => ({ key: `t:${t.id}`, at: t.at, t, s: null })),
     ...h.settlements.map((s) => ({ key: `s:${settlementKey(s)}`, at: s.expiry * 1000, t: null, s })),
   ].sort((a, z) => z.at - a.at);
-  if (!rows.length) return <p className="pt-note">Options you trade, and the ones you hold until they expire, show here.</p>;
+  if (!rows.length) return <p className="pt-note">No trades yet</p>;
   return (
     <>
       <table className="pt">

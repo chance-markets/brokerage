@@ -612,6 +612,11 @@
 .model-row:disabled {
   cursor: default;
 }
+/* A model that waits for bought Stars: its name and cost a step back, its line saying why. */
+.model-row.is-locked .model-name,
+.model-row.is-locked .model-cost {
+  opacity: 0.45;
+}
 .model-text {
   display: flex;
   flex: 1;
@@ -671,18 +676,7 @@
   font-size: 14px;
 }
 
-/* What the credits paid for: the sum, then each agent's share as a bar beside its face. */
-.usage-dialog .tabs {
-  align-self: flex-start;
-}
-.usage-total {
-  margin: 16px 0 6px;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink);
-}
+/* What the Stars paid for, on Plans and usage: each agent's share as a bar beside its face. */
 .usage-none {
   margin: 18px 0 6px;
   color: var(--color-ink-3);
@@ -734,6 +728,14 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--color-ink-2);
+}
+
+/* Stars in Settings: how many are left, the free ones' meter under it. */
+.settings-stars .free-meter {
+  margin-top: 8px;
+}
+.settings-stars .row-sub .stars {
+  gap: 4px;
 }
 
 /* The theme choice: its track is a step off the group it sits in. On a phone it takes the row under the words. */

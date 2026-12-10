@@ -76,11 +76,11 @@ export function PositionsPanel() {
       </div>
     );
   } else if (tab === "trades") {
-    body = a.positions.length ? <Trades rows={a.positions} orders={a.orders} /> : <p className="pt-note">Your open trades show here.</p>;
+    body = a.positions.length ? <Trades rows={a.positions} orders={a.orders} /> : <p className="pt-note">No open trades</p>;
   } else if (tab === "orders") {
-    body = a.orders.length || a.twaps.length ? <Orders rows={a.orders} twaps={a.twaps} /> : <p className="pt-note">Orders waiting to fill show here.</p>;
+    body = a.orders.length || a.twaps.length ? <Orders rows={a.orders} twaps={a.twaps} /> : <p className="pt-note">No open orders</p>;
   } else {
-    body = a.fills.length ? <History rows={a.fills} /> : <p className="pt-note">Every fill shows here once you&apos;ve traded.</p>;
+    body = a.fills.length ? <History rows={a.fills} /> : <p className="pt-note">No trades yet</p>;
   }
 
   return (
@@ -270,7 +270,6 @@ function CloseDialog({ open, onClose }: { open: { kind: "market" | "limit" | "tp
       open={!!open}
       onClose={onClose}
       title={pos ? `Close your ${name} ${pos.side}` : `Close ${name}`}
-      line={limit ? "It waits for your price, and it only ever closes." : "At the market price, now."}
     >
       {limit ? (
         <label className="tk-field" htmlFor={id + "-px"}>
@@ -358,7 +357,7 @@ function TpslDialog({ coin, onClose }: { coin: string | null; onClose: () => voi
   };
 
   return (
-    <Dialog open={!!coin} onClose={onClose} title="Take profit and stop loss" line={pos && shown ? `For your ${p.nameOf(shown)} ${pos.side}. Leave one empty to remove it.` : null}>
+    <Dialog open={!!coin} onClose={onClose} title="Take profit and stop loss" line={pos && shown ? `For your ${p.nameOf(shown)} ${pos.side}` : null}>
       <div className="tk-pair">
         <label className="tk-field" htmlFor={id + "-tp"}>
           <span className="tk-label">Take profit</span>

@@ -66,7 +66,7 @@ export function OcTrades({ logo }: { logo: (t: { chain: OcChain; address: string
       ) : (
         <div className="sp-swaps-empty">
           <Puff who="chief" pose="idle" size={64} />
-          <p className="t-small">Trades you make show up here.</p>
+          <p className="t-small">No trades yet</p>
         </div>
       )}
     </section>

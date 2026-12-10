@@ -27,8 +27,10 @@ export interface MoveView {
   awaitingWallet: boolean;
   /** A network fee the move charges, where it has one. */
   networkFee6: string | null;
-  /** A month of an agent desk's hosting. */
+  /** A payment to Chance for the agents: a month of an agent desk's hosting, or what `pays` says it bought. */
   desk?: boolean;
+  /** What that payment bought: Stars, or a month of the 24/7 machine. */
+  pays?: "stars" | "machine";
   /** A trade: what went in (base units), and what it bought, or the least it buys until it lands. */
   swap: { sell: SwapSide & { amount: string }; buy: SwapSide & { amount: string | null; least: string } } | null;
   /** A deposit from another network: the coin and where to send it while it waits, and where it goes back if it can't go through. */
@@ -96,7 +98,7 @@ export const isActive = (m: MoveView) => (m.status === "running" || m.status ===
 export const isListed = (m: MoveView) => m.status !== "cancelled" && !m.awaitingWallet;
 
 /** What each kind is called, as a person would say it. */
-export function moveTitle(m: Pick<MoveView, "kind" | "network"> & { swap?: MoveView["swap"]; desk?: boolean; near?: MoveView["near"]; dest?: MoveView["dest"] }): string {
+export function moveTitle(m: Pick<MoveView, "kind" | "network"> & { swap?: MoveView["swap"]; desk?: boolean; pays?: MoveView["pays"]; near?: MoveView["near"]; dest?: MoveView["dest"] }): string {
   switch (m.kind) {
     case "deposit": return `Deposit from ${m.network ? NETWORK_NAMES[m.network] : "your wallet"}`;
     case "sldeposit": return "Deposit from Solana";
@@ -104,7 +106,7 @@ export function moveTitle(m: Pick<MoveView, "kind" | "network"> & { swap?: MoveV
     case "topup": return "Top up Hyperliquid";
     case "withdraw": return "Withdraw from Hyperliquid";
     case "send": return `Send to ${m.network ? NETWORK_NAMES[m.network] : "a wallet"}`;
-    case "solsend": return m.desk ? "Agent desk hosting" : "Send on Solana";
+    case "solsend": return m.pays === "stars" ? "Buy Stars" : m.pays === "machine" ? "24/7 machine" : m.desk ? "Agent desk hosting" : "Send on Solana";
     case "nisend": return m.dest ? `Send ${m.dest.symbol} on ${m.dest.chainName}` : "Send through NEAR Intents";
     case "pmdeposit": return "Add to Polymarket";
     case "pmwithdraw": return "Withdraw from Polymarket";

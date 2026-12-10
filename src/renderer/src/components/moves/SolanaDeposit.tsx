@@ -42,10 +42,10 @@ function YourAddress() {
   const copy = () => navigator.clipboard?.writeText(wallet).then(() => setCopied(true), () => undefined);
   return (
     <div className="receive">
-      <span className="t-small">Send USDC on Solana to your address</span>
+      <span className="t-small">Your Solana address</span>
       <code className="receive-addr">{wallet}</code>
       <div className="receive-foot">
-        <span className="t-small">USDC only. It&apos;s in your balance as soon as it lands.</span>
+        <span className="t-small">USDC only</span>
         <button type="button" className="text-action" onClick={copy}>
           {copied ? <IconCheck /> : <IconCopy />}
           {copied ? "Copied" : "Copy"}
@@ -127,7 +127,6 @@ export default function SolanaDeposit({ open, onStarted }: { open: boolean; onSt
     return (
       <>
         <YourAddress />
-        <p className="field-note">Or connect Phantom, Solflare, Backpack or any Solana wallet. No SOL needed.</p>
         <div className="actions">
           <button type="button" className="pill pill-ink pill-lg pill-full" onClick={() => connectWallet({ ...CONNECT, walletList: [...CONNECT.walletList] })}>Connect a wallet</button>
         </div>
@@ -160,7 +159,7 @@ export default function SolanaDeposit({ open, onStarted }: { open: boolean; onSt
           </span>
         </div>
       </div>
-      {has === 0n ? <p className="field-note">No USDC on Solana in this wallet yet.</p> : (
+      {has === 0n ? <p className="field-note">No USDC in this wallet</p> : (
         <>
           <AmountField value={amount} onChange={(v) => { setAmount(v); setErr(null); }} max6={has ?? null} autoFocus />
           {quote && a ? <QuoteFacts quote={quote} landsLabel="Lands in your balance" /> : null}
