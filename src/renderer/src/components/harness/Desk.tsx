@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { IconDown, IconFind, IconPlus } from "@/components/kit/house-icons";
+import { Fold, ScreenSwap, Steady } from "@/components/kit/motion";
 import { Popover } from "@/components/kit/Popover";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { cx } from "@/lib/cx";
 import { agentHref, lookSrc, roomHref, whenShort, type AgentView, type ChatRef, type RoomView, type TeamView } from "@/lib/harness";
 import { Chat } from "./Chat";
+import { chatKey, seedChat } from "./chatCache";
 import { RoomFaces, RoomPeople } from "./Rooms";
 import { visitorApi } from "./useChat";
 
@@ -136,7 +138,7 @@ function Section({ name, count, folded, onFold, add, children }: { name: string;
         </button>
         {add ? <button type="button" className="rail-add" aria-label={add.label} onClick={add.onClick}><IconPlus /></button> : null}
       </div>
-      {folded ? null : <div className="rail-list">{children}</div>}
+      <Fold open={!folded}><div className="rail-list">{children}</div></Fold>
     </section>
   );
 }
@@ -285,12 +287,27 @@ export function Desk({ at, visitor = false }: { at: DeskAt; visitor?: boolean })
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const target = "room" in at ? { room: at.room } : { agent: at.agent, thread: at.chat ?? null };
   const key = "room" in at ? `room:${at.room}` : `${at.agent}:${at.chat ?? ""}`;
+  // A chat opened for the first time shows its agent (or room) from the list beside it at once, its words once read.
+  if (lastRead && lastRead.visitor === visitor) {
+    if ("room" in at) {
+      const r = lastRead.rooms.find((x) => x.id === at.room);
+      if (r) seedChat(chatKey(target, visitor), { room: r });
+    } else {
+      const a = lastRead.agents.find((x) => x.id === at.agent || x.starter === at.agent);
+      if (a) seedChat(chatKey(target, visitor), { agent: a });
+    }
+  }
   // Agents opens here next time.
   useEffect(() => { if (!visitor) rememberChat("room" in at ? roomHref(at.room) : `/agents/${at.agent}${at.chat ? `/${at.chat}` : ""}`); }, [key, visitor]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="desk">
-      <Rail at={at} visitor={visitor} working={working} version={version} onChanged={bump} />
-      <Chat key={key} target={target} visitor={visitor} onActivity={bump} onWorking={setWorking} />
+      {/* Moving between chats, the agents down the side hold still and the chat swaps in beside them. */}
+      <Steady name="desk-rail">
+        <Rail at={at} visitor={visitor} working={working} version={version} onChanged={bump} />
+      </Steady>
+      <ScreenSwap key={key}>
+        <Chat key={key} target={target} visitor={visitor} onActivity={bump} onWorking={setWorking} />
+      </ScreenSwap>
     </div>
   );
 }

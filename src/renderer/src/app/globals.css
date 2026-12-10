@@ -1101,3 +1101,67 @@
     animation: none;
   }
 }
+
+/* ── motion ── */
+/*
+ * Moving between screens (React starts a View Transition for each move): the screen you leave fades where it was and
+ * the next one rises into place, while what stays (the sidebar, the agents down the side of a chat, a chat's head and
+ * its box) holds still and only crossfades what changed in it. Nothing here hides the page itself: these are the
+ * browser's pictures of it, gone the moment the move is done.
+ */
+::view-transition-old(*.screen-out) {
+  animation: screen-out 0.14s ease-out both;
+}
+::view-transition-new(*.screen-in) {
+  animation: screen-in 0.26s var(--ease) both;
+}
+::view-transition-group(*.steady) {
+  animation-duration: 0.2s;
+  animation-timing-function: var(--ease);
+}
+@keyframes screen-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Something that opens under its line grows open and folds shut. Folded, it takes no room and nothing in it can be
+   reached; the cut around what's inside leaves room for focus rings. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.26s var(--ease),
+    visibility 0s linear 0.26s;
+}
+.fold.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.26s var(--ease),
+    visibility 0s;
+}
+.fold-in {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold,
+  .fold.is-open {
+    transition: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

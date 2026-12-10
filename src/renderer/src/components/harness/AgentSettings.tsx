@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check } from "@/components/kit/Check";
+import { rise } from "@/components/kit/motion";
 import { Tabs } from "@/components/kit/Tabs";
 import { IconBack, IconBrowser, IconCheck, IconClock, IconClose, IconDelete, IconDown, IconEdit, IconFind, IconKey, IconLock, IconNext, IconPlus, IconRefresh, IconSwap, IconUpRight } from "@/components/kit/house-icons";
 import { IconCoins } from "@/components/kit/bunker-icons";
@@ -86,8 +87,18 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
   const [lessons, setLessons] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
   const body = useRef<HTMLDivElement>(null);
-  // Each page opens at its top.
+  // Each page opens at its top, and slides in from the side it's on: deeper from the right, back from the left.
   useEffect(() => { body.current?.scrollTo({ top: 0 }); }, [page]);
+  const shownPage = useRef(page);
+  // Closed, it forgets the page it was on, so it opens again at its start without a flash of the last one.
+  useEffect(() => { if (!open) setPage(null); }, [open]);
+  useLayoutEffect(() => {
+    if (shownPage.current === page) return;
+    shownPage.current = page;
+    rise(body.current, { x: page ? 18 : -18, y: 0, origin: "50% 50%", ms: 240 });
+  }, [page]);
+  // The panel slides in beside the chat each time it opens.
+  const slideIn = useCallback((el: HTMLElement | null) => { if (el) rise(el, { x: 22, y: 0, origin: "100% 50%", ms: 280 }); }, []);
   useEffect(() => { if (open) { setD(agent); setPage(null); setErr(null); setState("idle"); } }, [open, agent.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // What Self Improvement taught this agent (its own lessons and the whole team's).
   useEffect(() => {
@@ -135,7 +146,7 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
 
   if (!open) return null;
   return (
-    <aside className="set-panel" aria-label={`${agent.name}'s settings`}>
+    <aside ref={slideIn} className="set-panel" aria-label={`${agent.name}'s settings`}>
       <header className="set-head">
         {page ? (
           <button type="button" className="set-back" onClick={() => setPage(null)}><IconBack />Settings</button>
