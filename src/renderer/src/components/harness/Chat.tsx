@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, memo, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ChanceMark } from "@/components/kit/ChanceMark";
 import { Dialog } from "@/components/kit/Dialog";
 import { IconBack, IconCheck, IconClose, IconDown, IconMore, IconNext, IconPlus, IconSettings, IconUpRight } from "@/components/kit/house-icons";
@@ -482,11 +482,14 @@ function QueuedMessage({ q, onRemove, fresh }: { q: { text: string; pictures: st
 /** The owner's words, in their bubble. Sent just now, they settle in from the box below. */
 const MINE = { y: 16, scale: 0.96, origin: "100% 100%", ms: 300 } as const;
 
+/** No pictures: one list for every message without them, so a bubble that didn't change isn't drawn again. */
+const NO_PICTURES: string[] = [];
+
 /**
  * The owner's words. One sent from a chat's opening questions carries the question's name (`fly`): the question flies
- * up into the conversation as the welcome gives way.
+ * up into the conversation as the welcome gives way. Drawn again only when what it shows changes.
  */
-function Mine({ text, pictures, fresh, fly }: { text: string; pictures: string[]; fresh: boolean; fly: string | null }) {
+const Mine = memo(function Mine({ text, pictures, fresh, fly }: { text: string; pictures: string[]; fresh: boolean; fly: string | null }) {
   const ref = useRise<HTMLDivElement>(fresh && !fly, MINE);
   const bubble = text ? <p className="bubble"><TaggedText text={text} /></p> : null;
   return (
@@ -495,7 +498,7 @@ function Mine({ text, pictures, fresh, fly }: { text: string; pictures: string[]
       {bubble && fly ? <ViewTransition name={fly} share="ask-fly" default="none">{bubble}</ViewTransition> : bubble}
     </div>
   );
-}
+});
 
 /** Something that went wrong, or the way past it: it settles in under the conversation when it shows up. */
 function Trouble({ arriving, children }: { arriving: boolean; children: ReactNode }) {
@@ -666,6 +669,8 @@ function freshRows(items: { key: string; sig: string }[], before: Shown | null):
  * in: a few messages, research only, with the way to sign in whenever something needs an account.
  */
 export function Chat({ target, visitor = false, onActivity, onWorking }: { target: ChatTarget; visitor?: boolean; onActivity?: () => void; onWorking?: (working: boolean) => void }) {
+  // Drawn as written, not by React Compiler: it reads what it drew last (to tell new rows from old) as it draws.
+  "use no memo";
   const { login, api } = useBunker();
   const c = useChat(target, visitor, onActivity);
   useEffect(() => { onWorking?.(c.working); }, [c.working, onWorking]);
@@ -983,7 +988,7 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
 
           {a || room ? rows.map((r, i) => {
             if (r.kind === "mine" || r.kind === "answer") {
-              return <Mine key={rowKey(r)} text={r.text} pictures={r.kind === "mine" ? r.pictures ?? [] : []} fresh={arrived.has(rowKey(r))} fly={i === 0 && flyFrom >= 0 ? `ask-${drawnAs}-${flyFrom}` : null} />;
+              return <Mine key={rowKey(r)} text={r.text} pictures={r.kind === "mine" ? r.pictures ?? NO_PICTURES : NO_PICTURES} fresh={arrived.has(rowKey(r))} fly={i === 0 && flyFrom >= 0 ? `ask-${drawnAs}-${flyFrom}` : null} />;
             }
             if (r.kind === "from") return <FromAgent key={r.key} text={r.text} from={r.from} fresh={arrived.has(r.key)} />;
             const isTail = i === rows.length - 1;

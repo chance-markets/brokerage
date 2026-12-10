@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Amount } from "@/components/kit/Amount";
 import { DeriveMark, HyperliquidMark, PolymarketMark, SpotMark } from "@/components/kit/Marks";
 import { Puff } from "@/components/kit/Puff";
@@ -17,15 +17,29 @@ import { formatUsd } from "@/lib/format";
 import { isActive, isListed } from "@/lib/moves";
 import { loadPositions } from "@/lib/pm/data";
 import { SPOT, sameToken, type OcAccountView, type OcChain, type OcHolding } from "@/lib/oc";
-import { isSpotTrade } from "@/components/oc/useOc";
+import { isSpotTrade, spotSeen } from "@/components/oc/useOc";
 import type { PmAccount } from "@/lib/pm/types";
+import { keep, seen, seenKey } from "@/lib/seen";
+
+/**
+ * A tile's last read for this account: coming back to Home shows it at once, until the read that follows lands. Null
+ * before there's one. A read that failed shows as "unknown", and isn't kept for next time.
+ */
+function useLast<T>(key: string | null): [T | "unknown" | null, (v: T | "unknown") => void] {
+  const [got, setGot] = useState<{ key: string | null; v: T | "unknown" } | null>(null);
+  const show = useCallback((v: T | "unknown") => {
+    if (v !== "unknown") keep(key, v);
+    setGot({ key, v });
+  }, [key]);
+  return [got && got.key === key ? got.v : seen<T>(key) ?? null, show];
+}
 
 /** The Polymarket account at a glance: what it holds (cash and bets), and its open bets. `fresh`: never opened. */
 interface PmGlance { total: number; open: number; won: boolean; ready: boolean; fresh: boolean }
 
 function usePmGlance(): PmGlance | "unknown" | null {
-  const { api, status, moves } = useBunker();
-  const [glance, setGlance] = useState<PmGlance | "unknown" | null>(null);
+  const { api, status, moves, trading, wallet } = useBunker();
+  const [glance, setGlance] = useLast<PmGlance>(seenKey(trading ?? wallet, "home", "pm"));
   // Money arriving in or leaving Polymarket changes it: read again when a move there finishes.
   const done = moves.filter((m) => (m.kind === "pmdeposit" || m.kind === "pmwithdraw") && m.status === "done").length;
   useEffect(() => {
@@ -43,7 +57,7 @@ function usePmGlance(): PmGlance | "unknown" | null {
       }
     })();
     return () => { dead = true; };
-  }, [api, status, done]);
+  }, [api, status, done, setGlance]);
   return glance;
 }
 
@@ -51,8 +65,8 @@ function usePmGlance(): PmGlance | "unknown" | null {
 interface DvGlance { value: number; positions: number; opened: boolean }
 
 function useOptionsGlance(): DvGlance | "unknown" | null {
-  const { api, status, moves } = useBunker();
-  const [glance, setGlance] = useState<DvGlance | "unknown" | null>(null);
+  const { api, status, moves, trading, wallet } = useBunker();
+  const [glance, setGlance] = useLast<DvGlance>(seenKey(trading ?? wallet, "home", "dv"));
   // Money arriving in or leaving Options changes it: read again when a move there finishes.
   const done = moves.filter((m) => (m.kind === "dvdeposit" || m.kind === "dvwithdraw") && m.status === "done").length;
   useEffect(() => {
@@ -67,7 +81,7 @@ function useOptionsGlance(): DvGlance | "unknown" | null {
       () => { if (!dead) setGlance("unknown"); },
     );
     return () => { dead = true; };
-  }, [api, status, done]);
+  }, [api, status, done, setGlance]);
   return glance;
 }
 
@@ -75,25 +89,26 @@ function useOptionsGlance(): DvGlance | "unknown" | null {
 interface OcGlance { usd: number; count: number; held: OcHolding[] }
 
 function useOcGlance(): OcGlance | "unknown" | null {
-  const { api, status, moves } = useBunker();
-  const [glance, setGlance] = useState<OcGlance | "unknown" | null>(null);
+  const { api, status, moves, trading, wallet } = useBunker();
+  // Kept where Spot keeps its own read: whichever of the two read it last shows here at once.
+  const [account, setAccount] = useLast<OcAccountView>(spotSeen(trading ?? wallet));
   // Every trade changes it: read again when one finishes.
   const done = moves.filter((m) => isSpotTrade(m.kind) && m.status === "done").length;
   useEffect(() => {
     if (status !== "ready") return;
     let dead = false;
     api<OcAccountView>("/api/oc").then(
-      (a) => {
-        if (dead) return;
-        // Spot's dollars are the balance itself: only its tokens are its own, worth what the priced ones add up to.
-        if (!a.holdings) { setGlance("unknown"); return; }
-        setGlance({ usd: a.holdings.reduce((t, h) => t + (h.usd ?? 0), 0), count: a.holdings.length, held: a.holdings });
-      },
-      () => { if (!dead) setGlance("unknown"); },
+      (a) => { if (!dead) setAccount(a); },
+      () => { if (!dead) setAccount("unknown"); },
     );
     return () => { dead = true; };
-  }, [api, status, done]);
-  return glance;
+  }, [api, status, done, setAccount]);
+  // Spot's dollars are the balance itself: only its tokens are its own, worth what the priced ones add up to.
+  return useMemo(() => {
+    if (account === null) return null;
+    if (account === "unknown" || !account.holdings) return "unknown";
+    return { usd: account.holdings.reduce((t, h) => t + (h.usd ?? 0), 0), count: account.holdings.length, held: account.holdings };
+  }, [account]);
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;

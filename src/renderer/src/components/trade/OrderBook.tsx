@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IconClose } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { cx } from "@/lib/cx";
@@ -22,7 +22,8 @@ const usd = (v: number) =>
  * A market's order book beside the chart, drawn like the one on Predictions: the lowest asks just above the spread,
  * the best bids just below, each with how deep the book is to that price. Its prices can be grouped into coarser steps
  * (Hyperliquid adds the levels up), and its sizes counted in dollars or in the market's own units, Total running up from
- * the spread. A price clicked becomes the ticket's limit price.
+ * the spread. A price clicked becomes the ticket's limit price, once the book is live: the one last shown, there at
+ * once while the live one comes, is only to look at.
  */
 export function OrderBook({ market, onPrice, onClose }: { market: PerpMarket; onPrice: (price: number) => void; onClose: () => void }) {
   const id = useId();
@@ -33,12 +34,13 @@ export function OrderBook({ market, onPrice, onClose }: { market: PerpMarket; on
   useEffect(() => { setStepAt(0); }, [market.coin]);
   const step = steps[Math.min(stepAt, steps.length - 1)] ?? null;
   const [unit, setUnit] = useBookUnit();
-  const book = usePerpBook(market.coin, step?.group ?? null);
+  const { book, live } = usePerpBook(market.coin, step?.group ?? null);
 
-  // As many whole levels a side as the height allows (never a row cut in half): at least one, at most ten.
+  // As many whole levels a side as the height allows (never a row cut in half): at least one, at most ten. Measured
+  // before the first paint, so a book that's there at once opens at its full height.
   const host = useRef<HTMLElement>(null);
   const [levels, setLevels] = useState(4);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = host.current;
     if (!el) return;
     const fit = () => setLevels(Math.max(1, Math.min(10, Math.floor((el.clientHeight - CHROME) / 2 / ROW))));
@@ -63,7 +65,7 @@ export function OrderBook({ market, onPrice, onClose }: { market: PerpMarket; on
 
   const row = (side: "ask" | "bid", level: [number, number], total: number) => (
     <li key={`${side}${level[0]}`}>
-      <button type="button" className={cx("pm-book-row", side === "ask" ? "is-ask" : "is-bid")} onClick={() => onPrice(level[0])} title={`Limit at ${px(level[0])}`}>
+      <button type="button" className={cx("pm-book-row", side === "ask" ? "is-ask" : "is-bid")} onClick={() => onPrice(level[0])} disabled={!live} title={`Limit at ${px(level[0])}`}>
         <span className="pm-book-depth" style={{ width: `${Math.max(2, Math.round((total / most) * 100))}%` }} aria-hidden />
         <span className="pm-book-px">{px(level[0])}</span>
         <span>{count(amount(level))}</span>

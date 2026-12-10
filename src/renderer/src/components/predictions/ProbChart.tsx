@@ -9,6 +9,11 @@ import { useEffect, useRef, useState } from "react";
 import { AreaSeries, ColorType, CrosshairMode, LineStyle, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { useResolvedTheme } from "@/components/providers/ThemeProvider";
 import { priceHistory, type HistoryRange } from "@/lib/pm/data";
+import { keep, seen, seenKey } from "@/lib/seen";
+
+type Point = { time: number; value: number };
+/** Where a chart's points are kept once read, so coming back to it draws them at once. */
+const pointsKey = (tokenId: string, range: HistoryRange) => seenKey("market", "pm:chart", tokenId, range);
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const two = (n: number) => String(n).padStart(2, "0");
@@ -37,7 +42,10 @@ export function ProbChart({ tokenId, range, live }: { tokenId: string; range: Hi
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<"Area"> | null>(null);
   const last = useRef<number>(0);
-  const [state, setState] = useState<"loading" | "ready" | "empty" | "failed">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "empty" | "failed">(() => {
+    const was = seen<Point[]>(pointsKey(tokenId, range));
+    return !was ? "loading" : was.length ? "ready" : "empty";
+  });
   const theme = useResolvedTheme();
 
   useEffect(() => {
@@ -83,18 +91,23 @@ export function ProbChart({ tokenId, range, live }: { tokenId: string; range: Hi
 
   useEffect(() => {
     const ctl = new AbortController();
-    setState("loading");
+    const k = pointsKey(tokenId, range);
+    const draw = (pts: Point[]) => {
+      const s = series.current;
+      if (!s) return;
+      const off = shift();
+      s.setData(pts.map((p) => ({ time: (p.time + off) as UTCTimestamp, value: p.value * 100 })));
+      last.current = pts.length ? pts[pts.length - 1].time : 0;
+      chart.current?.timeScale().fitContent();
+      setState(pts.length ? "ready" : "empty");
+    };
+    // What this chart showed last time, drawn at once while it's read again; if that read fails, it stays.
+    const was = seen<Point[]>(k);
+    if (was) draw(was);
+    else setState("loading");
     priceHistory(tokenId, range, ctl.signal)
-      .then((pts) => {
-        const s = series.current;
-        if (!s) return;
-        const off = shift();
-        s.setData(pts.map((p) => ({ time: (p.time + off) as UTCTimestamp, value: p.value * 100 })));
-        last.current = pts.length ? pts[pts.length - 1].time : 0;
-        chart.current?.timeScale().fitContent();
-        setState(pts.length ? "ready" : "empty");
-      })
-      .catch((e) => { if (!(e instanceof DOMException && e.name === "AbortError")) setState("failed"); });
+      .then((pts) => { keep(k, pts); if (!ctl.signal.aborted) draw(pts); })
+      .catch((e) => { if (!was && !(e instanceof DOMException && e.name === "AbortError")) setState("failed"); });
     return () => ctl.abort();
   }, [tokenId, range]);
 

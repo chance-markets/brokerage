@@ -511,6 +511,13 @@ a.pm-ev:hover {
 .pm-book-row:hover {
   background: var(--color-surface-2);
 }
+/* The book last shown, there at once while the live one comes: only to look at, so it doesn't offer a price. */
+.pm-book-row:disabled {
+  cursor: default;
+}
+.pm-book-row:disabled:hover {
+  background: none;
+}
 /* Depth: how much is on offer up to this price, filled from the right in the side's own quiet tint. */
 .pm-book-depth {
   position: absolute;

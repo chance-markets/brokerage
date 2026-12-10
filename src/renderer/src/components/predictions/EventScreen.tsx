@@ -10,6 +10,7 @@ import { cx } from "@/lib/cx";
 import { loadEvent, type HistoryRange } from "@/lib/pm/data";
 import type { Quote } from "@/lib/pm/socket";
 import type { PmEvent, PmMarket } from "@/lib/pm/types";
+import { keep, seen, seenKey } from "@/lib/seen";
 import { PmBets } from "./Bets";
 import { EventMark } from "./Find";
 import { OrderBook } from "./OrderBook";
@@ -24,19 +25,26 @@ const RANGES: { label: string; value: HistoryRange }[] = [
   { label: "1H", value: "1h" }, { label: "6H", value: "6h" }, { label: "1D", value: "1d" }, { label: "1W", value: "1w" }, { label: "1M", value: "1m" }, { label: "All", value: "max" },
 ];
 
-/** An event, read now and again every half minute (prices in it move; the live ones come from the socket). */
+/** Where an event is kept once read, so coming back to it shows it at once. */
+const eventKey = (slug: string) => seenKey("market", "pm:event", slug);
+
+/**
+ * An event, read now and again every half minute (prices in it move; the live ones come from the socket). One seen
+ * before shows at once, as it was, while it's read again.
+ */
 function useEvent(slug: string) {
-  const [event, setEvent] = useState<PmEvent | null | undefined>(undefined);
+  const [event, setEvent] = useState<PmEvent | null | undefined>(() => seen<PmEvent>(eventKey(slug)));
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    setEvent(undefined);
+    const k = eventKey(slug);
+    setEvent(seen<PmEvent>(k));
     let stop = false;
     let t: ReturnType<typeof setTimeout> | undefined;
     const ctl = new AbortController();
     const read = async () => {
       try {
         const e = await loadEvent(slug, ctl.signal);
-        if (!stop) { setEvent(e); setError(null); }
+        if (!stop) { setEvent(e); setError(null); if (e) keep(k, e); }
       } catch (e) {
         if (!stop && !(e instanceof DOMException && e.name === "AbortError")) setError(e instanceof Error ? e.message : "Polymarket isn't answering right now.");
       }

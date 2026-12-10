@@ -3,21 +3,29 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { usePerps } from "@/components/providers/PerpsProvider";
 import type { BookGroup, PerpBook } from "@/lib/hl/types";
+import { keep, seen, seenKey } from "@/lib/seen";
 
 /**
- * A market's order book, live off the socket (the whole book on every change), or null until its first snapshot of
- * this grouping.
+ * A market's order book, live off the socket (the whole book on every change). Until its first snapshot of this
+ * grouping, it's the one last shown at this grouping, at once, with `live` false: only to look at, never a price to
+ * trade at. Null when there's neither.
  */
-export function usePerpBook(coin: string | null, group: BookGroup | null): PerpBook | null {
+export function usePerpBook(coin: string | null, group: BookGroup | null): { book: PerpBook | null; live: boolean } {
   const { subscribeBook } = usePerps();
   const [book, setBook] = useState<{ key: string; b: PerpBook } | null>(null);
   const key = `${coin}:${group?.nSigFigs ?? ""}:${group?.mantissa ?? ""}`;
+  const shelf = seenKey("market", "perps:book", key);
   useEffect(() => {
     setBook(null);
     if (!coin) return;
-    return subscribeBook(coin, (b) => setBook({ key, b }), group);
+    return subscribeBook(coin, (b) => {
+      keep(shelf, b);
+      setBook({ key, b });
+    }, group);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return book?.key === key && book.b.coin === coin ? book.b : null;
+  if (book?.key === key && book.b.coin === coin) return { book: book.b, live: true };
+  const last = coin ? seen<PerpBook>(shelf) : undefined;
+  return { book: last?.coin === coin ? last : null, live: false };
 }
 
 /** One way the book can group its prices: the price step, and what Hyperliquid needs to group by it (none: as is). */

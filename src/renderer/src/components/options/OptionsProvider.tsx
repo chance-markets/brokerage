@@ -18,6 +18,7 @@ import { keyLogin, loadKey, newKey, type OptionsKey } from "@/lib/dv/key";
 import { expiryDate, feeEstimate, maxFeePerContract, nameParts, readOption, readTicker, readUnderlyings, shortOf, snap, type DvOption, type DvTicker, type DvUnderlying } from "@/lib/dv/market";
 import { CLOSE_LABEL, heldFor, overRoom, poolOf, POOL_OPEN_MIN, POOL_OPENING_FEE, readPortfolio, type DvOrder, type DvPlaced, type DvPool, type DvPortfolio, type DvSide } from "@/lib/dv/portfolio";
 import { DeriveSocket, DvError } from "@/lib/dv/socket";
+import { keep, seen, seenKey } from "@/lib/seen";
 import { settledWords } from "./placed";
 
 export type DvAccount = { opened: false } | { opened: true; owner: `0x${string}`; subaccountId: number | null };
@@ -42,6 +43,8 @@ export interface Options {
   expiry: number | null;
   setExpiry(e: number): void;
   tickers: Map<string, DvTicker>;
+  /** Whether `tickers` were read this visit: until they are, the chain shows the last ones seen, and nothing quotes. */
+  priced: boolean;
   /** The picked option's book, live. */
   depth: DvBook | null;
   index: number | null;
@@ -87,6 +90,10 @@ const NO_UNDERLYINGS: DvUnderlying[] = [];
 const CURRENCY_KEY = "bunker:options:currency";
 /** Expiries this device has already told about, per account. */
 const SEEN_KEY = (owner: string) => `bunker:options:settled:${owner.toLowerCase()}`;
+/** Where Derive's markets were last seen (the same for every account): back on Options, they show at once while read again. */
+const UNDERLYINGS_SEEN = seenKey("market", "dv:underlyings");
+const chainSeen = (currency: string) => seenKey("market", "dv:chain", currency);
+const pricesSeen = (book: string) => seenKey("market", "dv:prices", book);
 
 /**
  * Tell about expiries this device hasn't told about yet: what each paid, or that it paid nothing. The first time on a
@@ -137,9 +144,12 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
   const b = useBunker();
   const toast = useToast();
   const { api } = b;
+  const who = b.trading ?? b.wallet;
 
-  // The account, read again whenever a move into or out of it finishes.
-  const [account, setAccount] = useState<DvAccount | null>(null);
+  // The account, read again whenever a move into or out of it finishes. Coming back, it shows as it was last time at
+  // once; nothing trades on that until this visit's own read lands (`checked`).
+  const [account, setAccount] = useState<DvAccount | null>(() => seen<DvAccount>(seenKey(who, "dv:account")) ?? null);
+  const [checked, setChecked] = useState(false);
   const [accountError, setAccountError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const settled = b.moves.filter((m) => (m.kind === "dvdeposit" || m.kind === "dvwithdraw") && m.status === "done").length;
@@ -147,9 +157,9 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (b.status !== "ready") return;
     let dead = false;
-    api<DvAccount>("/api/dv").then((a) => { if (!dead) { setAccount(a); setAccountError(null); } }, (e) => { if (!dead) setAccountError(e instanceof Error ? e.message : "Couldn't read your options account."); });
+    api<DvAccount>("/api/dv").then((a) => { if (!dead) { setAccount(a); setChecked(true); setAccountError(null); keep(seenKey(who, "dv:account"), a); } }, (e) => { if (!dead) setAccountError(e instanceof Error ? e.message : "Couldn't read your options account."); });
     return () => { dead = true; };
-  }, [api, b.status, settled, tick]);
+  }, [api, b.status, who, settled, tick]);
   const owner = account?.opened ? account.owner : null;
   const home = account?.opened ? account.subaccountId : null;
 
@@ -163,8 +173,9 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
     return () => s.close();
   }, []);
 
-  // Every underlying with options, its pool and its day: one read for all of them, every half minute.
-  const [underlyings, setUnderlyings] = useState<DvUnderlying[]>(NO_UNDERLYINGS);
+  // Every underlying with options, its pool and its day: one read for all of them, every half minute. Until this
+  // visit's first lands they show as last seen; only this visit's own (`freshUnderlyings`) ever prices or opens a pool.
+  const [freshUnderlyings, setUnderlyings] = useState<DvUnderlying[] | null>(null);
   useEffect(() => {
     if (!socket) return;
     let dead = false;
@@ -172,13 +183,14 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
     const read = async () => {
       try {
         const list = readUnderlyings(await socket.call<unknown>("public/get_all_currencies", {}));
-        if (!dead && list.length) setUnderlyings(list);
+        if (!dead && list.length) { setUnderlyings(list); keep(UNDERLYINGS_SEEN, list); }
       } catch { /* the next read tries again */ }
       if (!dead) t = setTimeout(read, 30_000);
     };
     void read();
     return () => { dead = true; clearTimeout(t); };
   }, [socket]);
+  const underlyings = freshUnderlyings ?? seen<DvUnderlying[]>(UNDERLYINGS_SEEN) ?? NO_UNDERLYINGS;
 
   // The underlying looked at last, set before the first paint (the server, which can't know it, renders ETH); one
   // Derive no longer lists falls back to ETH once the list arrives.
@@ -190,7 +202,8 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
   const setCurrency = useCallback((c: string) => { setPicked(c); try { localStorage.setItem(CURRENCY_KEY, c); } catch {} }, []);
 
   // The currency's options (new listings appear daily: read again every few minutes). Each read carries what it was
-  // for, so a switch never shows the last currency's chain under the new one's name.
+  // for, so a switch never shows the last currency's chain under the new one's name. Until one lands, the chain shows
+  // as it was last seen, less what's expired since.
   const [listed, setListed] = useState<{ currency: string; list: DvOption[] } | null>(null);
   useEffect(() => {
     if (!socket) return;
@@ -201,21 +214,22 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
         const r = await socket.call<{ instruments?: Raw[] }>("public/get_all_instruments", { instrument_type: "option", currency, expired: false, page_size: 1000 });
         const list = (r.instruments ?? []).map(readOption).filter((o): o is DvOption => !!o && o.active);
         list.sort((a, b) => a.expiry - b.expiry || a.strike - b.strike || Number(a.call) - Number(b.call));
-        if (!dead) setListed({ currency, list });
+        if (!dead) { setListed({ currency, list }); keep(chainSeen(currency), list); }
       } catch { /* the next read tries again */ }
       if (!dead) t = setTimeout(read, 5 * 60_000);
     };
     void read();
     return () => { dead = true; clearTimeout(t); };
   }, [socket, currency]);
-  const options = listed?.currency === currency ? listed.list : NO_OPTIONS;
+  const options = listed?.currency === currency ? listed.list : seen<DvOption[]>(chainSeen(currency))?.filter((o) => o.expiry * 1000 > Date.now()) ?? NO_OPTIONS;
 
   const expiries = useMemo(() => [...new Set(options.map((o) => o.expiry))], [options]);
   const [expiryPick, setExpiry] = useState<number | null>(null);
   // Start on the first expiry at least two days out (a weekly, usually), and keep the pick only while it's listed.
   const expiry = expiryPick && expiries.includes(expiryPick) ? expiryPick : expiries.find((e) => e * 1000 - Date.now() > 2 * 86_400_000) ?? expiries[0] ?? null;
 
-  // The expiry's tickers, every few seconds while the tab is visible.
+  // The expiry's tickers, every few seconds while the tab is visible. Until this visit's first read lands, the chain
+  // shows the prices last seen for it; only this visit's own (`freshTickers`) ever quote or go into an order.
   const bookKey = expiry ? `${currency}:${expiry}` : "";
   const [book, setBook] = useState<{ key: string; tickers: Map<string, DvTicker> } | null>(null);
   useEffect(() => {
@@ -227,7 +241,8 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
       if (visible()) {
         try {
           const r = await socket.call<{ tickers?: Record<string, Raw> }>("public/get_tickers", { instrument_type: "option", currency, expiry_date: expiryDate(expiry) });
-          if (!dead) setBook({ key, tickers: new Map(Object.entries(r.tickers ?? {}).map(([k, v]) => [k, readTicker(v)])) });
+          const tickers = new Map(Object.entries(r.tickers ?? {}).map(([k, v]) => [k, readTicker(v)]));
+          if (!dead) { setBook({ key, tickers }); keep(pricesSeen(key), tickers); }
         } catch { /* the next read tries again */ }
       }
       if (!dead) t = setTimeout(read, 4_000);
@@ -235,7 +250,8 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
     void read();
     return () => { dead = true; clearTimeout(t); };
   }, [socket, currency, expiry]);
-  const tickers = book?.key === bookKey ? book.tickers : NO_TICKERS;
+  const freshTickers = book?.key === bookKey ? book.tickers : null;
+  const tickers = freshTickers ?? (bookKey ? seen<Map<string, DvTicker>>(pricesSeen(bookKey)) : undefined) ?? NO_TICKERS;
 
   const under = underlyings.find((u) => u.currency === currency) ?? null;
   const firstIndex = [...tickers.values()].find((x) => x.index)?.index ?? null;
@@ -267,7 +283,7 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
   }, [socket, owner, home]);
 
   const enable = useCallback(async () => {
-    if (!socket || !owner || turningOn) return;
+    if (!socket || !owner || !checked || turningOn) return;
     setTurningOn(true);
     setTradingError(null);
     try {
@@ -280,13 +296,16 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
     } finally {
       setTurningOn(false);
     }
-  }, [socket, owner, api, turningOn]);
-
-  const trading: DvTrading = account === null ? "checking" : !account.opened ? (opening ? "opening" : "needs-funds") : !home ? "opening"
-    : turningOn ? "turning-on" : loggedIn === null ? "checking" : loggedIn ? "ready" : "off";
+  }, [socket, owner, checked, api, turningOn]);
 
   // The account across its pools: its own socket once logged in (with live orders), Derive's public margin view before.
-  const [portfolio, setPortfolio] = useState<DvPortfolio | null>(null);
+  // It waits to know which, so one view never gives way to the other on screen, and a new read never blanks the last.
+  // Coming back, it shows as it was last time at once; only this visit's own reads (`freshPortfolio`) ever trade.
+  const portfolioSeen = seenKey(who, "dv:portfolio");
+  const [got, setGot] = useState<{ owner: string; p: DvPortfolio } | null>(null);
+  const freshPortfolio = got && got.owner === owner ? got.p : null;
+  const portfolio = freshPortfolio ?? seen<DvPortfolio>(portfolioSeen) ?? null;
+  useEffect(() => { if (freshPortfolio) keep(portfolioSeen, freshPortfolio); }, [freshPortfolio, portfolioSeen]);
   const readNow = useRef<() => void>(() => {});
   const readAll = useCallback(async (s: DeriveSocket, wallet: string, withOrders: boolean): Promise<DvPortfolio> => {
     if (withOrders) return readPortfolio(await s.call<unknown>("private/get_all_portfolios", { wallet }), true);
@@ -295,34 +314,39 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
     return readPortfolio(await Promise.all(ids.map((id) => s.call<Raw>("public/margin_watch", { subaccount_id: id }).then((w) => ({ ...w, subaccount_id: id })))), false);
   }, []);
   useEffect(() => {
-    setPortfolio(null);
-    if (!socket || !owner || !home) return;
+    if (!socket || !owner || !home || loggedIn === null) return;
     let dead = false;
     let t: ReturnType<typeof setTimeout> | undefined;
-    const read = async () => {
+    // The first read goes even while the tab is out of view: trading waits for it.
+    const read = async (first?: boolean) => {
       clearTimeout(t);
-      if (visible()) {
+      if (first || visible()) {
         try {
-          const p = await readAll(socket, owner, !!loggedIn);
-          if (!dead) { setPortfolio(p); if (loggedIn) sweep.current(p); }
+          const p = await readAll(socket, owner, loggedIn);
+          if (!dead) { setGot({ owner, p }); if (loggedIn) sweep.current(p); }
         } catch { /* the next read tries again */ }
       }
       if (!dead) t = setTimeout(read, loggedIn ? 15_000 : 10_000);
     };
     readNow.current = () => { clearTimeout(t); t = setTimeout(read, 300); };
-    void read();
+    void read(true);
     return () => { dead = true; clearTimeout(t); };
   }, [socket, owner, home, loggedIn, tick, readAll]);
   // Logged in: every order, fill or balance change in any pool reads the account again.
-  const subIds = portfolio?.subs.map((s) => s.id).join(",") ?? "";
+  const subIds = freshPortfolio?.subs.map((s) => s.id).join(",") ?? "";
   useEffect(() => {
     if (!socket || !loggedIn || !subIds) return;
     const stops = subIds.split(",").flatMap((id) => [`${id}.orders`, `${id}.trades`, `${id}.balances`].map((c) => socket.subscribe(c, () => readNow.current())));
     return () => stops.forEach((s) => s());
   }, [socket, loggedIn, subIds]);
-  // The account as last read, for an order to see what was held and waiting just before it went.
+  // The account as last read this visit, for an order to see what was held and waiting just before it went.
   const latest = useRef<DvPortfolio | null>(null);
-  useEffect(() => { latest.current = portfolio; }, [portfolio]);
+  useEffect(() => { latest.current = freshPortfolio; }, [freshPortfolio]);
+
+  // Nothing trades on what showed from last time: until this visit has read the account, its pools and Derive's
+  // markets itself, it's still being checked, and the ticket's button waits as it does on a first visit.
+  const trading: DvTrading = account === null ? "checking" : !account.opened ? (opening ? "opening" : "needs-funds") : !home ? "opening"
+    : !checked || !freshPortfolio || !freshUnderlyings ? "checking" : turningOn ? "turning-on" : loggedIn === null ? "checking" : loggedIn ? "ready" : "off";
 
   // Closes left waiting must never add up to more than is held, or one would open the other way once what it closed
   // is gone (closed some other way). One found over on two reads a few seconds apart is cancelled, and said so.
@@ -357,18 +381,20 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
 
   // The account's past (trades and expiries), from our server: read when the screen opens, and again when what's held
   // changes (a fill, or an expiry Derive has settled). An expiry that's just gone and isn't in it yet is asked again.
-  const [history, setHistory] = useState<DvHistory | null>(null);
+  // Coming back, it shows as it was last time while it's read.
+  const historySeen = seenKey(who, "dv:history");
+  const [history, setHistory] = useState<DvHistory | null>(() => seen<DvHistory>(historySeen) ?? null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [historyTick, setHistoryTick] = useState(0);
-  const heldKey = portfolio ? portfolio.positions.map((x) => `${x.sub}:${x.name}:${x.amount}`).sort().join("|") : null;
+  const heldKey = freshPortfolio ? freshPortfolio.positions.map((x) => `${x.sub}:${x.name}:${x.amount}`).sort().join("|") : null;
   const expiredHeld = useRef(new Set<string>());
   const retries = useRef(0);
   useEffect(() => {
-    for (const x of portfolio?.positions ?? []) {
+    for (const x of freshPortfolio?.positions ?? []) {
       const at = nameParts(x.name)?.at;
       if (at && at * 1000 <= Date.now()) expiredHeld.current.add(settlementKey(x));
     }
-  }, [portfolio]);
+  }, [freshPortfolio]);
   useEffect(() => {
     if (!owner || heldKey == null) return;
     let dead = false;
@@ -378,6 +404,7 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
         if (dead) return;
         setHistory(h);
         setHistoryError(null);
+        keep(historySeen, h);
         tellSettled(owner, h.settlements, toast);
         const done = new Set(h.settlements.map(settlementKey));
         const held = new Set((latest.current?.positions ?? []).map((x) => settlementKey(x)));
@@ -388,7 +415,7 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
       }, (e) => { if (!dead) setHistoryError(e instanceof Error ? e.message : "Couldn't read your history."); });
     }, 800);
     return () => { dead = true; clearTimeout(t); clearTimeout(again); };
-  }, [api, owner, heldKey, historyTick, toast]);
+  }, [api, owner, heldKey, historyTick, toast, historySeen]);
 
   const pool = useCallback((c: string): DvPool | null => poolOf(underlyings.find((x) => x.currency === c), home, portfolio), [underlyings, home, portfolio]);
 
@@ -441,18 +468,22 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
       const pf = await readAll(socket, owner, true).catch(() => null);
       const s = pf?.subs.filter((x) => (p.sub ? x.id === p.sub : x.universe === p.universe && x.id !== home)).sort((x, z) => z.usdc - x.usdc)[0];
       if (pf && s && s.usdc >= want) {
-        setPortfolio(pf);
+        setGot({ owner, p: pf });
         return { sub: s.id, now: pf };
       }
     }
     throw new Error("Your money is still moving inside Options. Try again in a moment.");
   }, [socket, owner, home, key, readAll]);
 
-  const place = useCallback<Options["place"]>(async ({ option, side, amount, price, type, closes }) => {
-    if (!socket || !owner || !home || !key) throw new Error("Turn trading on first.");
-    // Its own book and price, even for an option of another underlying than the one on screen (closing a position).
-    const t = tickers.get(option.name) ?? readTicker(await socket.call<Raw>("public/get_ticker", { instrument_name: option.name }));
-    const idx = t.index ?? underlyings.find((u) => u.currency === option.currency)?.price ?? null;
+  const place = useCallback<Options["place"]>(async ({ option: shown, side, amount, price, type, closes }) => {
+    if (!socket || !owner || !home || !key || !checked) throw new Error("Turn trading on first.");
+    // An order goes only by what this visit read itself, never by what showed from last time: the option as Derive
+    // lists it now, then its own book and price, even for one of another underlying than the one on screen (closing).
+    const option = listed?.list.find((x) => x.name === shown.name)
+      ?? await socket.call<Raw>("public/get_instrument", { instrument_name: shown.name }).then(readOption).catch(() => null);
+    if (!option) throw new Error("Waiting for Derive's markets. Try again in a moment.");
+    const t = freshTickers?.get(option.name) ?? readTicker(await socket.call<Raw>("public/get_ticker", { instrument_name: option.name }));
+    const idx = t.index ?? freshUnderlyings?.find((u) => u.currency === option.currency)?.price ?? null;
     if (!idx) throw new Error("Waiting for a price. Try again in a moment.");
     const amt = snap(Number(amount), option.step);
     if (Number(amt) < option.minAmount) throw new Error(`The smallest order is ${option.minAmount.toLocaleString("en-US")} ${option.currency}.`);
@@ -464,7 +495,7 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
 
     // The pool it trades in. Away from home, it gets what this order needs first: a new pool opens with enough for a
     // buy, then Derive's own margin check says what the order still leaves short, and that much more moves in.
-    const p = pool(option.currency);
+    const p = freshUnderlyings && freshPortfolio ? poolOf(freshUnderlyings.find((x) => x.currency === option.currency), home, freshPortfolio) : null;
     if (!p) throw new Error("Waiting for Derive's markets. Try again in a moment.");
     let sub = p.sub;
     if (!p.home && !closes) {
@@ -521,7 +552,7 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
     if (filled > 0) return { kind: "part", filled, avgPrice, rests: false, price: limit, trimmed };
     if (status === "cancelled") return { kind: "none" };
     throw new Error(`Derive didn't take that (${String(o.cancel_reason ?? status)}).`);
-  }, [socket, owner, home, key, tickers, underlyings, pool, moveIn]);
+  }, [socket, owner, home, key, checked, listed, freshTickers, freshUnderlyings, freshPortfolio, moveIn]);
 
   const cancel = useCallback(async (o: DvOrder) => {
     if (!socket) return;
@@ -546,10 +577,11 @@ export function OptionsProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => setTick((x) => x + 1), []);
 
+  const priced = !!freshTickers;
   const value = useMemo<Options>(() => ({
-    account, accountError, live, underlyings, currency, setCurrency, options, expiries, expiry, setExpiry, tickers, depth, index, change24h, portfolio, pool,
+    account, accountError, live, underlyings, currency, setCurrency, options, expiries, expiry, setExpiry, tickers, priced, depth, index, change24h, portfolio, pool,
     trading, tradingError, enable, selected, select, place, subscribeBook, cancel, optionNamed, refresh, history, historyError,
-  }), [account, accountError, live, underlyings, currency, setCurrency, options, expiries, expiry, tickers, depth, index, change24h, portfolio, pool, trading, tradingError, enable, selected, select, place, subscribeBook, cancel, optionNamed, refresh, history, historyError]);
+  }), [account, accountError, live, underlyings, currency, setCurrency, options, expiries, expiry, tickers, priced, depth, index, change24h, portfolio, pool, trading, tradingError, enable, selected, select, place, subscribeBook, cancel, optionNamed, refresh, history, historyError]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

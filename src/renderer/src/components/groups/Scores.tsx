@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { signedPct, signedUsd, type ScoresView } from "@/lib/groups";
+import { keep, seen, seenKey } from "@/lib/seen";
 
 type Period = ScoresView["period"];
 type By = ScoresView["by"];
@@ -14,21 +15,22 @@ const tone = (n: number) => (n > 0.004 ? "is-up" : n < -0.004 ? "is-down" : "");
 /**
  * Who leads the group, over a week, a month or all time, in dollars or by return: each person's calls, what they
  * made, how many won and their days in a row, with the group's own score on top. Open trades count at what they're
- * worth now.
+ * worth now. Coming back, the board shows as it was last time at once, while it's read again.
  */
 export function Scores({ groupId, stamp }: { groupId: string; stamp?: number }) {
-  const { api, status } = useBunker();
+  const { api, status, trading, wallet } = useBunker();
+  const who = trading ?? wallet;
   const [period, setPeriod] = useState<Period>("week");
   const [by, setBy] = useState<By>("usd");
-  const [s, setS] = useState<ScoresView | null>(null);
+  const [s, setS] = useState<ScoresView | null>(() => seen<ScoresView>(seenKey(who, "groups:scores", groupId, period, by)) ?? null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     if (status !== "ready") return;
     let dead = false;
     api<ScoresView>(`/api/groups/${encodeURIComponent(groupId)}/scores?period=${period}&by=${by}`)
-      .then((r) => { if (!dead) { setS(r); setErr(null); } }, (e) => { if (!dead) setErr(e instanceof Error ? e.message : "The scores can't be read right now."); });
+      .then((r) => { if (!dead) { setS(r); setErr(null); keep(seenKey(who, "groups:scores", groupId, period, by), r); } }, (e) => { if (!dead) setErr(e instanceof Error ? e.message : "The scores can't be read right now."); });
     return () => { dead = true; };
-  }, [api, status, groupId, period, by, stamp]);
+  }, [api, status, who, groupId, period, by, stamp]);
 
   const shown = (x: { pnl: number; ret: number }) => (by === "pct" ? signedPct(x.ret) : signedUsd(x.pnl));
   return (

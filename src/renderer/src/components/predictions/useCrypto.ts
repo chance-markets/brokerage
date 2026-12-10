@@ -5,8 +5,20 @@ import { useBunker } from "@/components/providers/BunkerProvider";
 import { COINS, INTERVAL_SECS, followAll, windowSlug, windowStart, type Coin, type Interval } from "@/lib/pm/crypto";
 import { loadEvent } from "@/lib/pm/data";
 import type { PmMarket } from "@/lib/pm/types";
+import { keep, seen, seenKey } from "@/lib/seen";
 import { chanceNow } from "./format";
 import { useLiveQuotes } from "./useLive";
+
+type Markets = Partial<Record<Coin, PmMarket | null>>;
+type Prices = Partial<Record<Coin, number>>;
+/** Where each interval's board and the coins' last prices are kept, so coming back shows them at once. */
+const boardKey = (interval: Interval) => seenKey("market", "pm:board", interval);
+const PRICES = seenKey("market", "pm:prices");
+/** The markets last shown for an interval, when they're for this same window (a new window has new markets). */
+const boardOf = (interval: Interval, start: number): Markets => {
+  const was = seen<{ start: number; markets: Markets }>(boardKey(interval));
+  return was?.start === start ? was.markets : {};
+};
 
 /** The current second, ticking: for countdowns and for noticing a window has rolled over. */
 export function useNow(ms = 1_000): number {
@@ -36,25 +48,31 @@ export function useCryptoBoard(interval: Interval): { rows: CoinRow[]; start: nu
   const { token } = useBunker();
   const now = useNow();
   const start = windowStart(interval, now / 1000);
-  const [markets, setMarkets] = useState<Partial<Record<Coin, PmMarket | null>>>({});
-  const [prices, setPrices] = useState<Partial<Record<Coin, number>>>({});
+  // The same window as last time, and the coins' last prices, show at once while they're read again.
+  const [markets, setMarkets] = useState<Markets>(() => boardOf(interval, start));
+  const [prices, setPrices] = useState<Prices>(() => seen<Prices>(PRICES) ?? {});
 
   useEffect(() => {
+    let stop = false;
     const ctl = new AbortController();
-    setMarkets({});
+    let got = boardOf(interval, start);
+    setMarkets(got);
     for (const coin of COINS) {
-      loadEvent(windowSlug(coin, interval, start), ctl.signal)
-        .then((e) => setMarkets((m) => ({ ...m, [coin]: e?.markets[0] ?? null })))
-        .catch(() => setMarkets((m) => ({ ...m, [coin]: null })));
+      loadEvent(windowSlug(coin, interval, start), ctl.signal).then((e) => {
+        if (stop) return;
+        got = { ...got, [coin]: e?.markets[0] ?? null };
+        setMarkets(got);
+        keep(boardKey(interval), { start, markets: got });
+      }, () => { /* what's shown stays; a coin not read yet shows as loading */ });
     }
-    return () => ctl.abort();
+    return () => { stop = true; ctl.abort(); };
   }, [interval, start]);
 
   const ups = useMemo(() => COINS.flatMap((c) => (markets[c] ? [markets[c]!.tokenIds[0]] : [])), [markets]);
   const quotes = useLiveQuotes(ups);
 
   // Prices from the feed, applied at most a few times a second.
-  const pending = useRef<Partial<Record<Coin, number>>>({});
+  const pending = useRef<Prices>({});
   useEffect(() => {
     const stop = followAll(token, (coin, t) => { pending.current[coin] = t.value; });
     const flush = setInterval(() => {
@@ -62,6 +80,7 @@ export function useCryptoBoard(interval: Interval): { rows: CoinRow[]; start: nu
       const next = pending.current;
       pending.current = {};
       setPrices((p) => ({ ...p, ...next }));
+      keep(PRICES, { ...seen<Prices>(PRICES), ...next });
     }, 500);
     return () => { stop(); clearInterval(flush); };
   }, [token]);

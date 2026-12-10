@@ -43,8 +43,9 @@ if (app.isPackaged) {
   delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
 }
 
-// Vite's module scripts load in CORS mode, so the app's own scheme has to allow it.
-protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
+// Vite's module scripts load in CORS mode, so the app's own scheme has to allow it. Its scripts are compiled once and
+// kept (V8's code cache, in the app's own data folder), so later launches start without compiling them again.
+protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, codeCache: true } }]);
 
 if (!app.requestSingleInstanceLock()) app.quit();
 // Windows shows a notification only for an app it knows by this name: the one the installer gives the app's shortcut.
