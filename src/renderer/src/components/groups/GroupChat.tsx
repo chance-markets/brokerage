@@ -235,6 +235,8 @@ function Post({ p, prev, onAnswer }: { p: PostView; prev?: PostView; onAnswer: (
     return <p className="g-event">{words}</p>;
   }
   const named = !(prev?.kind === "post" && !prev.event && prev.by === p.by);
+  // Someone's posts in the round, while you can't see them yet: one line for them all.
+  if (p.hidden && !named && prev?.kind === "post" && prev.hidden) return null;
   if (p.you) {
     return (
       <div className={cx("mine", p.call && "is-call")}>
