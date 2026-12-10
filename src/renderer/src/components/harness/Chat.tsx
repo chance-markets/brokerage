@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ChanceMark } from "@/components/kit/ChanceMark";
 import { Dialog } from "@/components/kit/Dialog";
 import { IconBack, IconCheck, IconClose, IconDown, IconMore, IconNext, IconPlus, IconSettings, IconUpRight } from "@/components/kit/house-icons";
 import { STAR } from "@/components/kit/live";
+import { EASE, Fold, rise, Steady, stillMotion, useRise } from "@/components/kit/motion";
 import { Popover } from "@/components/kit/Popover";
 import { ASK_KEY } from "@/components/home/HomePrompt";
 import { useBunker } from "@/components/providers/BunkerProvider";
@@ -44,6 +45,14 @@ const VISITOR_OPENERS: Record<Starter, string[]> = {
 /** Calls the chat shows elsewhere (a question, a quiet ending, the way to sign in), never as steps. */
 const OWN = new Set(["ask_user", "no_update", "sign_in"]);
 
+/**
+ * The chat is showing what comes in as it comes (not what it opened with): a card that shows up now settles into
+ * place. A turn that itself settles in says no to its cards, so nothing moves twice.
+ */
+const Arriving = createContext(false);
+/** A card arriving in a turn: up a short way, from its own top-left, where the turn's words begin. */
+const CARD = { y: 10, scale: 0.98, origin: "0% 0%" } as const;
+
 function Dots() {
   return (
     <span className="chat-dots" aria-hidden="true">
@@ -73,13 +82,14 @@ function Approve({ call, who, onAnswer }: { call: CallView; who: { name: string;
   const [busy, setBusy] = useState<"yes" | "no" | null>(null);
   // An outside service's call shows everything it sends, open from the start.
   const [open, setOpen] = useState(!!call.source);
+  const ref = useRise<HTMLDivElement>(useContext(Arriving), CARD);
   const go = (yes: boolean) => { if (busy) return; setBusy(yes ? "yes" : "no"); onAnswer(yes); };
   const sending = call.app === "wallet";
   const rows = call.input ?? [];
   // Where it happens: Brokerage's app, or the outside service (a connector's, or a page's site) it goes to.
   const where = call.source ?? (call.name.startsWith("x_") ? "A connector you added" : appName(call.app));
   return (
-    <div className="approve" role="group" aria-label={`${who.name} needs your yes`}>
+    <div ref={ref} className="approve" role="group" aria-label={`${who.name} needs your yes`}>
       <p className="approve-who">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {who.look ? <img src={lookSrc(who.look)} alt="" width={18} height={18} /> : null}
@@ -93,7 +103,7 @@ function Approve({ call, who, onAnswer }: { call: CallView; who: { name: string;
             What goes in
             <IconNext className="approve-chev" />
           </button>
-          {open ? <Inputs rows={rows} /> : null}
+          <Fold open={open}><Inputs rows={rows} /></Fold>
         </>
       ) : null}
       <div className="approve-actions">
@@ -108,8 +118,9 @@ function Approve({ call, who, onAnswer }: { call: CallView; who: { name: string;
 
 function AskCard({ ask, onAnswer }: { ask: NonNullable<MessageView["ask"]>; onAnswer: (reply: string) => void }) {
   const [other, setOther] = useState("");
+  const ref = useRise<HTMLDivElement>(useContext(Arriving), CARD);
   return (
-    <div className="ask-card" role="group" aria-label={ask.question}>
+    <div ref={ref} className="ask-card" role="group" aria-label={ask.question}>
       <div className="ask-options">
         {ask.options.map((o) => (
           <button key={o.label} type="button" className="ask-option" onClick={() => onAnswer(o.label)}>
@@ -130,8 +141,9 @@ function AskCard({ ask, onAnswer }: { ask: NonNullable<MessageView["ask"]>; onAn
 /** A visitor's way in: the agent's line on what it will do, and the button. */
 function SignInCard({ line }: { line: string }) {
   const { login } = useBunker();
+  const ref = useRise<HTMLDivElement>(useContext(Arriving), CARD);
   return (
-    <div className="signin-card">
+    <div ref={ref} className="signin-card">
       <p className="signin-line">{line}</p>
       <button type="button" className="pill pill-chance" onClick={() => login()}><ChanceMark size={18} />Sign in with Chance</button>
     </div>
@@ -182,9 +194,10 @@ function rowsOf(msgs: MessageView[]): Row[] {
 }
 
 /** A message a teammate sent this agent: its face and name, then what it asked. */
-function FromAgent({ text, from }: { text: string; from: NonNullable<MessageView["from"]> }) {
+function FromAgent({ text, from, fresh }: { text: string; from: NonNullable<MessageView["from"]>; fresh: boolean }) {
+  const ref = useRise<HTMLDivElement>(fresh, CARD);
   return (
-    <div className="from-agent">
+    <div ref={ref} className="from-agent">
       <div className="from-agent-who">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {from.look ? <img src={lookSrc(from.look)} alt="" width={20} height={20} /> : null}
@@ -215,11 +228,13 @@ function Step({ i }: { i: Extract<Item, { kind: "step" }> }) {
   return (
     <li className={cx("work-step", `is-${i.c.state}`, open && "is-open")}>
       {more ? <button type="button" className="work-step-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{head}</button> : <span className="work-step-head">{head}</span>}
-      {open ? (
-        <div className="work-io">
-          {rows.length ? <div className="work-io-part"><span className="work-io-label">In</span><Inputs rows={rows} /></div> : null}
-          {out ? <div className="work-io-part"><span className="work-io-label">Out</span><p className="work-out">{out}</p></div> : null}
-        </div>
+      {more ? (
+        <Fold open={open}>
+          <div className="work-io">
+            {rows.length ? <div className="work-io-part"><span className="work-io-label">In</span><Inputs rows={rows} /></div> : null}
+            {out ? <div className="work-io-part"><span className="work-io-label">Out</span><p className="work-out">{out}</p></div> : null}
+          </div>
+        </Fold>
       ) : null}
     </li>
   );
@@ -242,18 +257,18 @@ function Work({ items, live }: { items: Item[]; live: boolean }) {
         <span className="work-label">{label}</span>
         <IconNext className="work-chev" />
       </button>
-      {open ? (
+      <Fold open={open}>
         <ul className="work-list">
           {items.map((i) => i.kind === "note" ? (
             <li key={i.key} className="work-note"><Md text={i.text} /></li>
           ) : <Step key={i.key} i={i} />)}
         </ul>
-      ) : null}
+      </Fold>
     </div>
   );
 }
 
-function Turn({ msgs, who, named, routine, live, draft, onAnswer, visitor }: {
+function Turn({ msgs, who, named, routine, live, draft, onAnswer, visitor, fresh }: {
   msgs: MessageView[];
   who: Who;
   /** The routine whose run this is, by name. */
@@ -264,7 +279,11 @@ function Turn({ msgs, who, named, routine, live, draft, onAnswer, visitor }: {
   draft: string;
   onAnswer: (id: string, a: { approve: boolean } | { reply: string }) => void;
   visitor: boolean;
+  /** It came in just now (not one the chat opened with, nor the same turn taking over from "thinking"). */
+  fresh: boolean;
 }) {
+  const ref = useRise<HTMLDivElement>(fresh, { y: 10, origin: "0% 0%" });
+  const arriving = useContext(Arriving) && !fresh;
   const last = msgs[msgs.length - 1];
   // The last message is the reply, unless the agent is still going from it.
   const final = last && (!live || !last.calls?.length) ? last : null;
@@ -291,22 +310,24 @@ function Turn({ msgs, who, named, routine, live, draft, onAnswer, visitor }: {
   const ideas = msgs.flatMap((m) => m.ideas ?? []);
   const credits = msgs.some((m) => m.credits);
   return (
-    <div className={cx("turn", named && "is-named")}>
+    <div ref={ref} className={cx("turn", named && "is-named")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {who.look ? <img className="turn-face" src={lookSrc(who.look)} alt="" width={26} height={26} /> : <span className="turn-face" />}
       <div className="turn-body">
-        {named ? <span className="turn-who">{who.name}</span> : null}
-        {routine ? <span className="turn-routine">{routine}</span> : null}
-        {items.length || (live && !draft) ? <Work items={items} live={live && !waiting.length && !asking} /> : null}
-        {text ? <Md text={text} /> : null}
-        {question && !text.includes(question) ? <Md text={question} /> : null}
-        {live && draft ? <Md text={draft} /> : null}
-        {ideas.length && !visitor ? <Ideas agentId={who.agentId} ideas={ideas} /> : null}
-        {credits && !visitor ? <CreditsTopUp /> : null}
-        {moves.map((id) => <MoveCard key={id} id={id} />)}
-        {waiting.map((c) => <Approve key={c.id} call={c} who={who} onAnswer={(yes) => onAnswer(c.id, { approve: yes })} />)}
-        {signIn ? <SignInCard line={signIn.summary ?? "Sign in and I'll take it from there."} /> : null}
-        {asking?.ask && askCall ? <AskCard ask={asking.ask} onAnswer={(r) => onAnswer(askCall.id, { reply: r })} /> : null}
+        <Arriving.Provider value={arriving}>
+          {named ? <span className="turn-who">{who.name}</span> : null}
+          {routine ? <span className="turn-routine">{routine}</span> : null}
+          {items.length || (live && !draft) ? <Work items={items} live={live && !waiting.length && !asking} /> : null}
+          {text ? <Md text={text} /> : null}
+          {question && !text.includes(question) ? <Md text={question} /> : null}
+          {live && draft ? <Md text={draft} /> : null}
+          {ideas.length && !visitor ? <Ideas agentId={who.agentId} ideas={ideas} /> : null}
+          {credits && !visitor ? <CreditsTopUp /> : null}
+          {moves.map((id) => <MoveCard key={id} id={id} arriving={arriving} />)}
+          {waiting.map((c) => <Approve key={c.id} call={c} who={who} onAnswer={(yes) => onAnswer(c.id, { approve: yes })} />)}
+          {signIn ? <SignInCard line={signIn.summary ?? "Sign in and I'll take it from there."} /> : null}
+          {asking?.ask && askCall ? <AskCard ask={asking.ask} onAnswer={(r) => onAnswer(askCall.id, { reply: r })} /> : null}
+        </Arriving.Provider>
       </div>
     </div>
   );
@@ -316,19 +337,22 @@ function Turn({ msgs, who, named, routine, live, draft, onAnswer, visitor }: {
  * A teammate's yes or question from work this chat handed it: it waits in the teammate's own chat, and shows here as
  * that teammate's turn, answered the same way (the answer goes to its chat, and it goes on there).
  */
-function TeammateWait({ t, onAnswer }: { t: TeammateAsk; onAnswer: (a: { approve: boolean } | { reply: string }) => void }) {
+function TeammateWait({ t, onAnswer, fresh }: { t: TeammateAsk; onAnswer: (a: { approve: boolean } | { reply: string }) => void; fresh: boolean }) {
+  const ref = useRise<HTMLDivElement>(fresh, { y: 10, origin: "0% 0%" });
   return (
-    <div className="turn">
+    <div ref={ref} className="turn">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {t.look ? <img className="turn-face" src={lookSrc(t.look)} alt="" width={26} height={26} /> : <span className="turn-face" />}
       <div className="turn-body">
-        {t.ask ? (
-          <>
-            <span className="turn-who">{t.name} asks</span>
-            <Md text={t.ask.question} />
-            <AskCard ask={t.ask} onAnswer={(r) => onAnswer({ reply: r })} />
-          </>
-        ) : <Approve call={t.call} who={{ name: t.name, look: t.look }} onAnswer={(yes) => onAnswer({ approve: yes })} />}
+        <Arriving.Provider value={false}>
+          {t.ask ? (
+            <>
+              <span className="turn-who">{t.name} asks</span>
+              <Md text={t.ask.question} />
+              <AskCard ask={t.ask} onAnswer={(r) => onAnswer({ reply: r })} />
+            </>
+          ) : <Approve call={t.call} who={{ name: t.name, look: t.look }} onAnswer={(yes) => onAnswer({ approve: yes })} />}
+        </Arriving.Provider>
       </div>
     </div>
   );
@@ -441,9 +465,10 @@ function dueFirst(room: RoomView, words: string): RoomView["members"][number] | 
 }
 
 /** A message the owner wrote while the agents worked: shown faded where it will go, until it does. */
-function QueuedMessage({ q, onRemove }: { q: { text: string; pictures: string[] }; onRemove: () => void }) {
+function QueuedMessage({ q, onRemove, fresh }: { q: { text: string; pictures: string[] }; onRemove: () => void; fresh: boolean }) {
+  const ref = useRise<HTMLDivElement>(fresh, MINE);
   return (
-    <div className="mine is-queued">
+    <div ref={ref} className="mine is-queued">
       {q.pictures.length ? <div className="mine-pics">{q.pictures.map((p) => <ChatPicture key={p.slice(0, 64)} src={p} />)}</div> : null}
       {q.text ? <p className="bubble"><TaggedText text={q.text} /></p> : null}
       <p className="queued-line">
@@ -454,14 +479,184 @@ function QueuedMessage({ q, onRemove }: { q: { text: string; pictures: string[] 
   );
 }
 
-function Status({ who, line }: { who: { look: Look | null } | null; line: ReactNode }) {
+/** The owner's words, in their bubble. Sent just now, they settle in from the box below. */
+const MINE = { y: 16, scale: 0.96, origin: "100% 100%", ms: 300 } as const;
+
+/**
+ * The owner's words. One sent from a chat's opening questions carries the question's name (`fly`): the question flies
+ * up into the conversation as the welcome gives way.
+ */
+function Mine({ text, pictures, fresh, fly }: { text: string; pictures: string[]; fresh: boolean; fly: string | null }) {
+  const ref = useRise<HTMLDivElement>(fresh && !fly, MINE);
+  const bubble = text ? <p className="bubble"><TaggedText text={text} /></p> : null;
   return (
-    <p className="chat-status" aria-live="polite">
+    <div ref={ref} className="mine">
+      {pictures.length ? <div className="mine-pics">{pictures.map((p) => <ChatPicture key={p.slice(0, 64)} src={p} />)}</div> : null}
+      {bubble && fly ? <ViewTransition name={fly} share="ask-fly" default="none">{bubble}</ViewTransition> : bubble}
+    </div>
+  );
+}
+
+/** Something that went wrong, or the way past it: it settles in under the conversation when it shows up. */
+function Trouble({ arriving, children }: { arriving: boolean; children: ReactNode }) {
+  const ref = useRise<HTMLDivElement>(arriving, { y: 8, origin: "0% 0%" });
+  return <div ref={ref} className="chat-trouble">{children}</div>;
+}
+
+function Status({ who, line, arriving }: { who: { look: Look | null } | null; line: ReactNode; arriving: boolean }) {
+  const ref = useRise<HTMLParagraphElement>(arriving, { y: 6, origin: "0% 100%", ms: 220 });
+  return (
+    <p ref={ref} className="chat-status" aria-live="polite">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {who?.look ? <img src={lookSrc(who.look)} alt="" width={18} height={18} /> : null}
       <span>{line}</span>
     </p>
   );
+}
+
+/** How close to the end still counts as reading the latest. */
+const NEAR_END = 96;
+/** Each chat drawn gets its own number, so its flying question pairs only with its own bubble, never another chat's. */
+let chatsDrawn = 0;
+/** Keys that scroll the page, when the person isn't typing. */
+const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+const UP_KEYS = new Set(["ArrowUp", "PageUp", "Home"]);
+
+/**
+ * The page keeps to the latest words while you read them: new words glide it down instead of jumping it, a chat opens
+ * at its end, and once you scroll up yourself it stays where you put it until you come back down to the end. Anything
+ * else that moves the page meanwhile (the router putting a new page at its top) is put back.
+ */
+function useFollow() {
+  const pinned = useRef(true);
+  const placed = useRef(false);
+  const raf = useRef(0);
+  /** Where the page was last put from here, to tell those scrolls from the person's. */
+  const ours = useRef(-1);
+  const byHand = useRef(0);
+  const dragging = useRef(false);
+
+  const end = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const put = (y: number) => {
+    ours.current = Math.round(y);
+    window.scrollTo(0, y);
+  };
+  const halt = () => {
+    cancelAnimationFrame(raf.current);
+    raf.current = 0;
+  };
+  const jump = useCallback(() => {
+    halt();
+    put(end());
+  }, []);
+  const glide = useCallback(() => {
+    if (raf.current) return;
+    // Far away (or with less motion asked for), straight there; close by, an easing glide that keeps up with words
+    // still arriving.
+    if (stillMotion() || end() - window.scrollY > window.innerHeight * 2) return jump();
+    let last = performance.now();
+    const step = (now: number) => {
+      raf.current = 0;
+      if (!pinned.current) return;
+      const gap = end() - window.scrollY;
+      if (gap < 1) return;
+      const dt = Math.min(50, now - last);
+      last = now;
+      put(window.scrollY + Math.max(1, gap * (1 - Math.exp(-dt / 85))));
+      raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+  }, [jump]);
+
+  useEffect(() => {
+    const hand = () => { byHand.current = performance.now(); };
+    const unpin = () => { pinned.current = false; halt(); };
+    const onWheel = (e: WheelEvent) => { hand(); if (e.deltaY < 0) unpin(); };
+    const onTouch = () => { hand(); halt(); };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]") || !SCROLL_KEYS.has(e.key)) return;
+      hand();
+      if (UP_KEYS.has(e.key) || (e.key === " " && e.shiftKey)) unpin();
+    };
+    // The scrollbar, held and dragged.
+    const onDown = (e: PointerEvent) => { if (e.target === document.documentElement) { dragging.current = true; hand(); halt(); } };
+    const onUp = () => { dragging.current = false; };
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - ours.current) <= 2) return;
+      const gap = end() - window.scrollY;
+      if (dragging.current || performance.now() - byHand.current < 600) {
+        pinned.current = gap <= NEAR_END;
+        if (!pinned.current) halt();
+      } else if (pinned.current && placed.current && gap > 1) jump();
+    };
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchmove", onTouch, { passive: true });
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchmove", onTouch);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("scroll", onScroll);
+      halt();
+    };
+  }, [jump]);
+
+  return {
+    /** What the chat shows changed: the first time it has something, straight to its end; after that, along with it. */
+    settle: useCallback((has: boolean) => {
+      if (!has) return;
+      if (!placed.current) {
+        placed.current = true;
+        pinned.current = true;
+        jump();
+      } else if (pinned.current) glide();
+    }, [glide, jump]),
+    /** The owner sent something: back to the latest, wherever they were. */
+    pin: useCallback(() => { pinned.current = true; }, []),
+    /** Something in the conversation got taller on its own (a picture loaded): keep up, if reading the latest. */
+    grew: useCallback(() => { if (pinned.current && placed.current) glide(); }, [glide]),
+  };
+}
+
+/** What a row of the conversation is, to tell one that came in just now from one that only changed hands. */
+interface Shown {
+  items: { key: string; sig: string }[];
+  keys: Set<string>;
+  /** How many rows show each thing: the same words, an agent's turn. */
+  sigs: Map<string, number>;
+}
+const tally = (items: { sig: string }[]) => {
+  const m = new Map<string, number>();
+  for (const i of items) m.set(i.sig, (m.get(i.sig) ?? 0) + 1);
+  return m;
+};
+/**
+ * The rows that are new since the last time the chat was drawn. A row under a new key that shows what was already
+ * there doesn't count: the owner's words once saved (they went in under a stand-in id), a message that waited in the
+ * queue going out, an agent's turn taking over from its "thinking" line. The newest rows count first.
+ */
+function freshRows(items: { key: string; sig: string }[], before: Shown | null): Set<string> {
+  const fresh = new Set<string>();
+  if (!before) return fresh;
+  const room = tally(items);
+  for (const [sig, n] of room) room.set(sig, n - (before.sigs.get(sig) ?? 0));
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (before.keys.has(it.key)) continue;
+    const left = room.get(it.sig) ?? 0;
+    if (left > 0) {
+      fresh.add(it.key);
+      room.set(it.sig, left - 1);
+    }
+  }
+  return fresh;
 }
 
 /**
@@ -501,23 +696,38 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
     } catch {}
   }, [c.chat, c, agentRef, thread]);
 
-  // The page follows the conversation down while you're at the bottom of it; scrolled up to read, it stays put.
-  const atEnd = useRef(true);
-  useEffect(() => {
-    const on = () => { atEnd.current = innerHeight + scrollY >= document.documentElement.scrollHeight - 240; };
-    addEventListener("scroll", on, { passive: true });
-    return () => removeEventListener("scroll", on);
-  }, []);
+  // The page follows the conversation down while you're at the end of it; scrolled up to read, it stays put.
+  const follow = useFollow();
   const count = c.chat?.messages.length ?? 0;
   useLayoutEffect(() => {
-    if (atEnd.current) scrollTo({ top: document.documentElement.scrollHeight });
-  }, [count, c.chat, c.draft, c.working, c.left, c.queued.length]);
+    follow.settle(!!c.chat);
+  }, [follow, count, c.chat, c.draft, c.working, c.left, c.queued.length, c.error]);
+  // A picture in the conversation loading makes it taller after the fact.
+  const log = useRef<HTMLDivElement>(null);
+  // A chat read for the first time settles into place as its words arrive, instead of popping in.
+  const late = useRef(!c.chat);
+  useLayoutEffect(() => {
+    if (!late.current || !c.chat) return;
+    late.current = false;
+    rise(log.current, { y: 8, origin: "50% 0%" });
+  }, [c.chat]);
+  useEffect(() => {
+    const el = log.current;
+    if (!el) return;
+    const grew = follow.grew;
+    el.addEventListener("load", grew, true);
+    return () => el.removeEventListener("load", grew, true);
+  }, [follow]);
 
-  const grow = () => {
+  /** The box fits its words, up to a point; after sending, it eases back down instead of snapping. */
+  const grow = (o?: { from?: number }) => {
     const el = ta.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+    const to = Math.min(el.scrollHeight, 200);
+    el.style.height = `${to}px`;
+    const from = typeof o === "object" ? o.from ?? 0 : 0;
+    if (from - to > 2 && !stillMotion()) el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 220, easing: EASE });
   };
   const fresh = async () => {
     if (!c.agent) return;
@@ -533,16 +743,26 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
       else router.push(run === "plans" ? "/agents/plans" : "/agents/improve");
     },
   });
+  /** Sends from the chat's opening (a question picked, or the first words typed) let the welcome give way gently. */
+  const opening = () => !!c.chat && !c.chat.messages.length && !c.working;
+  const send = (words: string, pictures: string[] = []): Promise<boolean> => {
+    let sent: Promise<boolean> = Promise.resolve(false);
+    const go = () => { sent = c.send(words, pictures); };
+    follow.pin();
+    if (opening()) startTransition(go);
+    else go();
+    return sent;
+  };
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
     const words = text.trim();
     const sending = pics.list;
     if (!words && !sending.length) return;
+    const from = ta.current?.offsetHeight ?? 0;
     setText("");
     pics.clear();
-    requestAnimationFrame(grow);
-    atEnd.current = true;
-    const ok = await c.send(words, sending);
+    requestAnimationFrame(() => grow({ from }));
+    const ok = await send(words, sending);
     if (!ok) { setText(words); pics.set(sending); }
   };
   const takeFiles = (files: FileList | null | undefined): boolean => {
@@ -559,6 +779,16 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
     setText((t) => `@${name.replace(/\s+/g, "")} ${t}`.trimEnd() + " ");
     requestAnimationFrame(() => { ta.current?.focus(); grow(); });
   };
+  // What the conversation showed when it was last drawn, to tell what's new in it now.
+  const shown = useRef<Shown | null>(null);
+  const drawn = useRef<{ key: string; sig: string }[]>([]);
+  // The owner's words go in under a stand-in id until they're saved. The saved copy keeps the row the words already
+  // had, so nothing on screen is drawn again (a picture isn't fetched twice, nothing moving is cut short).
+  const keyOf = useRef(new Map<string, string>());
+  const [drawnAs] = useState(() => ++chatsDrawn);
+  useLayoutEffect(() => {
+    if (c.chat) shown.current = { items: drawn.current, keys: new Set(drawn.current.map((i) => i.key)), sigs: tally(drawn.current) };
+  });
 
   if (c.notFound) {
     return (
@@ -596,6 +826,53 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
   // A teammate this chat handed work to, waiting on the owner in its own chat: its yes first, else its question.
   const teammates = c.chat?.teammates ?? [];
   const teammateWaits = teammates.find((t) => !t.ask) ?? teammates[0] ?? null;
+  // The agent at work before its first words are in: a turn of its own, under everything.
+  const thinking = c.working && !liveInTail && working ? working : null;
+  // The conversation row by row, each with what it shows, to tell what came in just now from what was already there.
+  const sigOf = (r: Row): string => r.kind === "turn" ? `t:${whoOf(r).agentId}`
+    : r.kind === "from" ? `f:${r.from.name}:${r.text.slice(0, 80)}`
+    : `m:${r.text}|${r.kind === "mine" ? r.pictures?.length ?? 0 : 0}`;
+  const before = shown.current;
+  if (before) {
+    const here = new Set(rows.map((r) => r.key));
+    const standIns = before.items.filter((x) => x.key.startsWith("local-") && !here.has(x.key));
+    for (const r of rows) {
+      if (r.kind !== "mine" || r.key.startsWith("local-") || keyOf.current.has(r.key) || before.keys.has(r.key)) continue;
+      const at = standIns.findIndex((x) => x.sig === sigOf(r));
+      if (at >= 0) keyOf.current.set(r.key, standIns.splice(at, 1)[0].key);
+    }
+  }
+  const rowKey = (r: Row) => keyOf.current.get(r.key) ?? r.key;
+  const items = [
+    ...(a || room ? rows.map((r) => ({ key: rowKey(r), sig: sigOf(r) })) : []),
+    ...(thinking ? [{ key: `live:${thinking.agentId}`, sig: `t:${thinking.agentId}` }] : []),
+    ...teammates.map((t) => ({ key: `tw:${t.call.id}`, sig: `tw:${t.call.id}` })),
+    ...c.queued.map((q) => ({ key: `q:${q.id}`, sig: `m:${q.text}|${q.pictures.length}` })),
+  ];
+  drawn.current = items;
+  const arrived = freshRows(items, before);
+  // Once the chat has shown what it opened with, whatever shows up after settles into place.
+  const arriving = shown.current != null;
+  // The first words sent from an opening question fly up from it.
+  const flyFrom = openers && rows[0]?.kind === "mine" ? openers.indexOf(rows[0].text) : -1;
+  const trouble = c.errorKind === "credits" ? <CreditsOut /> : c.errorKind === "own-ai-off" ? (
+    <OwnAiOff
+      line={c.error}
+      onCredits={(always) => {
+        const go = () => void c.drive({ credits: true });
+        if (always) void api("/api/harness/ai-source", { method: "PATCH", body: { fallback: "credits" } }).then(go, go);
+        else go();
+      }}
+      onWait={() => c.waitForComputer()}
+    />
+  ) : c.error ? (
+    <p className="chat-error" role="alert">
+      {c.error}
+      {/* In the desktop app: the agent's AI used up its plan, so another can take over from its settings. */}
+      {c.errorKind === "ai-out" && c.agent ? <button type="button" className="text-action is-inline" onClick={() => setSettings(true)}>Pick another AI</button> : null}
+      <button type="button" className="text-action is-inline" onClick={() => void c.drive()}>Try again</button>
+    </p>
+  ) : null;
   // A visitor with no messages left answers by signing in: the question waits in the chat that comes with them.
   const answer = (id: string, x: { approve: boolean } | { reply: string }) => {
     if (visitor && c.left === 0 && "reply" in x && x.reply) login();
@@ -629,6 +906,7 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
   return (
     <>
     <div className={cx("chat", room && "is-room")}>
+      <Steady name="chat-head">
       <header className="chat-head">
         <Link href={visitor ? "/" : "/agents"} className="chat-back" aria-label={visitor ? "Back to the start" : "All agents"}><IconBack /></Link>
         {room ? (
@@ -660,83 +938,70 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
           </>
         ) : <span className="chat-who"><span className="chat-name">&nbsp;</span></span>}
       </header>
+      </Steady>
 
-      <div className="chat-log" aria-live="polite">
-        {room && !msgs.length && !c.working ? (
-          <div className="chat-hello is-room">
-            <div className="room-cast">
-              {room.members.map((m) => (
-                <button key={m.id} type="button" className="room-cast-one" onClick={() => mention(m.name)}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={lookFigure(m.look)} alt="" width={72} height={72} />
-                  <span className="room-cast-name">{m.name}</span>
-                  <span className="room-cast-title">{m.title}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        {a && !msgs.length && !c.working ? (
-          <div className="chat-hello">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={lookFigure(a.look)} alt="" width={104} height={104} />
-            <p className="t-name">{a.name}</p>
-            <p className="t-small">{thread ? current?.title ?? "New chat" : a.title}</p>
-            {openers?.length && !out ? (
-              <div className="chat-openers">
-                {openers.map((o) => (
-                  <button key={o} type="button" className="ask-option" onClick={() => void c.send(o)}>
-                    <span className="ask-option-label">{o}</span>
-                    <IconUpRight />
-                  </button>
-                ))}
+      <div ref={log} className="chat-log" aria-live="polite">
+        <Arriving.Provider value={arriving}>
+          {room && c.chat && !msgs.length && !c.working ? (
+            <ViewTransition exit="hello-out" default="none">
+              <div className="chat-hello is-room">
+                <div className="room-cast">
+                  {room.members.map((m) => (
+                    <button key={m.id} type="button" className="room-cast-one" onClick={() => mention(m.name)}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={lookFigure(m.look)} alt="" width={72} height={72} />
+                      <span className="room-cast-name">{m.name}</span>
+                      <span className="room-cast-title">{m.title}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            ) : null}
-          </div>
-        ) : null}
-
-        {a || room ? rows.map((r, i) => {
-          if (r.kind === "mine" || r.kind === "answer") {
-            const shown = r.kind === "mine" ? r.pictures ?? [] : [];
-            return (
-              <div key={r.key} className="mine">
-                {shown.length ? <div className="mine-pics">{shown.map((p) => <ChatPicture key={p.slice(0, 64)} src={p} />)}</div> : null}
-                {r.text ? <p className="bubble"><TaggedText text={r.text} /></p> : null}
+            </ViewTransition>
+          ) : null}
+          {a && c.chat && !msgs.length && !c.working ? (
+            <ViewTransition exit="hello-out" default="none">
+              <div className="chat-hello">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={lookFigure(a.look)} alt="" width={104} height={104} />
+                <p className="t-name">{a.name}</p>
+                <p className="t-small">{thread ? current?.title ?? "New chat" : a.title}</p>
+                {openers?.length && !out ? (
+                  <div className="chat-openers">
+                    {openers.map((o, i) => (
+                      <ViewTransition key={o} name={`ask-${drawnAs}-${i}`} share="ask-fly" default="none">
+                        <button type="button" className="ask-option" onClick={() => void send(o)}>
+                          <span className="ask-option-label">{o}</span>
+                          <IconUpRight />
+                        </button>
+                      </ViewTransition>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-            );
-          }
-          if (r.kind === "from") return <FromAgent key={r.key} text={r.text} from={r.from} />;
-          const isTail = i === rows.length - 1;
-          const prev = rows[i - 1];
-          // In a room, the name shows when the speaker changes.
-          const named = !!room && !(prev?.kind === "turn" && prev.by?.agentId === r.by?.agentId);
-          const routine = r.msgs[0]?.routine ? a?.routines.find((x) => x.id === r.msgs[0].routine)?.name ?? "A routine" : null;
-          return <Turn key={r.key} msgs={r.msgs} who={whoOf(r)} named={named} routine={routine} live={isTail && liveInTail} draft={isTail && liveInTail ? c.draft : ""} onAnswer={answer} visitor={visitor} />;
-        }) : null}
+            </ViewTransition>
+          ) : null}
 
-        {c.working && !liveInTail && working ? <Turn msgs={[]} who={working} named={!!room} live draft={c.draft} onAnswer={() => {}} visitor={visitor} /> : null}
-        {teammates.map((t) => <TeammateWait key={t.call.id} t={t} onAnswer={(x) => void c.answerTeammate(t, x)} />)}
-        {c.queued.map((q) => <QueuedMessage key={q.id} q={q} onRemove={() => c.unqueue(q.id)} />)}
-        {c.errorKind === "credits" ? <CreditsOut /> : c.errorKind === "own-ai-off" ? (
-          <OwnAiOff
-            line={c.error}
-            onCredits={(always) => {
-              const go = () => void c.drive({ credits: true });
-              if (always) void api("/api/harness/ai-source", { method: "PATCH", body: { fallback: "credits" } }).then(go, go);
-              else go();
-            }}
-            onWait={() => c.waitForComputer()}
-          />
-        ) : c.error ? (
-          <p className="chat-error" role="alert">
-            {c.error}
-            {/* In the desktop app: the agent's AI used up its plan, so another can take over from its settings. */}
-            {c.errorKind === "ai-out" && c.agent ? <button type="button" className="text-action is-inline" onClick={() => setSettings(true)}>Pick another AI</button> : null}
-            <button type="button" className="text-action is-inline" onClick={() => void c.drive()}>Try again</button>
-          </p>
-        ) : null}
+          {a || room ? rows.map((r, i) => {
+            if (r.kind === "mine" || r.kind === "answer") {
+              return <Mine key={rowKey(r)} text={r.text} pictures={r.kind === "mine" ? r.pictures ?? [] : []} fresh={arrived.has(rowKey(r))} fly={i === 0 && flyFrom >= 0 ? `ask-${drawnAs}-${flyFrom}` : null} />;
+            }
+            if (r.kind === "from") return <FromAgent key={r.key} text={r.text} from={r.from} fresh={arrived.has(r.key)} />;
+            const isTail = i === rows.length - 1;
+            const prev = rows[i - 1];
+            // In a room, the name shows when the speaker changes.
+            const named = !!room && !(prev?.kind === "turn" && prev.by?.agentId === r.by?.agentId);
+            const routine = r.msgs[0]?.routine ? a?.routines.find((x) => x.id === r.msgs[0].routine)?.name ?? "A routine" : null;
+            return <Turn key={r.key} msgs={r.msgs} who={whoOf(r)} named={named} routine={routine} live={isTail && liveInTail} draft={isTail && liveInTail ? c.draft : ""} onAnswer={answer} visitor={visitor} fresh={arrived.has(r.key)} />;
+          }) : null}
+
+          {thinking ? <Turn key={`live:${thinking.agentId}`} msgs={[]} who={thinking} named={!!room} live draft={c.draft} onAnswer={() => {}} visitor={visitor} fresh={arrived.has(`live:${thinking.agentId}`)} /> : null}
+          {teammates.map((t) => <TeammateWait key={t.call.id} t={t} onAnswer={(x) => void c.answerTeammate(t, x)} fresh={arrived.has(`tw:${t.call.id}`)} />)}
+          {c.queued.map((q) => <QueuedMessage key={q.id} q={q} onRemove={() => c.unqueue(q.id)} fresh={arrived.has(`q:${q.id}`)} />)}
+          {trouble ? <Trouble key={`${c.errorKind ?? ""}:${c.error ?? ""}`} arriving={arriving}>{trouble}</Trouble> : null}
+        </Arriving.Provider>
       </div>
 
+      <Steady name="chat-box">
       {out ? (
         <div className="chat-out">
           <p className="chat-out-line">Sign in to keep going. This chat comes with you.</p>
@@ -749,11 +1014,11 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
           onDragOver={(e) => { if (!visitor && [...e.dataTransfer.items].some((i) => i.type.startsWith("image/"))) e.preventDefault(); }}
           onDrop={(e) => { if (takeFiles(e.dataTransfer.files)) e.preventDefault(); }}
         >
-          {waitingFor ? <Status who={waitingFor} line={`${waitingFor.name} is waiting for your yes`} />
-            : teammateWaits ? <Status who={teammateWaits} line={teammateWaits.ask ? `${teammateWaits.name} is asking you something` : `${teammateWaits.name} is waiting for your yes`} />
-            : held ? <Status who={held.who} line={held.line} />
-            : working ? <Status who={working} line={<>{room ? `${working.name} is thinking` : `${working.name} is working`}<Dots /></>} />
-            : c.away ? <Status who={a ?? null} line={<>{c.away === "answering" ? "Your computer is answering" : "Waiting for your computer"}<Dots /></>} />
+          {waitingFor ? <Status who={waitingFor} arriving={arriving} line={`${waitingFor.name} is waiting for your yes`} />
+            : teammateWaits ? <Status who={teammateWaits} arriving={arriving} line={teammateWaits.ask ? `${teammateWaits.name} is asking you something` : `${teammateWaits.name} is waiting for your yes`} />
+            : held ? <Status who={held.who} arriving={arriving} line={held.line} />
+            : working ? <Status who={working} arriving={arriving} line={<>{room ? `${working.name} is thinking` : `${working.name} is working`}<Dots /></>} />
+            : c.away ? <Status who={a ?? null} arriving={arriving} line={<>{c.away === "answering" ? "Your computer is answering" : "Waiting for your computer"}<Dots /></>} />
             : visitor && c.left != null ? <p className="chat-left" aria-live="polite">{c.left === 1 ? "1 free message left" : `${c.left} free messages left`}</p> : null}
           {mentions.menu}
           <PictureTray list={pics.list} onRemove={pics.remove} />
@@ -774,7 +1039,7 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
               rows={1}
               value={text}
               placeholder={room ? `Message ${room.name}` : a ? `Message ${a.name}` : "Message"}
-              onChange={(e) => { setText(e.target.value); mentions.track(); requestAnimationFrame(grow); }}
+              onChange={(e) => { setText(e.target.value); mentions.track(); requestAnimationFrame(() => grow()); }}
               onKeyDown={onKey}
               onPaste={(e) => { if (takeFiles(e.clipboardData?.files)) e.preventDefault(); }}
               onKeyUp={mentions.track}
@@ -790,6 +1055,7 @@ export function Chat({ target, visitor = false, onActivity, onWorking }: { targe
           </div>
         </form>
       )}
+      </Steady>
     </div>
     {a && !visitor ? <AgentSettings open={settings} agent={a} onClose={() => setSettings(false)} onSaved={(n) => c.setAgent(n)} onFresh={() => void fresh()} /> : null}
     {room ? <RoomPeople open={people} onClose={() => setPeople(false)} room={room} onDone={(r) => { c.setRoom(r.room); setPeople(false); onActivity?.(); }} /> : null}

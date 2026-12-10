@@ -1972,3 +1972,59 @@ button.work-step-head:hover {
   padding: 0 18px;
   font-size: 15px;
 }
+
+/* ── motion in the chat ── */
+/* A turn's steps open under their line, the width of the turn. While a fold moves, its cut is rounded like the box it
+   reveals, so the box grows with its corners on instead of being sliced flat. */
+.work > .fold {
+  align-self: stretch;
+}
+.work > .fold > .fold-in {
+  border-radius: 14px;
+}
+/* A step's in and out sit under its words: the room beside them stays on the fold, the room above and below inside. */
+.work-step > .fold {
+  margin: 0 6px 0 29px;
+}
+.work-step > .fold .work-io {
+  margin: 2px 0 6px;
+}
+.work-step > .fold > .fold-in,
+.approve > .fold > .fold-in {
+  border-radius: 10px;
+}
+@media (max-width: 640px) {
+  .work-step > .fold {
+    margin-left: 8px;
+  }
+}
+/* Folded, what goes into a call takes no room in the card, not even the gap before it. */
+.approve > .fold:not(.is-open) {
+  margin-top: -4px;
+}
+.chat .approve > .fold:not(.is-open) {
+  margin-top: -2px;
+}
+/* The first words sent from a chat's opening questions: the question flies up into the conversation as the welcome
+   gives way. */
+::view-transition-group(*.ask-fly) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease);
+}
+/* Each keeps its own size while it travels (never stretched to the other's width): the question gives way to the
+   bubble early, and the bubble rides the rest of the way. */
+::view-transition-old(*.ask-fly),
+::view-transition-new(*.ask-fly) {
+  height: 100%;
+  object-fit: contain;
+  animation-duration: 0.22s;
+}
+::view-transition-old(*.hello-out) {
+  animation: hello-out 0.2s ease-out both;
+}
+@keyframes hello-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}

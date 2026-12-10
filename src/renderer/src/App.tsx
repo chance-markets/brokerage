@@ -6,7 +6,7 @@
  * it to sign in. Beside the island, while an agent browses the web (or when the person opens it from the sidebar), the
  * agents' browser.
  */
-import { useEffect, type ComponentType, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
 import Home from "@/app/page";
 import HistoryPage from "@/app/history/page";
@@ -28,6 +28,7 @@ import { JoinGroup } from "@/components/groups/JoinGroup";
 import { RoundBanner } from "@/components/groups/RoundBanner";
 import { IconBunker, IconCoins, IconGroups, IconMarket } from "@/components/kit/bunker-icons";
 import { ChanceMark } from "@/components/kit/ChanceMark";
+import { ScreenSwap } from "@/components/kit/motion";
 import { IconBrowser, IconDesk, IconHistory, IconRefresh, IconSettings } from "@/components/kit/house-icons";
 import { DeriveGlyph, HyperliquidGlyph, PolymarketGlyph } from "@/components/kit/Marks";
 import { useBunker } from "@/components/providers/BunkerProvider";
@@ -39,7 +40,7 @@ import { Connectors } from "@/desktop/Connectors";
 import { MoneyGate } from "@/desktop/MoneyGate";
 import { Onboarding } from "@/desktop/Onboarding";
 import { Settings } from "@/desktop/Settings";
-import { nav, usePath } from "@/router";
+import { landed, nav, usePath } from "@/router";
 
 type Glyph = ComponentType<{ size?: number }>;
 interface Place { label: string; href: string; Icon: Glyph; on: (path: string) => boolean }
@@ -71,6 +72,13 @@ const LOWER: Place[] = [
 const MONEY = /^\/(home|history|perps|predictions|options|spot|groups|g)(\/|$)/;
 /** Every place the app has; anywhere else goes to Chief's chat. */
 const KNOWN = /^\/(agents|settings|signin|connectors|home|history|perps|predictions|options|spot|groups|g)(\/|$)/;
+/** A chat (an agent's or a room's): the desk stays as you move between them, and the chat keeps to its latest words. */
+const DESK = /^\/agents\/(?!(new|market|improve|plans)$)[^/]+(\/[^/]+)?$/;
+/**
+ * Which screen a place is, for moving between them: each swaps in as a screen of its own, except that the chats share
+ * the desk (it swaps the chat beside the agents itself) and Predictions keeps its markets while a market swaps in.
+ */
+const screenOf = (path: string) => (DESK.test(path) ? "desk" : /^\/predictions(\/|$)/.test(path) ? "predictions" : path);
 /** The faces Agents wears in the sidebar: the team every desk starts with. */
 const TEAM_FACES = ["chief", "scout", "trader"] as const;
 
@@ -169,8 +177,8 @@ function Screen({ path }: { path: string }) {
   if (path === "/perps") return money("perps", <PerpsPage />);
   if (path === "/spot") return money("spot", <SpotPage />);
   if (path === "/options") return money("options", <OptionsPage />);
-  if (path === "/predictions") return money("predictions", <PredictionsLayout><PredictionsPage /></PredictionsLayout>);
-  if (/^\/predictions\/[^/]+$/.test(path)) return money("predictions", <PredictionsLayout><PredictionPage /></PredictionsLayout>);
+  if (path === "/predictions") return money("predictions", <PredictionsLayout><ScreenSwap key={path}><PredictionsPage /></ScreenSwap></PredictionsLayout>);
+  if (/^\/predictions\/[^/]+$/.test(path)) return money("predictions", <PredictionsLayout><ScreenSwap key={path}><PredictionPage /></ScreenSwap></PredictionsLayout>);
   if (path === "/groups") return money("groups", <ExperimentalGate><GroupsHome /></ExperimentalGate>);
   const group = path.match(/^\/groups\/([^/]+)$/);
   if (group) return money("groups", <ExperimentalGate><GroupChat id={decodeURIComponent(group[1])} /></ExperimentalGate>);
@@ -194,6 +202,8 @@ export function App() {
   }, [inApp, path]);
   // A notification the person clicked: its chat.
   useEffect(() => window.brokerage.onNavigate((href) => nav.push(href)), []);
+  // A move landed: the new screen starts at its top, while a chat keeps to its latest words.
+  useLayoutEffect(() => { landed(DESK.test(path)); }, [path]);
 
   if (!s) return <div className="boot" aria-busy="true" />;
   if (!inApp && !gated) return <Onboarding session={s} />;
@@ -203,7 +213,9 @@ export function App() {
       <main className="island">
         {/* A group's round taking calls: only people in groups, with experimental features on, ever see it. */}
         {s.phase === "signed-in" && b.experimental ? <RoundBanner on /> : null}
-        <Screen path={path} />
+        <ScreenSwap key={screenOf(path)}>
+          <Screen path={path} />
+        </ScreenSwap>
       </main>
       {browser?.open ? <BrowserPanel state={browser} /> : null}
     </div>

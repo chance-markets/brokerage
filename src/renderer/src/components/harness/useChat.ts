@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { chatKey, type ChatTarget } from "@shared/ipc";
 import { ApiError, desktopApi, useBunker } from "@/components/providers/BunkerProvider";
 import { zone, type AgentView, type CallView, type ChatView, type MessageView, type RoomView, type TeammateAsk } from "@/lib/harness";
+import { chatKey as seenKey, keepChat, seenChat } from "./chatCache";
 
 export type { ChatTarget };
 
@@ -64,7 +65,15 @@ export function useChat(target: ChatTarget, _visitor = false, onSettled?: () => 
   const key = chatKey(room ? { room } : { agent: ref, ...(thread ? { thread } : {}) });
   /** The same chat by the agent's id (the window may have named it by a starter's role). */
   const keyById = useRef<string | null>(null);
-  const [s, setS] = useState<ChatState>({ agent: null, room: null, chat: null, draft: "", working: false, speaker: null, error: null, errorKind: null, notFound: false, left: null, queued: [] });
+  // A chat opened before shows at once as it was last seen, while it's read again (the web's cache, shared).
+  const cacheKey = seenKey(target, _visitor);
+  const [s, setS] = useState<ChatState>(() => {
+    const was = seenChat(cacheKey);
+    return { agent: was?.agent ?? null, room: was?.room ?? null, chat: was?.chat ?? null, draft: "", working: false, speaker: null, error: null, errorKind: null, notFound: false, left: null, queued: [] };
+  });
+  useEffect(() => {
+    if (s.chat || s.agent || s.room) keepChat(cacheKey, { agent: s.agent, room: s.room, chat: s.chat });
+  }, [cacheKey, s.agent, s.room, s.chat]);
   /** The queue as it is now (the state lags a render behind), and whether one of it is on its way. */
   const queue = useRef<Queued[]>([]);
   const flushing = useRef(false);
