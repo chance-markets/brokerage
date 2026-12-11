@@ -356,6 +356,14 @@ function money(p: string, method: string, q: URLSearchParams): Res | null {
     const view = q.get("view");
     if (view === "home") return ok(FEED);
     if (view === "fees") return ok({ takerBps: 0, makerBps: 0 });
+    if (view === "search") {
+      // Its own made-up events whose title holds a word typed.
+      const words = (q.get("q") ?? "").toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
+      const events = [...FEED.hot, ...FEED.trending]
+        .filter((e) => words.some((w) => e.title.toLowerCase().includes(w)))
+        .map((e) => ({ id: e.slug, slug: e.slug, title: e.title, image: e.image, volume: e.volume, endDate: e.endDate, outcome: e.outcomes[0] ?? null }));
+      return ok({ events });
+    }
     return no("The stand-in server has no live windows.", 404);
   }
   if (p === "/api/dv" || p === "/api/dv/history") return ok({ opened: false });

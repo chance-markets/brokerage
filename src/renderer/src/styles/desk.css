@@ -600,6 +600,24 @@
   padding: 0 32px;
   min-height: calc(100dvh - var(--banner-h) - var(--inset) * 2);
 }
+/* What scrolls under the chat's header and its box fades out at their edge instead of being cut off by it. */
+.chat .chat-head::after,
+.chat .chat-compose::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14px;
+  pointer-events: none;
+}
+.chat .chat-head::after {
+  top: 100%;
+  background: linear-gradient(to bottom, var(--color-surface-1), color-mix(in srgb, var(--color-surface-1) 0%, transparent));
+}
+.chat .chat-compose::before {
+  bottom: 100%;
+  background: linear-gradient(to top, var(--color-surface-1), color-mix(in srgb, var(--color-surface-1) 0%, transparent));
+}
 .chat .chat-head {
   top: var(--banner-h);
   gap: 10px;
@@ -1623,6 +1641,13 @@ button.work-step-head:hover {
 @media (max-width: 640px) {
   .chat {
     padding: 0 16px;
+  }
+  /* On a phone the chat's box sits closer to the island's sides than its rounded corners reach: at the foot of the
+     conversation the desk keeps it to the same curve. Clip, not hidden, so the box and the header still hold to the
+     screen while the conversation scrolls. */
+  .desk {
+    overflow: clip;
+    border-radius: 0 0 var(--radius-v2) var(--radius-v2);
   }
   .turn {
     grid-template-columns: 24px minmax(0, 1fr);

@@ -1,7 +1,8 @@
 /**
  * Polymarket's public data for the Predictions screens, read straight from the browser where Polymarket allows it
- * (Gamma for events and search, the order book through Chance's CLOB proxy, the data service for holdings), and
- * shaped into the types in ./types. Nothing here can move money.
+ * (Gamma for events, the order book through Chance's CLOB proxy, the data service for holdings), and shaped into the
+ * types in ./types. Search isn't here: Polymarket's search answers only its own site, so the server reads it
+ * (src/server/pm/feed.ts). Nothing here can move money.
  */
 import type { PmActivity, PmClosed, PmEvent, PmMarket, PmPosition } from "./types";
 
@@ -92,20 +93,6 @@ export async function loadEvent(slug: string, signal?: AbortSignal): Promise<PmE
   if (!/^[a-z0-9-]{1,200}$/.test(slug)) return null;
   const body = await get(`${GAMMA}/events/slug/${slug}`, signal);
   return body ? parseEvent(obj(body)) : null;
-}
-
-/**
- * Events matching what someone typed, open ones only, most relevant first. Old recurring windows Polymarket still
- * lists as open (their end date has passed) are left out.
- */
-export async function searchEvents(q: string, signal?: AbortSignal): Promise<PmEvent[]> {
-  const s = q.trim();
-  if (s.length < 2) return [];
-  const body = obj(await get(`${GAMMA}/public-search?q=${encodeURIComponent(s)}&limit_per_type=10&events_status=active&search_profiles=false&search_tags=false&keep_closed_markets=0`, signal));
-  const now = Date.now();
-  return list(body.events)
-    .map((e) => parseEvent(obj(e)))
-    .filter((e): e is PmEvent => !!e && !e.closed && e.markets.some((m) => !m.closed) && !(e.endDate && Date.parse(e.endDate) < now - 60_000));
 }
 
 /* ── Prices ──────────────────────────────────────────────────── */

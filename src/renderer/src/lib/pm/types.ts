@@ -68,6 +68,18 @@ export interface FeedEvent {
   outcomes: { label: string; price: number | null }[];
 }
 
+/** An event Polymarket's search finds: enough to list it and open it (its page loads every market). */
+export interface FoundEvent {
+  id: string;
+  slug: string;
+  title: string;
+  image: string | null;
+  volume: number | null;
+  endDate: string | null;
+  /** The outcome its row shows, with its chance: the market the search named, else what leads the event. */
+  outcome: { label: string; price: number | null } | null;
+}
+
 export interface CryptoWindowInfo {
   priceToBeat: number | null;
   closePrice: number | null;
