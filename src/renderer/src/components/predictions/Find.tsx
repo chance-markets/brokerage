@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { IconFind } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
+import { useBunker } from "@/components/providers/BunkerProvider";
 import { cx } from "@/lib/cx";
-import { searchEvents } from "@/lib/pm/data";
-import type { PmEvent } from "@/lib/pm/types";
+import type { FoundEvent } from "@/lib/pm/types";
 import { chance, volume } from "./format";
 
 /** An event's own picture from Polymarket, bare, at one size; a quiet blank square when it has none. */
@@ -17,25 +17,19 @@ export function EventMark({ src, size = 32, className }: { src: string | null; s
   return <img className={cx("ev-mark", className)} src={src} alt="" width={size} height={size} loading="lazy" draggable={false} onError={() => setBroken(true)} />;
 }
 
-/** What a search row says under the title: the leading outcome of a group, or a single market's chance. */
-function lead(e: PmEvent): string {
-  const open = e.markets.filter((m) => !m.closed);
-  if (open.length > 1) {
-    const top = [...open].sort((a, b) => (b.prices[0] ?? 0) - (a.prices[0] ?? 0))[0];
-    return `${top.label} ${chance(top.prices[0])} · ${open.length} markets`;
-  }
-  const m = open[0];
-  return m ? `${m.outcomes[0]} ${chance(m.prices[0])}` : "";
-}
+/** What a search row says under the title: an outcome and its chance. */
+const outcome = (e: FoundEvent) => (e.outcome ? `${e.outcome.label} ${chance(e.outcome.price)}`.trim() : "");
 
 /**
- * Search every open Polymarket event. The box drives the list (up, down, enter), and a pick opens the event.
+ * Search every open Polymarket event, as Polymarket's own search box finds them (read through the server: Polymarket
+ * answers only its own site). The box drives the list (up, down, enter), and a pick opens the event.
  * `big` is the home page's; the compact one sits in a screen's header.
  */
 export function FindEvents({ big, autoFocus, inputRef, onPicked }: { big?: boolean; autoFocus?: boolean; inputRef?: RefObject<HTMLInputElement | null>; onPicked?: () => void }) {
   const router = useRouter();
+  const { api } = useBunker();
   const [q, setQ] = useState("");
-  const [rows, setRows] = useState<PmEvent[] | null>(null);
+  const [rows, setRows] = useState<FoundEvent[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -47,18 +41,19 @@ export function FindEvents({ big, autoFocus, inputRef, onPicked }: { big?: boole
   useEffect(() => {
     const s = q.trim();
     if (s.length < 2) { setRows(null); setBusy(false); setError(null); return; }
-    const ctl = new AbortController();
+    // A newer keystroke makes this answer stale: it's dropped when it lands.
+    let stale = false;
     setBusy(true);
     const t = setTimeout(() => {
-      searchEvents(s, ctl.signal)
-        .then((r) => { setRows(r); setError(null); setAt(0); })
-        .catch((e) => { if (!(e instanceof DOMException && e.name === "AbortError")) setError(e instanceof Error ? e.message : "Search isn't working right now."); })
-        .finally(() => { if (!ctl.signal.aborted) setBusy(false); });
+      api<{ events: FoundEvent[] }>(`/api/pm/feed?view=search&q=${encodeURIComponent(s.slice(0, 256))}`)
+        .then((r) => { if (!stale) { setRows(r.events); setError(null); setAt(0); } })
+        .catch((e) => { if (!stale) setError(e instanceof Error ? e.message : "Search isn't working right now."); })
+        .finally(() => { if (!stale) setBusy(false); });
     }, 260);
-    return () => { clearTimeout(t); ctl.abort(); };
-  }, [q]);
+    return () => { stale = true; clearTimeout(t); };
+  }, [q, api]);
 
-  const pick = (e: PmEvent | undefined) => {
+  const pick = (e: FoundEvent | undefined) => {
     if (!e) return;
     setOpen(false);
     setQ("");
@@ -121,7 +116,7 @@ export function FindEvents({ big, autoFocus, inputRef, onPicked }: { big?: boole
               <EventMark src={e.image} size={36} />
               <span className="pm-find-text">
                 <span className="pm-find-title">{e.title}</span>
-                <small>{lead(e)}</small>
+                {e.outcome ? <small>{outcome(e)}</small> : null}
               </span>
               <span className="pm-find-vol">{volume(e.volume)}</span>
             </button>
