@@ -1,7 +1,7 @@
 {
   "name": "brokerage",
   "productName": "Chance Brokerage",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "description": "Chance Brokerage on your computer: your agents, on your own AI.",
   "license": "PolyForm-Noncommercial-1.0.0",
