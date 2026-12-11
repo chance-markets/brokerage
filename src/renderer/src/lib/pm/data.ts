@@ -1,8 +1,8 @@
 /**
  * Polymarket's public data for the Predictions screens, read straight from the browser where Polymarket allows it
- * (Gamma for events, the order book through Chance's CLOB proxy, the data service for holdings), and shaped into the
- * types in ./types. Search isn't here: Polymarket's search answers only its own site, so the server reads it
- * (src/server/pm/feed.ts). Nothing here can move money.
+ * (Gamma for events, the order book through Chance's CLOB proxy, the data service for price history and holdings),
+ * and shaped into the types in ./types. Search isn't here: Polymarket's search answers only its own site, so the
+ * server reads it (src/server/pm/feed.ts). Nothing here can move money.
  */
 import type { PmActivity, PmClosed, PmEvent, PmMarket, PmPosition } from "./types";
 
@@ -98,15 +98,21 @@ export async function loadEvent(slug: string, signal?: AbortSignal): Promise<PmE
 /* ── Prices ──────────────────────────────────────────────────── */
 
 export type HistoryRange = "1h" | "6h" | "1d" | "1w" | "1m" | "max";
-/** Minutes per point for each range: enough points to read, few enough to load fast. */
-const FIDELITY: Record<HistoryRange, number> = { "1h": 1, "6h": 5, "1d": 15, "1w": 60, "1m": 360, max: 720 };
+/**
+ * Seconds per point for each range: enough points to read, few enough to load fast. Past a day they're widths
+ * Polymarket keeps whole (30 minutes for at least 90 days, 3 and 12 hours for good), so a long range isn't cut short.
+ */
+const BUCKET: Record<HistoryRange, number> = { "1h": 60, "6h": 300, "1d": 900, "1w": 1800, "1m": 10800, max: 43200 };
 
-/** An outcome's price over a range, oldest first: { time (s), value (0..1) }. */
+/**
+ * An outcome's price over a range, oldest first: { time (s), value (0..1) }. From the data service: the order book's
+ * own history route is retired (410 Gone). The last point is the latest price, which can fall between buckets.
+ */
 export async function priceHistory(tokenId: string, range: HistoryRange, signal?: AbortSignal): Promise<{ time: number; value: number }[]> {
-  const body = obj(await get(`${CLOB}/prices-history?market=${tokenId}&interval=${range}&fidelity=${FIDELITY[range]}`, signal));
+  const body = obj(await get(`${DATA}/v2/prices-history?token_id=${tokenId}&interval=${range}&bucket_seconds=${BUCKET[range]}`, signal));
   const out: { time: number; value: number }[] = [];
-  for (const p of list(body.history)) {
-    const t = num(obj(p).t), v = num(obj(p).p);
+  for (const p of list(body.data)) {
+    const t = num(obj(p).timestamp), v = num(obj(p).price);
     if (t && v != null && (!out.length || t > out[out.length - 1].time)) out.push({ time: t, value: v });
   }
   return out;
