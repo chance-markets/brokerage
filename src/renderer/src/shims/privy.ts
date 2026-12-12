@@ -3,6 +3,7 @@
  * browser and never reaches this window, so none is ever connected here, and a choice that needs one opens Brokerage
  * in the browser, where the person's wallet is. Everything else on those screens works as it does on the web.
  */
+import { DEFAULT_SERVER } from "@shared/contract";
 import { useBunker } from "@/components/providers/BunkerProvider";
 
 /** An EVM wallet the person connected: none, here. */
@@ -21,7 +22,7 @@ export function useWallets(): { ready: boolean; wallets: ConnectedWallet[] } {
 /** "Connect a wallet": Brokerage in the browser, signed in there as usual, where the wallet can be connected. */
 export function useConnectWallet(_options?: { onSuccess?: (r: { wallet: { address: string } }) => void }): { connectWallet: (_o?: unknown) => void } {
   const b = useBunker();
-  const site = b.session?.server ?? "https://brokerage.chance.cc";
+  const site = b.session?.server ?? DEFAULT_SERVER;
   return { connectWallet: () => { void window.brokerage.openExternal(site); } };
 }
 
@@ -31,6 +32,6 @@ export function useConnectWallet(_options?: { onSuccess?: (r: { wallet: { addres
  */
 export function useExportWallet(): { exportWallet: (_o?: { address?: string }) => Promise<void> } {
   const b = useBunker();
-  const site = b.session?.server ?? "https://brokerage.chance.cc";
+  const site = b.session?.server ?? DEFAULT_SERVER;
   return { exportWallet: async () => { await window.brokerage.openExternal(`${site}/settings?tab=account`); } };
 }

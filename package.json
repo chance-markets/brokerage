@@ -5,7 +5,7 @@
   "private": true,
   "description": "Chance Brokerage on your computer: your agents, on your own AI.",
   "license": "PolyForm-Noncommercial-1.0.0",
-  "homepage": "https://brokerage.chance.cc",
+  "homepage": "https://app.chance.cc",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/chance-markets/brokerage.git"

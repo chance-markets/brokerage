@@ -72,7 +72,7 @@ export function JoinWithLink({ open, onClose }: { open: boolean; onClose: () => 
   const go = (e: FormEvent) => {
     e.preventDefault();
     const code = link.trim().split(/[/?#]/).filter(Boolean).pop()?.toUpperCase() ?? "";
-    if (!/^[A-Z2-9]{10}$/.test(code)) { setErr("That isn't a group link. It looks like brokerage.chance.cc/g/ and ten letters and numbers."); return; }
+    if (!/^[A-Z2-9]{10}$/.test(code)) { setErr("That isn't a group link. It looks like app.chance.cc/g/ and ten letters and numbers."); return; }
     onClose();
     router.push(`/g/${code}`);
   };
@@ -81,7 +81,7 @@ export function JoinWithLink({ open, onClose }: { open: boolean; onClose: () => 
       <form className="g-form" onSubmit={go}>
         <label className="field">
           <span className="field-label">The link a friend sent</span>
-          <input className="input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="brokerage.chance.cc/g/…" data-autofocus autoComplete="off" spellCheck={false} />
+          <input className="input" value={link} onChange={(e) => setLink(e.target.value)} placeholder="app.chance.cc/g/…" data-autofocus autoComplete="off" spellCheck={false} />
         </label>
         {err ? <p className="form-error" role="alert">{err}</p> : null}
         <div className="actions">

@@ -381,7 +381,7 @@ export async function mockRequest(path: string, method: string, body: unknown, t
   if (p === "/api/desktop/link" && method === "POST") {
     link = { start: Date.now(), device: randomUUID(), secret: randomUUID() };
     const code = "MOCK-" + Math.random().toString(36).slice(2, 6).toUpperCase();
-    return ok({ code, device: link.device, secret: link.secret, url: `https://brokerage.chance.cc/connect?code=${code}`, expiresAt: Date.now() + 10 * 60_000, every: 2 } satisfies LinkStart, 201);
+    return ok({ code, device: link.device, secret: link.secret, url: `https://app.chance.cc/connect?code=${code}`, expiresAt: Date.now() + 10 * 60_000, every: 2 } satisfies LinkStart, 201);
   }
   if (p === "/api/desktop/link/poll") {
     if (!link || b.device !== link.device || b.secret !== link.secret) return no("That sign-in ran out. Start again.", 410);

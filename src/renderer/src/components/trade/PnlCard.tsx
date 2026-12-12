@@ -169,7 +169,7 @@ export function paintSite(ctx: CanvasRenderingContext2D, family: string) {
   track(ctx, "0em");
   ctx.font = `500 30px ${family}`;
   ctx.fillStyle = SOFT;
-  ctx.fillText("brokerage.chance.cc", PAD, H - PAD + 4);
+  ctx.fillText("app.chance.cc", PAD, H - PAD + 4);
 }
 
 /** The largest size up to `max` at which `text` fits `width`. */
