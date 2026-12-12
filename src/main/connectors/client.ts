@@ -114,7 +114,7 @@ class Provider implements OAuthClientProvider {
   get clientMetadata(): OAuthClientMetadata {
     return {
       client_name: "Chance Brokerage",
-      client_uri: "https://brokerage.chance.cc",
+      client_uri: "https://app.chance.cc",
       redirect_uris: [this.o.redirect],
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],

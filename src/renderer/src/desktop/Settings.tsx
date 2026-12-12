@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { DEFAULT_SERVER } from "@shared/contract";
 import type { AiChoice, ProviderState } from "@shared/ipc";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { AiCredits, AiModel } from "@/components/harness/AiSettings";
@@ -194,7 +195,7 @@ function Account() {
             </span>
           </div>
         )}
-        {s.server !== "https://brokerage.chance.cc" ? (
+        {s.server !== DEFAULT_SERVER ? (
           <div className="row settings-row">
             <span className="row-mark" aria-hidden />
             <span className="row-text">

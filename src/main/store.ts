@@ -112,9 +112,13 @@ export const unseal = (v: string | undefined) => {
 /** The token only lives sealed on disk: where the system can't seal it, it lasts until the app quits. */
 let tokenInMemory: string | null = null;
 
+/** Brokerage's address before it moved to DEFAULT_SERVER: a sign-in given there is the same Brokerage's. */
+const MOVED_FROM = "https://brokerage.chance.cc";
+const where = (server: string) => (server === MOVED_FROM ? DEFAULT_SERVER : server);
+
 export const secrets = {
   /** The token, for the Brokerage it was given by only (one from before that was noted was Chance's). */
-  token: (): string | null => ((data.tokenServer ?? DEFAULT_SERVER) === data.server ? unseal(data.token) ?? tokenInMemory : null),
+  token: (): string | null => (where(data.tokenServer ?? DEFAULT_SERVER) === where(data.server) ? unseal(data.token) ?? tokenInMemory : null),
   setToken(v: string | null): void {
     tokenInMemory = v && !safeStorage.isEncryptionAvailable() ? v : null;
     store.set({ token: v ? seal(v) ?? undefined : undefined, tokenServer: v ? data.server : undefined });

@@ -22,7 +22,7 @@
  * disconnected (from the site's Settings, or by signing out here); any other 401 is a route this token can't use.
  */
 
-export const DEFAULT_SERVER = "https://brokerage.chance.cc";
+export const DEFAULT_SERVER = "https://app.chance.cc";
 
 /* 1 */
 export interface LinkStart {

@@ -12,7 +12,7 @@ We'll confirm we got it, keep you posted while we fix it, and credit you when th
 ## Scope
 
 This app, its installer and its update channel (downloads.chance.cc). Problems with the website or API at
-brokerage.chance.cc are welcome through the same form.
+app.chance.cc are welcome through the same form.
 
 ## Supported versions
 
