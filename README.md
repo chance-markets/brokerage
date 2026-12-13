@@ -67,8 +67,11 @@ bun run build
 
 ## Privacy
 
-The app sends usage data (pages and clicks, never your money or chats) so we can see what gets used. Turn it off in
-Settings, under Privacy. Running it from source with `bun run dev` sends nothing.
+By default, the installed app sends usage events to PostHog, including pages viewed, clicks and features used.
+When you sign in, the app associates these events with your account ID. Session recording is disabled.
+
+To turn off analytics on this computer, choose **Settings → General → Usage data → Don't share**.
+Development builds started with `bun run dev` have analytics disabled.
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
 
