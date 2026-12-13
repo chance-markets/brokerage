@@ -30,7 +30,7 @@ base64 = "0.22"
 sha2 = "0.10"
 subtle = "2"
 zeroize = "1"
-chacha20poly1305 = "0.10"
+chacha20poly1305 = "0.11"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 alloy-dyn-abi = { version = "1", features = ["eip712"] }
 alloy-primitives = { version = "1", features = ["k256"] }
