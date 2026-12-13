@@ -62,12 +62,10 @@ async function serveMcp(req: IncomingMessage, res: ServerResponse, tools: StandI
   await transport.handleRequest(req, res, raw ? JSON.parse(raw) : undefined);
 }
 
-async function listen(http: HttpServer): Promise<string> {
+async function listen(http: HttpServer): Promise<number> {
   await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
-  return `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+  return (http.address() as AddressInfo).port;
 }
-
-const stop = (http: HttpServer) => () => new Promise<void>((resolve) => { http.closeAllConnections?.(); http.close(() => resolve()); });
 
 const rand = () => randomBytes(18).toString("base64url");
 
@@ -82,32 +80,17 @@ function sameRedirect(registered: string, asked: string): boolean {
   }
 }
 
-export interface OAuthStandIn {
-  url: string;
-  seen: { registrations: number; authorizations: URLSearchParams[]; codeGrants: number; refreshes: number; mcpUnauthorized: number };
-  /** Every token issued so far, to look for on disk. */
-  issued: string[];
-  /** Access tokens stop working; refresh tokens still do. */
-  expire(): void;
-  /** Every token stops working: only a new sign-in helps. */
-  revoke(): void;
-  close(): Promise<void>;
-}
-
-export async function oauthStandIn(tools: StandInTool[] = TOOLS): Promise<OAuthStandIn> {
+export async function oauthStandIn(tools: StandInTool[] = TOOLS): Promise<number> {
   const clients = new Map<string, { redirect_uris: string[] }>();
   const codes = new Map<string, { clientId: string; challenge: string; redirectUri: string }>();
   const access = new Set<string>();
   const refresh = new Map<string, string>();
-  const seen = { registrations: 0, authorizations: [] as URLSearchParams[], codeGrants: 0, refreshes: 0, mcpUnauthorized: 0 };
-  const issued: string[] = [];
   let base = "";
 
   const issue = (clientId: string) => {
     const a = `at_${rand()}`, r = `rt_${rand()}`;
     access.add(a);
     refresh.set(r, clientId);
-    issued.push(a, r);
     return { access_token: a, token_type: "Bearer", expires_in: 3600, refresh_token: r, scope: "prices" };
   };
 
@@ -135,13 +118,10 @@ export async function oauthStandIn(tools: StandInTool[] = TOOLS): Promise<OAuthS
         if (!Array.isArray(body.redirect_uris) || !body.redirect_uris.length) return json(400, { error: "invalid_redirect_uri" });
         const id = `client_${rand()}`;
         clients.set(id, { redirect_uris: body.redirect_uris });
-        seen.registrations++;
-        issued.push(id);
         return json(201, { ...body, client_id: id, client_id_issued_at: Math.floor(Date.now() / 1000) });
       }
       if (req.method === "GET" && u.pathname === "/authorize") {
         const p = u.searchParams;
-        seen.authorizations.push(p);
         const clientId = p.get("client_id") ?? "";
         const c = clients.get(clientId);
         const redirect = p.get("redirect_uri") ?? "";
@@ -165,7 +145,6 @@ export async function oauthStandIn(tools: StandInTool[] = TOOLS): Promise<OAuthS
           if (!c || c.clientId !== p.get("client_id") || c.redirectUri !== p.get("redirect_uri")) return json(400, { error: "invalid_grant" });
           const verifier = p.get("code_verifier") ?? "";
           if (createHash("sha256").update(verifier).digest("base64url") !== c.challenge) return json(400, { error: "invalid_grant", error_description: "PKCE check failed" });
-          seen.codeGrants++;
           return json(200, issue(c.clientId));
         }
         if (p.get("grant_type") === "refresh_token") {
@@ -173,7 +152,6 @@ export async function oauthStandIn(tools: StandInTool[] = TOOLS): Promise<OAuthS
           const clientId = refresh.get(rt);
           if (!clientId) return json(400, { error: "invalid_grant" });
           refresh.delete(rt);
-          seen.refreshes++;
           return json(200, issue(clientId));
         }
         return json(400, { error: "unsupported_grant_type" });
@@ -181,7 +159,6 @@ export async function oauthStandIn(tools: StandInTool[] = TOOLS): Promise<OAuthS
       if (u.pathname === "/mcp") {
         const auth = String(req.headers.authorization ?? "");
         if (!auth.startsWith("Bearer ") || !access.has(auth.slice(7))) {
-          seen.mcpUnauthorized++;
           res.writeHead(401, { "www-authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource/mcp"` }).end();
           return;
         }
@@ -190,19 +167,13 @@ export async function oauthStandIn(tools: StandInTool[] = TOOLS): Promise<OAuthS
       res.writeHead(404).end();
     })().catch(() => { if (!res.headersSent) res.writeHead(500).end(); });
   });
-  base = await listen(http);
-  return {
-    url: `${base}/mcp`,
-    seen,
-    issued,
-    expire: () => access.clear(),
-    revoke: () => { access.clear(); refresh.clear(); },
-    close: stop(http),
-  };
+  const port = await listen(http);
+  base = `http://127.0.0.1:${port}`;
+  return port;
 }
 
 /** A server that wants one header with one key, and turns anything else away. */
-export async function keyStandIn(header: string, key: string, tools: StandInTool[] = TOOLS): Promise<{ base: string; close(): Promise<void> }> {
+export async function keyStandIn(header: string, key: string, tools: StandInTool[] = TOOLS): Promise<number> {
   const http = createServer((req, res) => {
     if (String(req.headers[header.toLowerCase()] ?? "") !== key) {
       res.writeHead(401).end();
@@ -210,12 +181,11 @@ export async function keyStandIn(header: string, key: string, tools: StandInTool
     }
     void serveMcp(req, res, tools).catch(() => { if (!res.headersSent) res.writeHead(500).end(); });
   });
-  const base = await listen(http);
-  return { base, close: stop(http) };
+  return listen(http);
 }
 
 /** The older HTTP+SSE transport: a stream at /sse and messages posted to /messages. A POST to /sse is refused. */
-export async function sseStandIn(tools: StandInTool[] = TOOLS): Promise<{ url: string; close(): Promise<void> }> {
+export async function sseStandIn(tools: StandInTool[] = TOOLS): Promise<number> {
   const sessions = new Map<string, SSEServerTransport>();
   const http = createServer((req, res) => {
     void (async () => {
@@ -236,6 +206,5 @@ export async function sseStandIn(tools: StandInTool[] = TOOLS): Promise<{ url: s
       res.writeHead(u.pathname === "/sse" ? 405 : 404).end();
     })().catch(() => { if (!res.headersSent) res.writeHead(500).end(); });
   });
-  const base = await listen(http);
-  return { url: `${base}/sse`, close: stop(http) };
+  return listen(http);
 }

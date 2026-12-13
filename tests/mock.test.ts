@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mockRequest } from "../src/main/mock";
+import { mockRequest } from "../dev/mock";
 
 const T = "cbk_test_token";
 

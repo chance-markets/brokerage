@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Listen for native events and drag the local application window.",
+  "webviews": ["main"],
+  "permissions": ["notification:allow-is-permission-granted", "core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-start-dragging", "core:window:allow-toggle-maximize"]
+}

@@ -194,7 +194,10 @@ function ownApi(input: RequestInfo | URL): string | null {
   const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   let u: URL;
   try { u = new URL(raw, window.location.href); } catch { return null; }
-  return u.origin === window.location.origin && u.pathname.startsWith("/api/") ? u.pathname + u.search : null;
+  // A custom scheme can have an opaque ("null") origin in WebKit. Match both
+  // parts explicitly so only the application's own URLs enter native IPC.
+  return u.protocol === location.protocol && u.host === location.host && u.pathname.startsWith("/api/")
+    ? u.pathname + u.search : null;
 }
 
 /** Live feeds Brokerage sends as server-sent events: they stream through the main process as they arrive. */

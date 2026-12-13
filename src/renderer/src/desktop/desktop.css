@@ -30,11 +30,11 @@ body {
 .agents-head,
 .market-head,
 .page > .t-title {
-  -webkit-app-region: drag;
+  --window-drag: drag;
 }
 .island,
 .scrim {
-  -webkit-app-region: no-drag;
+  --window-drag: no-drag;
 }
 .side-drag {
   height: 30px;
@@ -93,7 +93,7 @@ dialog,
 [role="switch"],
 [role="dialog"],
 [contenteditable] {
-  -webkit-app-region: no-drag;
+  --window-drag: no-drag;
 }
 
 /* ── first run ── */
@@ -862,7 +862,7 @@ html:has(.bw) {
   padding: 0 3px 8px 8px;
   font-size: 14px;
   color: var(--color-hint);
-  -webkit-app-region: no-drag;
+  --window-drag: no-drag;
 }
 .bw-where > .spin {
   width: 14px;
@@ -888,7 +888,7 @@ html:has(.bw) {
   border-radius: var(--radius-v2);
   overflow: hidden;
   background: var(--color-surface-1);
-  -webkit-app-region: no-drag;
+  --window-drag: no-drag;
 }
 .bw-still {
   position: absolute;

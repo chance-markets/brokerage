@@ -1,0 +1,89 @@
+{
+  "address": "0x1a642f0e3c3af545e7acbd38b07251b3990914f1",
+  "hl": {
+    "domain": {
+      "name": "Exchange",
+      "version": "1",
+      "chainId": 1337,
+      "verifyingContract": "0x0000000000000000000000000000000000000000"
+    },
+    "types": {
+      "Agent": [
+        {
+          "name": "source",
+          "type": "string"
+        },
+        {
+          "name": "connectionId",
+          "type": "bytes32"
+        }
+      ]
+    },
+    "primaryType": "Agent",
+    "message": {
+      "source": "a",
+      "connectionId": "0xabababababababababababababababababababababababababababababababab"
+    }
+  },
+  "dv": {
+    "domain": {
+      "name": "Matching",
+      "version": "1.0",
+      "chainId": 1,
+      "verifyingContract": "0xeB8d770ec18DB98Db922E9D83260A585b9F0DeAD"
+    },
+    "types": {
+      "Action": [
+        {
+          "name": "subaccountId",
+          "type": "uint256"
+        },
+        {
+          "name": "nonce",
+          "type": "uint256"
+        },
+        {
+          "name": "module",
+          "type": "address"
+        },
+        {
+          "name": "data",
+          "type": "bytes"
+        },
+        {
+          "name": "expiry",
+          "type": "uint256"
+        },
+        {
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "name": "signer",
+          "type": "address"
+        }
+      ]
+    },
+    "primaryType": "Action",
+    "message": {
+      "subaccountId": {
+        "$big": "1234"
+      },
+      "nonce": {
+        "$big": "17330000000000000001"
+      },
+      "module": "0xB8D20c2B7a1Ad2EE33Bc50eF10876eD3035b5e7b",
+      "data": "0xffaa01",
+      "expiry": {
+        "$big": "1900000000"
+      },
+      "owner": "0x1a642f0E3c3aF545E7AcBD38b07251B3990914F1",
+      "signer": "0x1a642f0E3c3aF545E7AcBD38b07251B3990914F1"
+    }
+  },
+  "signatures": {
+    "hl": "0x138f4a5c51da1cd750d1fbc4939587eb55aedaceda5dae3cd315ec597cde3b4a00b34cbadfb5ad14475fd5ef9f7655cc09081c155dab5607f8333b3cb83e01b61c",
+    "dv": "0x84fd13114a9fcc6d3cef3501dc78e8caa7ece33fb7b6ba6d9bdd6b5ddfe3302c6c7812e64ab673f0d7e48b1f053f04ce2fe6025c9020bc4a8babc635c7c856cd1b",
+    "login": "0xa97816881728d6d9e94ff9f5dc85c3f68762117f461d1f248332dcf7b55c6dc6622731d9cf95215893ff3d617317eb8eb74163a938cfccbf324981665518d4aa1c"
+  }
+}

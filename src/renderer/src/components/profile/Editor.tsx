@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { FlipHorizontal2, Globe, RotateCcw, Shuffle } from "lucide-react";
 import { IconCheck, IconClose, IconEdit, IconLock } from "@/components/kit/house-icons";
 import { useBunker } from "@/components/providers/BunkerProvider";
-import { usernameFormat, usernameHint, type Identity, type MyProfile, type PuffAvatar } from "@/lib/profile";
+import { usernameHints, usernameIssue, type Identity, type MyProfile, type PuffAvatar } from "@/lib/profile";
 import { colors, moods as faces, patterns, presets, puffs } from "@/lib/profile-puffs";
 import { Avatar, Cover, Pattern, ProfilePuff, tones } from "./Avatar";
 import { Heading } from "./Common";
@@ -72,9 +72,9 @@ export function Studio({ initial, back, confirm, busy, draft }: {
 function useAvailability(username: string, current: string) {
   const { api } = useBunker();
   const [check, setCheck] = useState<{ username: string; available: boolean | null } | null>(null);
-  const valid = usernameFormat.test(username);
+  const issue = usernameIssue(username);
   useEffect(() => {
-    if (!valid || username === current) return;
+    if (issue || username === current) return;
     let active = true;
     const wait = setTimeout(() => {
       api<{ available: boolean }>("/api/profile/available?username=" + username).then(
@@ -83,9 +83,9 @@ function useAvailability(username: string, current: string) {
       );
     }, 300);
     return () => { active = false; clearTimeout(wait); };
-  }, [api, username, current, valid]);
+  }, [api, username, current, issue]);
 
-  if (!valid) return "invalid";
+  if (issue) return issue;
   if (username === current) return "yours";
   if (check?.username !== username) return "checking";
   return check.available === null ? "unknown" : check.available ? "available" : "taken";
@@ -98,8 +98,9 @@ export function EditProfile({ profile, draft, set, back, save, studio, busy }: {
   const state = useAvailability(username, profile.username);
   const update = (username: string) => set({ ...draft, username });
   const taken = state === "taken";
-  const bad = taken || (username.length > 0 && state === "invalid");
-  const ready = nickname.trim() && state !== "invalid" && !taken && !busy;
+  const blocked = taken || state === "invalid" || state === "reserved";
+  const bad = username.length > 0 && blocked;
+  const ready = nickname.trim() && !blocked && !busy;
   return <>
     <Heading title={profile.nickname ? "Edit profile" : "Set up profile"} back={back}
       action={<button className="pbtn strong" type="submit" form="names" disabled={!ready}>{busy ? "Saving…" : "Save changes"}</button>} />
@@ -119,7 +120,8 @@ export function EditProfile({ profile, draft, set, back, save, studio, busy }: {
           value={username} aria-describedby="hint" aria-invalid={bad} onChange={(e) => update(e.target.value.replace(/^@/, "").toLowerCase())}/></div>
         <div id="hint" role="status" className={"hint" + (bad ? " bad" : state === "available" || state === "yours" ? " good" : "")}>
           {taken ? <><IconClose size={14}/>Username taken. <button className="suggest" type="button" onClick={() => update(username.slice(0, 17) + "_24")}>Try @{username.slice(0, 17)}_24</button></>
-            : state === "invalid" ? usernameHint : state === "checking" ? "Checking availability…" : state === "unknown" ? "We’ll check this username when you save." :
+            : state === "invalid" || state === "reserved" ? usernameHints[state]
+            : state === "checking" ? "Checking availability…" : state === "unknown" ? "We’ll check this username when you save." :
               <><IconCheck size={16}/>@{username} is {state}</>}
         </div>
       </div>

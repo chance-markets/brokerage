@@ -1,22 +1,13 @@
-/**
- * The agents' browser in the window: who's browsing, the page's address, and the page itself, live. The live page is
- * a view of its own that the main process lays exactly over the place kept for it here, with the same corners. While
- * anything covers that place (a dialog, a menu), the live page steps away and its last picture shows instead.
- *
- * It's here while an agent browses (it opens by itself and closes when the agent's turn ends), or when the person opens
- * it from the sidebar. Stop ends the agent's browsing; the close button only puts the panel away.
- */
+/** Show the research browser's latest frame. All page scripts stay in the
+ * isolated browser process. Closing the panel leaves the research running. */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { BrowserRect, BrowserState } from "@shared/ipc";
+import type { BrowserState } from "@shared/ipc";
 import { IconClose, IconUpRight } from "@/components/kit/house-icons";
 import { Puff } from "@/components/kit/Puff";
 import { cx } from "@/lib/cx";
 import { lookSrc } from "@/lib/harness";
 
 const bridge = () => window.brokerage.browser;
-/** The panel's arrival, after which the live page takes its place. */
-const SETTLE_MS = 260;
-
 export function useBrowser(): BrowserState | null {
   const [state, setState] = useState<BrowserState | null>(null);
   useEffect(() => {
@@ -57,58 +48,21 @@ export function IconWeb({ size = 20 }: { size?: number }) {
   );
 }
 
-/** Whether anything sits over the page's place: looked at across the whole of it, clear of its corners. */
-function covered(el: HTMLElement, r: DOMRect): boolean {
-  if (r.width < 40 || r.height < 40) return true;
-  const inset = 22;
-  const xs = [r.left + inset, r.left + r.width / 2, r.right - inset];
-  const ys = [r.top + inset, r.top + r.height / 3, r.top + (r.height * 2) / 3, r.bottom - inset];
-  for (const x of xs) {
-    for (const y of ys) {
-      const hit = document.elementFromPoint(x, y);
-      if (!hit || (hit !== el && !el.contains(hit))) return true;
-    }
-  }
-  return false;
-}
-
-/** Tells the main process where the live page goes, whenever that changes, and that it can't show when it can't. */
-function usePlacement(ref: RefObject<HTMLDivElement | null>, on: boolean): void {
+/** Match the viewport of the isolated tab to the panel. */
+function usePlacement(ref: RefObject<HTMLDivElement | null>): void {
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !on) return;
-    let frame = 0;
-    let last = "";
-    const report = () => {
-      frame = 0;
-      const r = el.getBoundingClientRect();
-      const rect: BrowserRect | null = covered(el, r) ? null : { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
-      const key = JSON.stringify(rect);
-      if (key === last) return;
-      last = key;
-      bridge().place(rect);
-    };
-    const soon = () => { if (!frame) frame = requestAnimationFrame(report); };
-    const sizes = new ResizeObserver(soon);
+    if (!el) return;
+    const sizes = new ResizeObserver(() => {
+      const { width, height } = el.getBoundingClientRect();
+      if (width && height) bridge().place({ x: 0, y: 0, width: Math.round(width), height: Math.round(height) });
+    });
     sizes.observe(el);
-    // A dialog or a menu coming or going anywhere in the window.
-    const dom = new MutationObserver(soon);
-    dom.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "open", "data-open", "data-closing", "hidden"] });
-    window.addEventListener("resize", soon);
-    document.addEventListener("scroll", soon, true);
-    // And now and then, for what moves without telling (a transition finishing).
-    const tick = window.setInterval(soon, 400);
-    soon();
     return () => {
-      if (frame) cancelAnimationFrame(frame);
       sizes.disconnect();
-      dom.disconnect();
-      window.removeEventListener("resize", soon);
-      document.removeEventListener("scroll", soon, true);
-      window.clearInterval(tick);
       bridge().place(null);
     };
-  }, [ref, on]);
+  }, [ref]);
 }
 
 /** "https://www.example.com/news?id=1" as its site and the rest. */
@@ -124,12 +78,7 @@ function addressOf(url: string): { site: string; rest: string } {
 export function BrowserPanel({ state }: { state: BrowserState }) {
   const place = useRef<HTMLDivElement>(null);
   const picture = usePicture();
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setSettled(true), SETTLE_MS);
-    return () => window.clearTimeout(t);
-  }, []);
-  usePlacement(place, settled && !!state.url);
+  usePlacement(place);
   const who = state.agent;
   const { site, rest } = state.url ? addressOf(state.url) : { site: "", rest: "" };
   return (

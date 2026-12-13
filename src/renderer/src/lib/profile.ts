@@ -33,7 +33,31 @@ export interface MyProfile extends PublicProfile {
 
 export type Invitation = Pick<Identity, "avatar" | "nickname"> & { used: boolean };
 export const usernameFormat = /^[a-z0-9_]{3,20}$/;
-export const usernameHint = "3–20 letters, numbers or underscores.";
+export const usernameHints = {
+  invalid: "3–20 letters, numbers or underscores.",
+  reserved: "That username is reserved. Choose another one.",
+  taken: "That username is taken.",
+};
+
+const reservedWords = [
+  "chance", "chancecc", "chanceapp", "chancebrokerage", "chancemarkets", "chancebunker", "brokerage",
+  "admin", "admins", "administrator", "administrators", "administration", "superadmin", "sysadmin",
+  "root", "superuser", "webmaster", "owner", "founder", "ceo", "operator", "staff", "team", "official", "verified",
+  "mod", "mods", "moderator", "moderators", "moderation", "support", "help", "helpdesk", "helpcenter", "techsupport",
+  "customersupport", "customerservice", "customercare", "service", "agent", "contact", "security", "safety",
+  "trustandsafety", "abuse", "fraud", "compliance", "kyc", "verification", "wallet", "payments", "billing", "legal",
+  "system", "bot", "api", "auth", "status", "noreply", "notifications", "announcements", "username",
+];
+// Match only whole handles made up of reserved words, including numeric padding and common lookalikes.
+const lookalikes: Record<string, string> = { a: "[a4]", e: "[e3]", i: "[i1]", o: "[o0]", s: "[s5]", t: "[t7]" };
+const reservedWord = reservedWords.join("|").replace(/[a-z]/g, (letter) => lookalikes[letter] ?? letter);
+const reservedUsername = new RegExp(`^\\d*(?:(?:${reservedWord})\\d*)+$`);
+
+export function usernameIssue(username: string) {
+  if (!usernameFormat.test(username)) return "invalid";
+  return reservedUsername.test(username.replaceAll("_", "")) ? "reserved" : null;
+}
+
 export const defaultIdentity: Identity = { nickname: "", username: "", avatar: null };
 export const profilePath = (username: string) => "/@" + username;
 export const invitePath = (code: string) => "/i/" + code;
