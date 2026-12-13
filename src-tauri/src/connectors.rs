@@ -673,8 +673,16 @@ mod tests {
     async fn stdio_secrets_never_reach_the_model() {
         let dir = tempfile::tempdir().unwrap();
         let host = Host::test(dir.path(), "https://example.test");
-        let script = std::fs::canonicalize("../tests/fixtures/stdio-mcp.mjs").unwrap();
-        let r=spec(&json!({"command":"node","args":[script,"private-argument"],"env":{"STANDIN_TOKEN":"private-token"}})).unwrap();
+        // The child runs in the home directory. Use an absolute path without
+        // the Windows verbatim prefix that canonicalize adds to Node's entry point.
+        let script = std::path::absolute("../tests/fixtures/stdio-mcp.mjs").unwrap();
+        assert!(script.is_file());
+        let r = spec(&json!({
+            "command": "node",
+            "args": [script, "private-argument"],
+            "env": {"STANDIN_TOKEN": "private-token"}
+        }))
+        .unwrap();
         assert!(may_run(&host, &r).await.is_err());
         let tools = mcp::run(&host.http, &r, None).await.unwrap();
         assert_eq!(tools[0]["name"], "whoami");
