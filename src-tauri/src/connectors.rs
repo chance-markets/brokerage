@@ -701,7 +701,14 @@ mod tests {
             .spawn()
             .unwrap();
         let mut lines = BufReader::new(fixture.stdout.take().unwrap()).lines();
-        let urls: V = serde_json::from_str(
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Ports {
+            pkce: u16,
+            header: u16,
+            sse: u16,
+        }
+        let ports: Ports = serde_json::from_str(
             &timeout(Duration::from_secs(10), lines.next_line())
                 .await
                 .unwrap()
@@ -709,7 +716,8 @@ mod tests {
                 .unwrap(),
         )
         .unwrap();
-        let mut oauth = spec(&json!({"url":urls["oauth"]})).unwrap();
+        let mut oauth =
+            spec(&json!({"url":format!("http://127.0.0.1:{}/mcp", ports.pkce)})).unwrap();
         assert_eq!(
             mcp::run(&host.http, &oauth, None).await.unwrap_err().status,
             401
@@ -730,8 +738,8 @@ mod tests {
         oauth["oauth"] = oauth::refresh(&host.http, &tokens).await.unwrap();
         assert_ne!(tokens["access_token"], oauth["oauth"]["access_token"]);
         let header =
-            spec(&json!({"url":urls["key"],"header":"x-key","value":"fixture-key"})).unwrap();
-        let legacy = spec(&json!({"url":urls["sse"]})).unwrap();
+            spec(&json!({"url":format!("http://127.0.0.1:{}/mcp", ports.header),"header":"x-key","value":"fixture-key"})).unwrap();
+        let legacy = spec(&json!({"url":format!("http://127.0.0.1:{}/sse", ports.sse)})).unwrap();
         for r in [header, legacy, oauth] {
             let discovered = mcp::run(&host.http, &r, None).await.unwrap();
             assert_eq!(discovered[0]["readOnly"], true);
