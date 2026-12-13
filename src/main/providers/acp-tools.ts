@@ -72,7 +72,7 @@ const OPENCODE_SETTINGS = {
   permissions: BROKERAGE_ONLY,
   agents: {
     brokerage: {
-      description: "A Chance Brokerage agent: it works only through Brokerage's tools.",
+      description: "A Chance agent: it works only through Chance's tools.",
       mode: "primary",
       permissions: BROKERAGE_ONLY,
     },

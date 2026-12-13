@@ -258,7 +258,9 @@
 .toasts {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: calc(100vw - 32px);
   z-index: 60;
   transform: translateX(-50%);
   display: flex;
@@ -268,12 +270,29 @@
   pointer-events: none;
 }
 .toast-in {
+  pointer-events: auto;
   animation: toast-rise 0.32s var(--ease);
   transition:
     transform 0.3s var(--ease),
     opacity 0.3s ease;
 }
+.toast-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toast .toast-close {
+  margin-left: auto;
+  color: var(--color-ink-3);
+}
+@media (pointer: coarse), (max-width: 560px) {
+  .toast .toast-close {
+    width: 44px;
+    height: 44px;
+    margin-block: -2px;
+  }
+}
 .toast-in.is-leaving {
+  pointer-events: none;
   transform: translateY(8px);
   opacity: 0;
 }
@@ -296,6 +315,7 @@
   }
   .toast-in {
     animation: none;
+    transition: none;
   }
 }
 

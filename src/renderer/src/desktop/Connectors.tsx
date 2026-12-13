@@ -8,8 +8,9 @@
  */
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import type { CatalogEntry, ConnectorInput, ConnectorTrust, ConnectorView } from "@shared/ipc";
+import Link from "next/link";
 import { Dialog } from "@/components/kit/Dialog";
-import { IconCheck, IconDelete, IconPlus } from "@/components/kit/house-icons";
+import { IconBack, IconCheck, IconDelete, IconPlus } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
 import { ConnectorMark, TRUST_OPTS } from "@/components/harness/ConnectorBits";
@@ -515,6 +516,7 @@ export function Connectors() {
 
   return (
     <div className="page connectors">
+      <Link href="/agents" className="text-action back-link"><IconBack />Agents</Link>
       <h1 className="t-title">Connectors</h1>
       {signedIn ? (
         <ConnectorsPage embedded from="app" openSignIn={(u) => void window.brokerage.openExternal(u)} alsoMine={mine} alsoAdd={add} />

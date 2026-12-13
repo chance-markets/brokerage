@@ -357,7 +357,7 @@ function wentOn(m: MessageView): string {
     const how = cut(c.result) || (c.state === "done" ? "Done." : c.state === "denied" ? "The owner said no." : "It didn't run.");
     return `- ${what}: ${how}`;
   });
-  return `[Not the owner's words. Your last step in this chat ran on Brokerage and waited on the owner, who has answered. What came of it:]\n${lines.join("\n")}\n\nGo on from here: finish what the owner asked, or tell them how it went.`;
+  return `[Not the owner's words. Your last step in this chat ran on Chance and waited on the owner, who has answered. What came of it:]\n${lines.join("\n")}\n\nGo on from here: finish what the owner asked, or tell them how it went.`;
 }
 
 /**
@@ -530,7 +530,7 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
     }
     spec = await h.spec(agent, { routine, thread, timeZone });
   } catch (e) {
-    const error = e instanceof Error ? e.message : "Couldn't reach Brokerage.";
+    const error = e instanceof Error ? e.message : "Couldn't reach Chance.";
     emit(key, { type: "error", message: error });
     return finish({ reply: "", error });
   }
@@ -782,7 +782,7 @@ async function runTurn(ref: string, thread: string | null, text: string, o: Turn
         ans = await ask(true);
       }
     } catch (e) {
-      const result = e instanceof ApiFail ? e.message : "Brokerage couldn't run this just now.";
+      const result = e instanceof ApiFail ? e.message : "Chance couldn't run this just now.";
       call = { ...call, state: "refused", result };
       update(call);
       calls.push({ name, args, state: "refused", summary: call.summary ?? undefined, result });

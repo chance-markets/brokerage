@@ -42,7 +42,7 @@ export function AiSource({ inApp = false, name = "Who answers your web chats" }:
     { value: "own", label: inApp ? "This computer" : "Your computer" },
   ];
 
-  const line = !s ? null : !s.own ? "Brokerage's AI, paid in Stars."
+  const line = !s ? null : !s.own ? "Chance's AI, paid in Stars."
     : inApp ? "Your own AI, here, while this app is open."
     : s.computer ? "Your own AI, on your computer. It's on now."
     : "Your own AI, in the app on your computer.";

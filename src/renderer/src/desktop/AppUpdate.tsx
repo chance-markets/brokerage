@@ -26,7 +26,7 @@ export const isNew = (u: UpdateState | null): u is UpdateState & { next: string 
 export function UpdatePlace({ u }: { u: UpdateState | null }) {
   if (!isNew(u)) return null;
   return (
-    <Link href="/settings" className="place place-new">
+    <Link href="/settings" className="place place-new" title="App update" aria-label="App update">
       <IconArrowDown size={20} />
       <span>{u.phase === "ready" ? "Update ready" : "New version"}</span>
       <span className="place-soon">{u.next}</span>

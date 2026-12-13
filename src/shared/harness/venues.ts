@@ -12,10 +12,10 @@ export const BROKERAGE = "brokerage";
 
 /** The kinds of market, in the order the settings list them, each with what Brokerage's own app for it is called. */
 export const VENUE_CATEGORIES: readonly { id: VenueCategory; name: string; brokerage: string }[] = [
-  { id: "perps", name: "Perps", brokerage: "Brokerage Perps" },
-  { id: "spot", name: "Spot", brokerage: "Brokerage Spot" },
-  { id: "stocks", name: "Stocks", brokerage: "Brokerage stock perps" },
-  { id: "predictions", name: "Predictions", brokerage: "Brokerage Predictions" },
+  { id: "perps", name: "Perps", brokerage: "Chance Perps" },
+  { id: "spot", name: "Spot", brokerage: "Chance Spot" },
+  { id: "stocks", name: "Stocks", brokerage: "Chance stock perps" },
+  { id: "predictions", name: "Predictions", brokerage: "Chance Predictions" },
 ];
 
 /**

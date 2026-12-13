@@ -24,6 +24,9 @@ publish:
   provider: generic
   url: https://downloads.chance.cc/brokerage
 mac:
+  # Display the short brand while keeping the installed product's identity and storage paths.
+  extendInfo:
+    CFBundleDisplayName: Chance
   category: public.app-category.finance
   icon: build/icon.png
   # Needed for notarization. The runtime allows only what JavaScript's compiler needs (build/entitlements.mac.plist).

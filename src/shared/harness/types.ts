@@ -155,7 +155,7 @@ export interface ToolCall {
   summary?: string;
   usd?: number | null;
   /** Server-side constraints from the approved quote. Never supplied by the model. */
-  terms?: { maxDebit6: string } | { least: string; slippageBps: number };
+  terms?: { maxDebit6: string; bonusStars?: number } | { least: string; slippageBps: number };
   decision: Decision;
   state: "pending" | "running" | "done" | "refused" | "denied";
   /** What came back, in plain words (the model reads it too). */
@@ -224,7 +224,11 @@ export interface Room {
   spoke?: number;
 }
 
+export const fromOwner = (m: Message) => m.role === "user" && !m.from && !m.routine && !m.hidden;
+
 export interface Thread {
+  /** Owner messages that have aged out of the chat transcript. */
+  trimmedMessages?: number;
   id: string;
   userId: string;
   /** The agent whose chat it is (a room's lead). */

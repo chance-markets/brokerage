@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
-import { IconDelete, IconPlus } from "@/components/kit/house-icons";
+import { IconBack, IconDelete, IconPlus } from "@/components/kit/house-icons";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { cx } from "@/lib/cx";
 import { BROKERAGE, VENUE_CATEGORIES, orderOf, tradesOf } from "@/harness/venues";
@@ -104,7 +104,7 @@ export function ConnectorsPage({ from = "site", openSignIn, embedded = false, al
     }
     setFresh(null);
     setNotice(kinds.length
-      ? `Your team trades on ${first === "it" ? `${c.name} first` : `Brokerage first, then ${c.name}`}. Change it for one agent in its settings, under Where it trades.`
+      ? `Your team trades on ${first === "it" ? `${c.name} first` : `Chance first, then ${c.name}`}. Change it for one agent in its settings, under Where it trades.`
       : `Your team can use ${c.name} now.`);
   });
 
@@ -150,14 +150,17 @@ export function ConnectorsPage({ from = "site", openSignIn, embedded = false, al
 
   return (
     <div className={embedded ? "cx-embedded" : "page connectors"}>
-      {embedded ? null : <h1 className="t-title">Connectors</h1>}
+      {embedded ? null : <>
+        {from === "site" && <Link href="/agents" className="text-action back-link"><IconBack />Agents</Link>}
+        <h1 className="t-title">Connectors</h1>
+      </>}
       {notice ? <p className="cx-notice" role="status">{notice}</p> : null}
       {fresh ? (
         <div className="cx-setup" role="status">
           <ConnectorMark c={fresh} size={36} />
           <span className="cx-words">
             <span className="cx-name">{fresh.name} is connected</span>
-            <span className="cx-line is-wrap">{tradesOf(makerOf(fresh))?.length ? "Should your team trade there first, or on Brokerage first?" : "Give it to your whole team?"}</span>
+            <span className="cx-line is-wrap">{tradesOf(makerOf(fresh))?.length ? "Should your team trade there first, or on Chance first?" : "Give it to your whole team?"}</span>
           </span>
           <span className="cx-setup-acts">
             {tradesOf(makerOf(fresh))?.length ? (
@@ -165,7 +168,7 @@ export function ConnectorsPage({ from = "site", openSignIn, embedded = false, al
                 <button type="button" className="pill pill-sm pill-tone" disabled={!!busy} aria-busy={busy === `team-${fresh.id}` || undefined} onClick={() => void toTeam(fresh, "it")}>
                   {busy === `team-${fresh.id}` ? <span className="spin" aria-hidden /> : null}{fresh.name} first
                 </button>
-                <button type="button" className="pill pill-sm pill-tone" disabled={!!busy} onClick={() => void toTeam(fresh, "brokerage")}>Brokerage first</button>
+                <button type="button" className="pill pill-sm pill-tone" disabled={!!busy} onClick={() => void toTeam(fresh, "brokerage")}>Chance first</button>
               </>
             ) : (
               <button type="button" className="pill pill-sm pill-ink" disabled={!!busy} aria-busy={busy === `team-${fresh.id}` || undefined} onClick={() => void toTeam(fresh, null)}>

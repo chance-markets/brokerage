@@ -56,7 +56,7 @@ const LOSSES: Scene[] = [
 export function drawOptionCard(ctx: CanvasRenderingContext2D, d: OptionCardData, o: CardOptions, scene: HTMLImageElement, mark: HTMLCanvasElement, family: string) {
   const { H, PAD, TEXT_W } = CARD;
   paintScene(ctx, scene);
-  paintBrand(ctx, mark, family);
+  paintBrand(ctx, mark);
 
   // The option, then which way and until when, softened beside it.
   const side = SIDE[d.state](d);

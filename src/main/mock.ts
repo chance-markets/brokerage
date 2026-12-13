@@ -61,9 +61,18 @@ const aiSource: { own: boolean; fallback: "ask" | "credits" } = { own: false, fa
 /** The account's Stars, as the stand-in has them: some of the free ones used, none bought. */
 const CREDITS = {
   stars: 420, freeLeft: 420, freeGiven: 500, bought: 0, payingStars: null, low: false,
-  packs: [{ stars: 500, usd: 5 }, { stars: 1_000, usd: 10 }, { stars: 2_500, usd: 25 }],
+  firstTopUpBonusPct: 10,
+  packs: [500, 1_000, 2_500].map((stars) => ({ stars, usd: stars / 100, bonusStars: stars / 10 })),
   usd: 4.2, free: 0, paying: null, amounts: [5, 10, 25], min: 5,
 };
+
+// Session-only, like the other stand-in data. These codes are never valid invitations on Chance.
+const profile = {
+  nickname: "", username: "", public: false, avatar: null, level: 8, progress: 62, pending: false,
+  stats: { trades: 1284, volume: 824250, messages: 2415, agents: agents.length },
+  invites: [1, 2, 3].map((i) => ({ code: "example-invite-" + i, used: false })),
+};
+const available = (name: string) => /^[a-z0-9_]{3,20}$/.test(name) && name !== "chance";
 
 /** The models the stand-in offers, and the one picked (the default). */
 const MODELS = [
@@ -419,6 +428,13 @@ export async function mockRequest(path: string, method: string, body: unknown, t
   }
   const cash = money(p, method, url.searchParams);
   if (cash) return cash;
+  if (p === "/api/profile/available" && method === "GET") return ok({ available: available(url.searchParams.get("username") ?? "") });
+  if (p === "/api/profile" && method === "PATCH") {
+    if (typeof b.username === "string" && !available(b.username)) return no("Choose a different username.", 409);
+    for (const key of ["nickname", "username", "avatar", "public"]) if (key in b) Object.assign(profile, { [key]: b[key] });
+    return ok(profile);
+  }
+  if (p === "/api/profile" && method === "GET") return ok(profile);
   if (p === "/api/harness/agents" && method === "GET") return ok({ agents: agents.map(withChats), rooms: [], credits: CREDITS, hosting: { active: false, periodEnd: null, renew: false, paying: null, price: 19 }, improve: { waiting: improve.candidates.length, learned: improve.lessons.length } });
   if (p === "/api/harness/rooms" && method === "GET") return ok({ rooms: [] });
   // Where the agents think: the stand-in keeps the choice for the run; no web chat ever asks this computer for a turn.
@@ -627,7 +643,7 @@ export async function mockRequest(path: string, method: string, body: unknown, t
     }
     if (m[1] === "desktop" && rest === "run") {
       if (url.searchParams.get("routine") && !a.routines.some((r) => r.id === url.searchParams.get("routine"))) return no("That routine isn't this agent's.", 404);
-      return ok({ system: `You are ${a.name}, ${a.title}, on the owner's Brokerage desk (a stand-in server: nothing here is real).\n${a.instructions}\nReply in short Markdown. Read balances fresh with get_balances whenever money comes up.`, tools: TOOLS, revision: `mock-${a.updatedAt}` } satisfies RunSpec);
+      return ok({ system: `You are ${a.name}, ${a.title}, on the owner's Chance desk (a stand-in server: nothing here is real).\n${a.instructions}\nReply in short Markdown. Read balances fresh with get_balances whenever money comes up.`, tools: TOOLS, revision: `mock-${a.updatedAt}` } satisfies RunSpec);
     }
     if (m[1] === "desktop" && rest === "call") return ok(call(a, String(b.name), (b.args ?? {}) as Record<string, unknown>, b.approved === true));
     if (m[1] === "desktop" && rest === "turn") { mirror(a, b as unknown as TurnBody); return ok({ ok: true }); }

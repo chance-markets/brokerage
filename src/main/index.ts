@@ -60,7 +60,7 @@ function createWindow(path = ""): void {
     height: 840,
     minWidth: 900,
     minHeight: 620,
-    title: "Chance Brokerage",
+    title: "Chance",
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#0c0c0b" : "#f5f5f5",
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
@@ -142,9 +142,10 @@ function serveApp(): void {
  */
 function setMenus(): void {
   if (devBuild) return;
+  app.setAboutPanelOptions({ applicationName: "Chance" });
   const settings: MenuItemConstructorOptions = { label: process.platform === "darwin" ? "Settings…" : "Settings", accelerator: "CmdOrCtrl+,", click: () => openAt("/settings") };
   const appMenu: MenuItemConstructorOptions = process.platform === "darwin"
-    ? { label: app.name, submenu: [{ role: "about" }, { type: "separator" }, settings, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit" }] }
+    ? { label: "Chance", submenu: [{ role: "about", label: "About Chance" }, { type: "separator" }, settings, { type: "separator" }, { role: "services" }, { type: "separator" }, { role: "hide", label: "Hide Chance" }, { role: "hideOthers" }, { role: "unhide" }, { type: "separator" }, { role: "quit", label: "Quit Chance" }] }
     : { label: "File", submenu: [settings, { type: "separator" }, { role: "quit" }] };
   const template: MenuItemConstructorOptions[] = [
     appMenu,

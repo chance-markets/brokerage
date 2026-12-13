@@ -113,7 +113,7 @@ export async function startBridge(tools: ToolSpec[], onCall: CallHandler): Promi
       await transport.handleRequest(req, res, body);
     })().catch(() => {
       if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" });
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "The bridge to Brokerage failed." } }));
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "The bridge to Chance failed." } }));
     });
   });
   await new Promise<void>((resolve, reject) => {

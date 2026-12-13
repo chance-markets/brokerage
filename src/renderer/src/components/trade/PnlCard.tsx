@@ -155,13 +155,9 @@ export function paintScene(ctx: CanvasRenderingContext2D, scene: HTMLImageElemen
 }
 
 /** The brand, top left. */
-export function paintBrand(ctx: CanvasRenderingContext2D, mark: HTMLCanvasElement, family: string) {
+export function paintBrand(ctx: CanvasRenderingContext2D, mark: HTMLCanvasElement) {
   const mh = 38, mw = (mark.width / mark.height) * mh;
   ctx.drawImage(mark, PAD, PAD - 6, mw, mh);
-  track(ctx, "-0.01em");
-  ctx.font = `500 36px ${family}`;
-  ctx.fillStyle = SOFT;
-  ctx.fillText("Brokerage", PAD + mw + 16, PAD + 26);
 }
 
 /** Where it came from, bottom left. */
@@ -185,7 +181,7 @@ export function fit(ctx: CanvasRenderingContext2D, text: string, weight: number,
 /** Draw the card: the scene full-bleed (cropped to 16:9 around its middle), and the trade set on its empty left. */
 export function drawPnlCard(ctx: CanvasRenderingContext2D, d: PnlCardData, o: CardOptions, scene: HTMLImageElement, mark: HTMLCanvasElement, family: string) {
   paintScene(ctx, scene);
-  paintBrand(ctx, mark, family);
+  paintBrand(ctx, mark);
   const tint = d.pnlUsd >= 0 ? TINT.win : TINT.loss;
   const soft = SOFT;
   const ls = (v: string) => track(ctx, v);

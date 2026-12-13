@@ -177,7 +177,7 @@ function Account() {
             <span className="row-mark settings-chance"><ChanceMark size={26} /></span>
             <span className="row-text">
               <span className="row-name">Signed in</span>
-              <span className="row-sub">{s.account?.label ?? b.label ?? "Your Brokerage account"}</span>
+              <span className="row-sub">{s.account?.label ?? b.label ?? "Your Chance account"}</span>
             </span>
             <span className="row-end">
               <button type="button" className="pill pill-sm pill-tone" onClick={() => setConfirm(true)}>Sign out</button>

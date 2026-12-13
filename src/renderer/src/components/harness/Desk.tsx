@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { IconDown, IconFind, IconPlus } from "@/components/kit/house-icons";
+import { IconBrowser, IconDown, IconFind, IconPlus, IconRefresh } from "@/components/kit/house-icons";
+import { IconMarket } from "@/components/kit/bunker-icons";
+import { StarMark } from "@/components/kit/ChanceMark";
 import { Fold, ScreenSwap, Steady } from "@/components/kit/motion";
 import { Popover } from "@/components/kit/Popover";
 import { Skeleton } from "@/components/kit/Skeleton";
@@ -162,10 +164,10 @@ function Section({ name, count, folded, onFold, add, children }: { name: string;
 
 /**
  * The sidebar of the desk, the way a messenger lists people: a search (or @name for a new chat), the agents with their
- * latest word and what waits for the owner, the open agent's chats under it, the rooms, and the marketplace.
+ * latest word and what waits for the owner, the open agent's chats under it, the rooms and the team's tools.
  */
 function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visitor: boolean; working: boolean; version: number; onChanged: () => void }) {
-  const { api, status } = useBunker();
+  const { api, status, login } = useBunker();
   const router = useRouter();
   const prefetch = usePrefetch(visitor);
   const was = seenTeam();
@@ -295,13 +297,16 @@ function Rail({ at, visitor, working, version, onChanged }: { at: DeskAt; visito
           )}
         </>
       )}
-      {visitor ? null : (
-        <div className="rail-foot">
-          <div className="rail-foot-links">
-            <Link href="/agents/plans">Plans and usage</Link>
-          </div>
-        </div>
-      )}
+      <nav className="rail-foot" aria-label="Agent tools">
+        {!visitor && <Link href="/agents/improve"><IconRefresh size={17} />Self Improvement</Link>}
+        <Link href="/agents/market" onClick={visitor ? (e) => { e.preventDefault(); login("/agents/market"); } : undefined}>
+          <IconMarket size={17} />Marketplace
+        </Link>
+        <Link href="/connectors" onClick={visitor ? (e) => { e.preventDefault(); login("/connectors"); } : undefined}>
+          <IconBrowser size={17} />Connectors
+        </Link>
+        {!visitor && <Link href="/agents/plans"><StarMark size={17} />Plans and usage</Link>}
+      </nav>
       {visitor ? null : <RoomPeople open={newRoom} onClose={() => setNewRoom(false)} onDone={(r) => { setNewRoom(false); onChanged(); router.push(roomHref(r.room.id)); }} />}
     </aside>
   );
@@ -323,13 +328,13 @@ export function useNarrowDesk(): boolean | null {
  * The team on its own, where it can't sit beside a chat: on a phone, Agents and every chat's back arrow lead here, and
  * a row opens its chat.
  */
-export function Team() {
+export function Team({ visitor = false }: { visitor?: boolean } = {}) {
   "use no memo";
   const b = useBunker();
-  ownChats(b.wallet ?? b.trading ?? "here");
+  ownChats(visitor ? "visitor" : b.wallet ?? b.trading ?? "here");
   return (
     <div className="desk is-team">
-      <Rail at={{ agent: "" }} visitor={false} working={false} version={0} onChanged={() => {}} />
+      <Rail at={{ agent: "" }} visitor={visitor} working={false} version={0} onChanged={() => {}} />
     </div>
   );
 }

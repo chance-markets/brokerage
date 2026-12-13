@@ -170,7 +170,7 @@ export function BrowserPlace({ state }: { state: BrowserState | null }) {
   const open = !!state?.open;
   const who = state?.agent ?? null;
   return (
-    <button type="button" className="place place-web" aria-pressed={open} onClick={() => void (open ? bridge().close() : bridge().open())}>
+    <button type="button" className="place place-web" title="Browser" aria-label="Browser" aria-pressed={open} onClick={() => void (open ? bridge().close() : bridge().open())}>
       <IconWeb size={20} />
       <span>Browser</span>
       {who?.look ? <img className={cx("place-web-face", state?.busy && "is-busy")} src={lookSrc(who.look)} alt="" width={24} height={24} draggable={false} /> : null}

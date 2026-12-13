@@ -14,7 +14,7 @@ export function useWallets(): { ready: boolean; wallets: ConnectedStandardSolana
 export function useSignTransaction(): { signTransaction(i: { transaction: Uint8Array; wallet: ConnectedStandardSolanaWallet }): Promise<{ signedTransaction: Uint8Array }> } {
   return {
     signTransaction: async () => {
-      throw new Error("Connect your wallet in Brokerage in the browser.");
+      throw new Error("Connect your wallet in Chance in the browser.");
     },
   };
 }

@@ -58,7 +58,7 @@ const blank = (agentId: string, messages: Message[] = []): Thread => ({ id: rand
 
 /** The hidden note a new agent starts its chat with: its question is its hello (the same as an account's). */
 export const WELCOME_NOTE = [
-  "Brokerage sent this note when the owner made you. They don't see it. Your instructions are your role.",
+  "Chance sent this note when the owner made you. They don't see it. Your instructions are your role.",
   "Write in the language your instructions are written in.",
   "1. Call ask_user once, and write no text before it: the question is your welcome.",
   "   - question: one or two warm, natural sentences on who you are and how you can help, from your instructions, then a short question about where to start. Don't list features or ask setup questions.",

@@ -30,7 +30,7 @@ const CALL_MOST_MS = 10 * 60_000;
 const SIGN_IN_MS = 5 * 60_000;
 const FETCH_MS = 30_000;
 
-const CLIENT_INFO = { name: "chance-brokerage-desktop", title: "Chance Brokerage", version: "1.0.0" };
+const CLIENT_INFO = { name: "chance-brokerage-desktop", title: "Chance", version: "1.0.0" };
 
 export interface Target {
   name: string;
@@ -113,7 +113,7 @@ class Provider implements OAuthClientProvider {
 
   get clientMetadata(): OAuthClientMetadata {
     return {
-      client_name: "Chance Brokerage",
+      client_name: "Chance",
       client_uri: "https://app.chance.cc",
       redirect_uris: [this.o.redirect],
       grant_types: ["authorization_code", "refresh_token"],
@@ -221,17 +221,17 @@ export async function loopback(state: string, port?: number): Promise<Loopback> 
     const html = (status: number, title: string, line: string) => res.writeHead(status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", connection: "close" }).end(PAGE(title, line));
     if (u.pathname !== "/callback") return void res.writeHead(404, { connection: "close" }).end();
     if (!settle || u.searchParams.get("state") !== state) {
-      return void html(400, "This sign-in isn't the one we're waiting for", "Go back to Chance Brokerage and start the sign-in again.");
+      return void html(400, "This sign-in isn't the one we're waiting for", "Go back to Chance and start the sign-in again.");
     }
     const code = u.searchParams.get("code");
     const error = u.searchParams.get("error");
     const done = settle;
     settle = null;
     if (code) {
-      html(200, "You're signed in", "You can close this tab and go back to Chance Brokerage.");
+      html(200, "You're signed in", "You can close this tab and go back to Chance.");
       done({ code });
     } else {
-      html(200, "The sign-in didn't finish", "Go back to Chance Brokerage to try again.");
+      html(200, "The sign-in didn't finish", "Go back to Chance to try again.");
       const why = (u.searchParams.get("error_description") || "").slice(0, 200);
       done({ error: error === "access_denied" ? "The sign-in was turned down." : why ? `The sign-in didn't finish: ${why}` : "The sign-in didn't finish." });
     }

@@ -127,7 +127,7 @@ export async function initialize(c: AcpConnection): Promise<Json> {
   return c.request("initialize", {
     protocolVersion: 1,
     clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-    clientInfo: { name: "chance-brokerage", title: "Chance Brokerage", version: "1" },
+    clientInfo: { name: "chance-brokerage", title: "Chance", version: "1" },
   });
 }
 
@@ -286,7 +286,7 @@ export async function acpTurn(path: string, run: AcpRun, input: TurnInput): Prom
     const init = await initialize(c);
     const caps = (init.agentCapabilities ?? {}) as Json;
     const mcpCaps = (caps.mcpCapabilities ?? {}) as Json;
-    if (mcpCaps.http === false) return { reply: "", error: `This version of ${run.name} can't reach Brokerage's tools. Update it, then try again.`, session: null };
+    if (mcpCaps.http === false) return { reply: "", error: `This version of ${run.name} can't reach Chance's tools. Update it, then try again.`, session: null };
     let s: Json;
     if (input.resume && caps.loadSession === true) {
       replaying = true;
@@ -313,7 +313,7 @@ export async function acpTurn(path: string, run: AcpRun, input: TurnInput): Prom
     if (effort) await c.request("session/set_config_option", { sessionId, ...effort }).catch(() => undefined);
     const text = input.resume ? input.prompt : `<instructions>\n${input.system}\n</instructions>\n\n${input.prompt}`;
     const r = await c.request("session/prompt", { sessionId, prompt: [{ type: "text", text }] });
-    if (foreign) return { reply: reply.trim(), error: `${run.name} started a tool of its own (${foreign}), so the turn was stopped. Agents only use Brokerage's tools.`, session: sessionId };
+    if (foreign) return { reply: reply.trim(), error: `${run.name} started a tool of its own (${foreign}), so the turn was stopped. Agents only use Chance's tools.`, session: sessionId };
     const why = String(r.stopReason ?? "end_turn");
     if (input.signal.aborted || why === "cancelled") return { reply: reply.trim(), error: "Stopped.", session: sessionId };
     if (why === "refusal") return { reply: reply.trim(), error: `${run.name} declined to answer.`, session: sessionId };
@@ -321,7 +321,7 @@ export async function acpTurn(path: string, run: AcpRun, input: TurnInput): Prom
     return { reply: lastText.trim(), error: null, session: sessionId };
   } catch (e) {
     if (input.signal.aborted) return { reply: reply.trim(), error: "Stopped.", session: sessionId };
-    if (foreign) return { reply: reply.trim(), error: `${run.name} started a tool of its own (${foreign}), so the turn was stopped. Agents only use Brokerage's tools.`, session: sessionId };
+    if (foreign) return { reply: reply.trim(), error: `${run.name} started a tool of its own (${foreign}), so the turn was stopped. Agents only use Chance's tools.`, session: sessionId };
     if (authNeeded(e)) return { reply: "", error: `${run.name} isn't signed in. Sign in to it in Settings.`, session: null };
     const said = c.said.trim().split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 240);
     return { reply: reply.trim(), error: e instanceof Error && e.message !== "stopped" ? e.message : said || `${run.name} stopped.`, session: sessionId };

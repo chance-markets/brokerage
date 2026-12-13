@@ -364,7 +364,7 @@ function Routines({ agent, onSaved }: { agent: AgentView; onSaved: (a: AgentView
   return (
     <div className="set-part">
       {/* While one is being written, the form is the page: the panel fits the window instead of growing past it. */}
-      {!form ? <p className="t-small">Jobs {agent.name} does on a schedule, or when a price moves, with Brokerage closed. A quiet one only messages you when something needs you.</p> : null}
+      {!form ? <p className="t-small">Jobs {agent.name} does on a schedule, or when a price moves, with Chance closed. A quiet one only messages you when something needs you.</p> : null}
       {!form ? <Practice agent={agent} onSaved={onSaved} /> : null}
       {!form ? <ul className="routine-list">
         {agent.routines.map((r) => (
@@ -713,7 +713,7 @@ function ResearchPart({ value, onChange, onMore }: { value: string[] | undefined
 /** "Where it trades" in a few words: Brokerage's own apps, or which kinds of market have an order of the owner's. */
 function venuesWords(a: AgentView): string {
   const own = VENUE_CATEGORIES.filter((k) => (a.venues?.[k.id] ?? []).some((id) => id !== BROKERAGE)).map((k) => k.name.toLowerCase());
-  return own.length ? `Your order for ${own.join(", ")}` : "Brokerage's own apps";
+  return own.length ? `Your order for ${own.join(", ")}` : "Chance's own apps";
 }
 
 /** Brokerage's own app for a kind of market wears that market's mark, as in the sidebar. */

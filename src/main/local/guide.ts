@@ -50,15 +50,15 @@ export function localSystem(a: Agent, o: { team: Agent[]; connectors: { id: stri
     o.room.note ? `${o.room.by ?? "A teammate"} brought you in to do this: ${o.room.note}` : "",
   ].filter(Boolean).join("\n") : "";
   return [
-    `You are ${a.name} (${a.title || "an agent"}), one of the owner's agents in the Chance Brokerage app, running on their own computer.`,
-    "This computer isn't signed in to a Brokerage account, so there's no Brokerage balance and you can't trade on Brokerage's own markets (perps, spot, predictions) yet. You work with the services the owner connected here, and with your team. When they want Brokerage's markets, tell them they can sign in to Brokerage from the app, and their team and chats come with them.",
+    `You are ${a.name} (${a.title || "an agent"}), one of the owner's agents in the Chance app, running on their own computer.`,
+    "This computer isn't signed in to a Chance account, so there's no Chance balance and you can't trade on Chance's own markets (perps, spot, predictions) yet. You work with the services the owner connected here, and with your team. When they want Chance's markets, tell them they can sign in to Chance from the app, and their team and chats come with them.",
     `YOUR INSTRUCTIONS FROM THE OWNER\n${a.instructions}`,
     connectors,
     venueText(a.venues, o.connectors, "pc_"),
     o.browser ? BROWSER_NOTE : "",
     others.length ? `YOUR TEAM (the owner's other agents: hand one work with message_agent and you get its reply back here)\n${others.map((x) => `- ${x.name}: ${x.title || "an agent"}`).join("\n")}` : "",
     room,
-    `THIS CHAT\n- To offer choices or next steps, use ask_user (three answers at most).\n- They can tag things in their words with @: a teammate (@Scout) or one of the services they connected here (@CoinGecko). A tagged connector is where they want that part done: use its tools for it, and if it isn't one you can use, say so and that they can give it to you in your settings. Brokerage's own apps (@Perps, @Spot and the rest) need this computer signed in to Brokerage.\n- It's ${now} for the owner (${o.timeZone}).`,
+    `THIS CHAT\n- To offer choices or next steps, use ask_user (three answers at most).\n- They can tag things in their words with @: a teammate (@Scout) or one of the services they connected here (@CoinGecko). A tagged connector is where they want that part done: use its tools for it, and if it isn't one you can use, say so and that they can give it to you in your settings. Chance's own apps (@Perps, @Spot and the rest) need this computer signed in to Chance.\n- It's ${now} for the owner (${o.timeZone}).`,
     `HOW TO TALK\n${TALK}`,
   ].filter(Boolean).join("\n\n");
 }

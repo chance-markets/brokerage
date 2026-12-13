@@ -12,6 +12,17 @@ async function linked(): Promise<{ token: string; device: string }> {
 }
 
 describe("the stand-in server", () => {
+  it("shows a private profile, three invites and the same Stars offer in a connected window", async () => {
+    const read = async (path: string) => (await mockRequest(path, "GET", undefined, T)).json;
+    expect(await read("/api/profile?quick=1")).toMatchObject({ public: false, invites: [{ used: false }, { used: false }, { used: false }] });
+    expect(await read("/api/profile/available?username=chance")).toEqual({ available: false });
+    await mockRequest("/api/profile", "PATCH", { username: "test_user", nickname: "Test", level: 10 }, T);
+    expect(await read("/api/profile")).toMatchObject({ username: "test_user", nickname: "Test", level: 8 });
+    expect(await read("/api/harness/credits")).toMatchObject({ credits: { firstTopUpBonusPct: 10, packs: [
+      { usd: 5, bonusStars: 50 }, { usd: 10, bonusStars: 100 }, { usd: 25, bonusStars: 250 },
+    ] } });
+  });
+
   it("links a computer only with the device's own secret", async () => {
     const start = await mockRequest("/api/desktop/link", "POST", { name: "test" });
     expect(start.status).toBe(201);

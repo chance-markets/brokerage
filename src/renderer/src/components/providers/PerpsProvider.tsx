@@ -789,7 +789,13 @@ export function PerpsProvider({ children }: { children: ReactNode }) {
     if (!m) return fail(NO_MARKET);
     if (req.type === "market" && Date.now() - pxAtRef.current > PX_STALE_MS) return fail(STALE);
     const current = knownRef.current(m.coin) ?? undefined;
-    const out = await r.s.placeOrder(m, accountRef.current, req, { ...optsRef.current(m.coin, req.side), current });
+    const out = await r.s.placeOrder(m, accountRef.current, req, {
+      ...optsRef.current(m.coin, req.side), current,
+      onLeverage: () => {
+        // The server verifies the leverage itself. Never hold an order up for profile statistics.
+        void apiRef.current("/api/profile/leverage", { body: { coin: m.coin } }).catch(() => {});
+      },
+    });
     if (!req.reduceOnly && out.kind !== "error" && xRef.current === r.me) {
       // It went through, so HL has this leverage now (the session set it first if it differed).
       const open = accountRef.current?.positions.find((p) => p.coin === m.coin)?.leverage.type;

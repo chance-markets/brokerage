@@ -18,7 +18,7 @@ import { GroupSettings } from "./GroupSettings";
 import { Scores } from "./Scores";
 import { useGroup, useNow } from "./useGroups";
 
-const appName = (app: string | null) => (app === "perps" ? "Perps" : app === "predictions" ? "Predictions" : app === "spot" ? "Spot" : "Brokerage");
+const appName = (app: string | null) => (app === "perps" ? "Perps" : app === "predictions" ? "Predictions" : app === "spot" ? "Spot" : "Chance");
 const tone = (n: number) => (n > 0.004 ? "is-up" : n < -0.004 ? "is-down" : "");
 /** 9:30 New York, in the person's own time. */
 const localTime = (t: number) => new Date(t).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" });

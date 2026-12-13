@@ -1,0 +1,2190 @@
+/* Shared profile surfaces and Puff artwork. */
+.chance-profile {
+  --paper: var(--color-surface-0);
+  --isle: var(--color-surface-1);
+  --tone: var(--color-surface-2);
+  --tone2: var(--color-surface-3);
+  --tone3: var(--color-surface-4);
+  --ink: var(--color-ink);
+  --ink2: var(--color-ink-2);
+  --sub: var(--color-ink-3);
+  --inv: var(--color-on-ink);
+  --rose: var(--color-rose-v);
+  --green: var(--color-emerald-v);
+  --hero: 184px;
+  --g: 22px;
+  --min-h: calc(100dvh - var(--banner-h));
+  font-size: 14px;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  color: var(--ink2);
+  min-width: 0;
+}
+.chance-profile img {
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.chance-profile button {
+  touch-action: manipulation;
+  transition:
+    background-color 0.17s,
+    color 0.17s,
+    transform 0.15s,
+    opacity 0.18s;
+}
+.chance-profile button:active:not(:disabled) {
+  transform: scale(0.972);
+}
+.chance-profile button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.chance-profile svg {
+  flex: none;
+}
+.chance-profile .star-mark {
+  color: inherit;
+}
+.chance-profile.profile-main,
+.chance-profile.standalone {
+  container: page/inline-size;
+}
+.chance-profile.profile-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.chance-profile .form-error {
+  margin: 12px auto;
+  text-align: center;
+}
+.chance-profile .pending {
+  text-align: center;
+  color: var(--sub);
+  margin: 0 0 16px;
+}
+.chance-profile .pending button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.profile-dialog-actions {
+  display: grid;
+  justify-items: stretch;
+  gap: 14px;
+  margin-top: 18px;
+}
+.profile-dialog-actions .text-action {
+  justify-self: center;
+}
+.chance-profile .pbtn,
+.chance-profile .ibtn {
+  border-radius: 999px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+  background: var(--tone);
+  height: 38px;
+  padding: 0 16px;
+}
+.chance-profile .ibtn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.chance-profile :is(.pbtn, .ibtn):not(:disabled):hover {
+  background: var(--tone2);
+}
+.chance-profile :is(.pbtn, .ibtn).plain {
+  background: transparent;
+  color: var(--ink2);
+}
+.chance-profile :is(.pbtn, .ibtn).plain:hover {
+  background: var(--tone2);
+  color: var(--ink);
+}
+.chance-profile .pbtn.strong {
+  background: var(--ink);
+  color: var(--inv);
+}
+.chance-profile .pbtn.strong:not(:disabled):hover {
+  background: light-dark(#222, #deded8);
+}
+.chance-profile .pbtn.large {
+  height: 47px;
+  font-size: 16px;
+  gap: 10px;
+  padding: 0 24px;
+}
+.chance-profile .pbtn.small {
+  height: 32px;
+  padding: 0 12px;
+}
+.chance-profile .hrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.chance-profile .flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.chance-profile .cut {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+}
+.chance-profile .txt-sm {
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.4;
+}
+.chance-profile .txt-main {
+  display: block;
+  font-weight: 500;
+  font-size: 16px;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.chance-profile .summary {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+.chance-profile .mini {
+  font-size: 13px;
+  color: var(--sub);
+}
+.chance-profile .account {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+  min-width: 0;
+  background: var(--isle);
+  border-radius: 16px;
+  padding: 5px;
+}
+.chance-profile .identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  padding: 2px;
+  flex: auto;
+  text-align: left;
+  border-radius: 12px;
+}
+.chance-profile .identity .summary {
+  display: block;
+  line-height: 1.3;
+}
+.chance-profile .identity:hover .txt-main {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.chance-profile .identity .txt-main {
+  font-size: 14px;
+  letter-spacing: -0.015em;
+}
+.chance-profile .identity .mini {
+  font-size: 12px;
+}
+.chance-profile .account .ibtn {
+  height: 31px;
+  width: 31px;
+  --icon: 16px;
+  color: var(--sub);
+}
+.chance-profile .account .ibtn:hover {
+  color: var(--rose);
+}
+.chance-profile .page-in {
+  width: 100%;
+  max-width: 674px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: var(--g);
+  display: flex;
+  flex-direction: column;
+  min-height: min(810px, calc(100dvh - var(--banner-h) - 2 * var(--inset)));
+}
+.chance-profile .heading {
+  min-height: 38px;
+  margin-bottom: 20px;
+  gap: 8px;
+}
+.chance-profile .htext {
+  font-size: 25px;
+  line-height: 1.14;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.04em;
+}
+.chance-profile .heading .back {
+  margin-left: -7px;
+}
+.chance-profile .heading .flow {
+  gap: 7px;
+}
+.chance-profile .tag {
+  font-size: 13px;
+  background: var(--tone);
+  padding: 0 10px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 999px;
+  color: var(--sub);
+  white-space: nowrap;
+  --icon: 14px;
+}
+@container page (max-width:405px) {
+  .chance-profile .heading {
+    margin-bottom: 16px;
+    min-height: 38px;
+  }
+  .chance-profile .heading .pbtn {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .chance-profile .heading .back {
+    margin-left: -6px;
+    width: 28px;
+  }
+  .chance-profile .heading .flow {
+    gap: 5px;
+  }
+  .chance-profile .htext {
+    font-size: 22px;
+  }
+  .chance-profile .tag {
+    font-size: 12px;
+    padding: 0 8px;
+    height: 26px;
+  }
+}
+@container page (max-width:328px) {
+  .chance-profile .heading .pbtn svg {
+    display: none;
+  }
+  .chance-profile .page-in {
+    padding: 13px;
+  }
+  .chance-profile .heading .tag svg {
+    display: none;
+  }
+  .chance-profile .htext {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chance-profile *,
+  .chance-profile *:before,
+  .chance-profile *:after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Profile, visibility and invitation tickets */
+.chance-profile .art-frame,
+.chance-profile .portrait,
+.chance-profile .pat-opt {
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: var(--hue);
+  overflow: hidden;
+  isolation: isolate;
+}
+.chance-profile .art-frame {
+  width: 100%;
+  height: var(--hero);
+  border-radius: 20px;
+  container: poster/size;
+}
+.chance-profile .paper {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 110%, var(--hi), var(--hue) 87%);
+}
+.chance-profile .paper.pat-0 {
+  background: radial-gradient(
+    ellipse at 52% 120%,
+    var(--hi) -7%,
+    color-mix(in srgb, var(--hi), var(--hue) 70%) 47%,
+    var(--hue) 93%
+  );
+}
+.chance-profile .paper.pat-0:not(.tiny-pattern)::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: radial-gradient(
+    ellipse 42% 100% at 50% 65%,
+    #ffffff22,
+    transparent 90%
+  );
+}
+.chance-profile .spark {
+  display: block;
+  position: absolute;
+  width: calc(var(--d) * 0.23%);
+  color: white;
+  aspect-ratio: 1;
+}
+.chance-profile .spark .star-mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.chance-profile .tiny-pattern .spark {
+  width: calc(var(--d) * 0.67%);
+}
+.chance-profile .paper.pat-1 {
+  background:
+    repeating-conic-gradient(
+      from 6deg at 50% 62%,
+      #ffffff35 0deg 12deg,
+      transparent 12deg 24deg
+    ),
+    radial-gradient(ellipse at 50% 60%, var(--hi), var(--hue) 80%);
+}
+.chance-profile .paper.pat-2::before,
+.chance-profile .paper.pat-3::before,
+.chance-profile .paper.pat-4::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.chance-profile .paper.pat-2::before {
+  background: repeating-conic-gradient(#ffffff47 0 25%, transparent 0 50%) 0
+    0/52px 52px;
+}
+.chance-profile .paper.tiny-pattern.pat-2::before {
+  background-size: 33.33% 33.33%;
+}
+.chance-profile .paper.pat-3::before {
+  background: radial-gradient(circle, #ffffff86 2.8px, transparent 3.2px)
+    center/23px 23px;
+}
+.chance-profile .paper.tiny-pattern.pat-3::before {
+  background: radial-gradient(circle, #ffffff97 1.15px, transparent 1.55px)
+    center/19% 19%;
+}
+.chance-profile .paper.pat-4::before {
+  background: repeating-linear-gradient(
+    130deg,
+    #ffffff38 0%,
+    #ffffff38 3.8%,
+    transparent 4%,
+    transparent 8%
+  );
+}
+.chance-profile .paper.pat-5 {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--hi), var(--hue) 35%),
+    var(--hue)
+  );
+}
+.chance-profile .portrait {
+  width: var(--s);
+  height: var(--s);
+  flex: none;
+  border-radius: 50%;
+}
+.chance-profile .portrait .art-puff {
+  width: 113%;
+  position: absolute;
+  top: -3%;
+  left: -6.5%;
+}
+.chance-profile .portrait.unpicked {
+  background: var(--tone);
+}
+.chance-profile .unpicked .paper {
+  display: none;
+}
+.chance-profile .portrait.unpicked .art-puff {
+  width: 99%;
+  left: 0.5%;
+  top: -2%;
+}
+.chance-profile .art-puff {
+  display: block;
+  aspect-ratio: 1;
+  position: relative;
+  transform: rotate(var(--tilt, 0deg)) scaleX(var(--flip, 1));
+  pointer-events: none;
+  flex: none;
+}
+.chance-profile .art-puff > img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.chance-profile .art-puff .art-face {
+  position: absolute;
+}
+.chance-profile .art-frame > .art-puff {
+  position: absolute;
+  height: 99%;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  filter: drop-shadow(0 6px 6px #12074a1c);
+}
+.chance-profile .ch-floor {
+  position: absolute;
+  bottom: 2.5%;
+  left: 50%;
+  width: 57cqh;
+  height: 9%;
+  translate: -50% 0;
+  background: radial-gradient(ellipse at center, #130f5940, transparent 70%);
+}
+.chance-profile .hero-click {
+  position: absolute;
+  inset: 0;
+  color: white;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 13px;
+  border-radius: 20px;
+}
+.chance-profile .hero-click .quick {
+  border-radius: 50%;
+  height: 34px;
+  width: 34px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #13131b;
+  box-shadow: 0 2px 6px #18111416;
+}
+.chance-profile .hero-click:hover .quick {
+  background: #eeeef6;
+}
+.chance-profile .hero-click:focus-visible {
+  outline-offset: -4px;
+  outline-color: white;
+}
+.chance-profile .nameblock {
+  text-align: center;
+  display: grid;
+  gap: 3px;
+  margin: 17px auto 0;
+  width: 100%;
+  min-width: 0;
+}
+.chance-profile .display-name {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: -0.043em;
+  font-size: 30px;
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+}
+.chance-profile .handle {
+  color: var(--sub);
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.chance-profile .stats {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr 1.23fr 1.12fr;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  padding: 0;
+  margin: 25px 0 29px;
+  position: relative;
+}
+.chance-profile .unit {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+}
+.chance-profile .unit + .unit:before {
+  content: "";
+  width: 1px;
+  height: 31px;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--tone3);
+}
+.chance-profile .unit dt {
+  font-size: 13px;
+  color: var(--sub);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.chance-profile .unit dd {
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  line-height: 1.22;
+}
+.chance-profile .section-label {
+  margin-bottom: 10px;
+  padding-left: 1px;
+}
+.chance-profile .subheading {
+  font-weight: 500;
+  color: var(--ink);
+  font-size: 18px;
+  letter-spacing: -0.022em;
+}
+.chance-profile .preview-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink2);
+  min-height: 28px;
+  padding: 0 2px;
+}
+.chance-profile .preview-action:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chance-profile .privacy {
+  display: grid;
+  gap: 10px;
+}
+.chance-profile .private-block {
+  padding: 16px 17px;
+  border-radius: 17px;
+  background: var(--tone);
+  min-width: 0;
+}
+.chance-profile .opt-row {
+  text-align: left;
+  gap: 14px;
+  width: 100%;
+  color: var(--sub);
+}
+.chance-profile .switch {
+  display: block;
+  width: 44px;
+  height: 26px;
+  background: light-dark(#cecece, #484846);
+  border-radius: 999px;
+  position: relative;
+  flex: none;
+}
+.chance-profile .switch:before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  top: 3px;
+  left: 3px;
+  background: white;
+  box-shadow: 0 1px 3px #130f592d;
+  transition: transform 0.18s;
+}
+.chance-profile [aria-checked="true"] .switch {
+  background: var(--ink);
+}
+.chance-profile [aria-checked="true"] .switch:before {
+  transform: translateX(18px);
+  background: var(--inv);
+}
+.chance-profile .opt-row:hover .switch {
+  filter: brightness(0.93);
+}
+.chance-profile .shareline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.chance-profile .shareline > span {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  color: var(--sub);
+}
+.chance-profile .shareline .pbtn {
+  background: var(--isle);
+}
+.chance-profile .shareline .pbtn:hover {
+  background: var(--tone2);
+}
+.chance-profile .invite-row {
+  margin-top: auto;
+  width: 100%;
+  min-height: 89px;
+  background: var(--tone);
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 14px 18px;
+  position: relative;
+  isolation: isolate;
+}
+.chance-profile .invite-row:hover {
+  background: var(--tone2);
+}
+.chance-profile .invite-row .summary {
+  flex: 1;
+}
+.chance-profile .invite-row > svg {
+  color: var(--sub);
+}
+.chance-profile .profile-actions {
+  margin-top: auto;
+  display: grid;
+  gap: 14px;
+}
+.chance-profile .tickets {
+  position: relative;
+  display: block;
+  width: 82px;
+  height: 54px;
+  flex: none;
+  isolation: isolate;
+}
+.chance-profile .ticket {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 49px;
+  height: 31px;
+  border-radius: 6px;
+  transform-origin: 50% 85%;
+  background: linear-gradient(138deg, #fff5, var(--sheet));
+  background-color: var(--sheet);
+  color: #fff;
+  -webkit-mask:
+    radial-gradient(circle 3px at 72% 0%, transparent 95%, black) top,
+    radial-gradient(circle 3px at 72% 100%, transparent 95%, black) bottom;
+  mask-composite: intersect;
+  transition: transform 0.22s;
+}
+.chance-profile .ticket svg {
+  margin-left: -7px;
+}
+.chance-profile .ticket i {
+  height: 67%;
+  border-left: 1.5px dashed #ffffffab;
+}
+.chance-profile .ticket-0 {
+  --sheet: #f79820;
+  transform: translate(1px, 1px) rotate(-23deg);
+}
+.chance-profile .ticket-1 {
+  --sheet: #9680f6;
+  transform: translate(22px, 6px) rotate(13deg);
+}
+.chance-profile .ticket-2 {
+  --sheet: #2c59ed;
+  transform: translate(12px, 20px) rotate(-7deg);
+  background: linear-gradient(145deg, #648bff, #1532d3);
+}
+.chance-profile .invite-row:hover .ticket-0 {
+  transform: translate(-2px, 0) rotate(-28deg);
+}
+.chance-profile .invite-row:hover .ticket-1 {
+  transform: translate(26px, 4px) rotate(19deg);
+}
+.chance-profile .oneslip {
+  width: 54px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+}
+.chance-profile .oneslip .ticket {
+  position: relative;
+  transform: rotate(-9deg);
+}
+.chance-profile .oneslip .ticket-1 {
+  transform: rotate(8deg);
+}
+@container page (min-width:565px) {
+  .chance-profile .unit dd {
+    font-size: 26px;
+  }
+  .chance-profile .unit dt {
+    font-size: 14px;
+  }
+  .chance-profile .nameblock {
+    margin-top: 22px;
+  }
+  .chance-profile .display-name {
+    font-size: 34px;
+  }
+  .chance-profile .stats {
+    margin: 30px 0 40px;
+  }
+  .chance-profile .private-block {
+    padding: 18px 22px;
+  }
+  .chance-profile .invite-row {
+    min-height: 101px;
+    gap: 23px;
+  }
+  .chance-profile .profile-actions {
+    gap: 20px;
+  }
+}
+@container page (max-width:418px) {
+  .chance-profile .stats {
+    margin: 21px 0 24px;
+  }
+  .chance-profile .unit dd {
+    font-size: 19px;
+  }
+  .chance-profile .unit dt {
+    font-size: 12px;
+  }
+  .chance-profile .unit + .unit:before {
+    height: 25px;
+  }
+  .chance-profile .invite-row {
+    min-height: 86px;
+    padding: 13px;
+    gap: 9px;
+  }
+  .chance-profile .private-block {
+    padding: 14px;
+  }
+  .chance-profile .tickets:not(.oneslip) {
+    width: 71px;
+    transform: scale(0.88);
+    transform-origin: left center;
+  }
+  .chance-profile .profile-actions {
+    margin-top: 6px;
+  }
+}
+@container page (max-width:368px) {
+  .chance-profile .stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 17px 0;
+  }
+  .chance-profile .unit:nth-child(3):before {
+    display: none;
+  }
+  .chance-profile .unit dd {
+    font-size: 22px;
+  }
+  .chance-profile .unit dt {
+    font-size: 13px;
+  }
+  .chance-profile .invite-row {
+    padding: 12px;
+  }
+  .chance-profile .invite-row .txt-sm {
+    font-size: 13px;
+  }
+}
+
+/* Edit profile and customize a Puff */
+.chance-profile .edit-frame {
+  --hero: 166px;
+}
+.chance-profile .edit-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 15px 0 25px;
+}
+.chance-profile #names {
+  display: grid;
+  gap: 22px;
+  max-width: 464px;
+  width: 100%;
+  margin: 0 auto;
+}
+.chance-profile .form-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.chance-profile .form-name {
+  font-weight: 500;
+  color: var(--ink);
+  font-size: 15px;
+}
+.chance-profile .profile-input {
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  background: var(--tone);
+  height: 50px;
+  padding: 0 15px;
+  cursor: text;
+  color: var(--sub);
+  font-size: 16px;
+  gap: 1px;
+}
+.chance-profile .profile-input:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.chance-profile .profile-input input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  color: var(--ink);
+  outline-offset: 3px;
+}
+.chance-profile .profile-input input:focus {
+  outline: none;
+}
+.chance-profile .profile-input input::placeholder {
+  color: var(--sub);
+}
+.chance-profile .profile-input:has([aria-invalid="true"]) {
+  box-shadow: inset 0 0 0 1.5px var(--rose);
+}
+.chance-profile .hint,
+.chance-profile .edit-privacy {
+  display: flex;
+  align-items: center;
+  line-height: 1.35;
+  color: var(--sub);
+  font-size: 14px;
+  gap: 5px;
+}
+.chance-profile .hint {
+  min-height: 22px;
+  flex-wrap: wrap;
+}
+.chance-profile .hint.good {
+  color: var(--green);
+}
+.chance-profile .hint.bad {
+  color: var(--rose);
+}
+.chance-profile .suggest {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chance-profile .edit-privacy {
+  justify-content: center;
+  margin-top: auto;
+  padding-top: 22px;
+  padding-bottom: 11px;
+}
+.chance-profile .edit-privacy .flow {
+  max-width: 420px;
+  justify-content: center;
+}
+.chance-profile .is-avatar .heading {
+  margin-bottom: 16px;
+}
+.chance-profile .studio-frame {
+  --hero: 164px;
+}
+.chance-profile .hero-kit {
+  display: flex;
+  position: absolute;
+  align-items: center;
+  justify-content: space-between;
+  left: 13px;
+  right: 13px;
+  bottom: 13px;
+}
+.chance-profile .white {
+  color: #0e0e0e;
+  background: white;
+  box-shadow: 0 1px 5px #130f5922;
+  height: 32px;
+}
+.chance-profile .white.ibtn {
+  width: 32px;
+  height: 32px;
+}
+.chance-profile .white:hover:not(:disabled) {
+  background: #f1f1f1;
+}
+.chance-profile .palette {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 18px;
+  flex: 1;
+}
+.chance-profile .choice-strip {
+  display: grid;
+  gap: 8px;
+}
+.chance-profile .choice-strip h2,
+.chance-profile .row-title label {
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+.chance-profile .choice-strip .hrow span,
+.chance-profile .row-title output {
+  color: var(--sub);
+  font-size: 13px;
+}
+.chance-profile .swatches {
+  display: grid;
+  align-items: center;
+  justify-items: stretch;
+  gap: 10px;
+  grid-template-columns: repeat(6, 1fr);
+}
+.chance-profile .swatches:is(.looks, .colors) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chance-profile .select-item {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+}
+.chance-profile .select-item::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.chance-profile .select-item:hover::after {
+  box-shadow: 0 0 0 1.5px var(--tone3);
+}
+.chance-profile .select-item[aria-pressed="true"]::after {
+  box-shadow: 0 0 0 1.8px var(--ink);
+}
+.chance-profile .select-item:is(.puff-choice, .color-choice) {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  flex: 1;
+  max-width: 53px;
+}
+.chance-profile .select-item.puff-choice .portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.chance-profile .select-item.pose-choice {
+  border-radius: 12px;
+  background: var(--tone);
+  height: 46px;
+  overflow: visible;
+}
+.chance-profile .select-item.pose-choice .art-puff {
+  width: 42px;
+}
+.chance-profile .select-item.color-choice {
+  max-width: 38px;
+  min-width: 16px;
+}
+.chance-profile .color-chip {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #161615;
+}
+.chance-profile
+  .select-item.color-choice:is(:first-child, :last-child)
+  .color-chip {
+  color: #fff;
+}
+.chance-profile .select-item.pattern-choice {
+  border-radius: 10px;
+  height: 31px;
+}
+.chance-profile .pat-opt {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.chance-profile .angle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 36px;
+}
+.chance-profile .angle .row-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 63px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.chance-profile input[type="range"] {
+  appearance: auto;
+  flex: 1;
+  accent-color: var(--ink);
+  min-width: 0;
+  width: 100%;
+  cursor: ew-resize;
+}
+.chance-profile .angle .ibtn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--inv);
+}
+@container page (min-width:570px) {
+  .chance-profile .palette {
+    gap: 18px;
+    margin: 24px 0 2px;
+  }
+  .chance-profile .studio-frame,
+  .chance-profile .edit-frame {
+    --hero: 194px;
+  }
+  .chance-profile .select-item.pose-choice {
+    height: 51px;
+  }
+  .chance-profile .select-item.pose-choice .art-puff {
+    width: 47px;
+  }
+  .chance-profile .select-item.pattern-choice {
+    height: 36px;
+  }
+  .chance-profile .select-item:is(.puff-choice, .color-choice) {
+    max-width: 60px;
+  }
+  .chance-profile .select-item.color-choice {
+    max-width: 40px;
+  }
+  .chance-profile .edit-tools {
+    margin: 18px 0 33px;
+  }
+  .chance-profile .form-group {
+    gap: 10px;
+  }
+  .chance-profile #names {
+    gap: 27px;
+  }
+}
+@container page (max-width:412px) {
+  .chance-profile .choice-strip {
+    gap: 10px;
+  }
+  .chance-profile .palette {
+    gap: 16px;
+  }
+  .chance-profile .studio-frame {
+    --hero: 156px;
+  }
+  .chance-profile .hero-kit {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+  }
+  .chance-profile .hero-kit .white.pbtn {
+    width: 34px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  .chance-profile .swatches,
+  .chance-profile .swatches:is(.looks, .colors) {
+    gap: 8px;
+  }
+  .chance-profile .select-item.pose-choice .art-puff {
+    width: 100%;
+    max-width: 39px;
+  }
+  .chance-profile .select-item.pose-choice {
+    height: 43px;
+  }
+  .chance-profile .select-item.pattern-choice {
+    height: 32px;
+  }
+  .chance-profile .edit-frame {
+    --hero: 150px;
+  }
+  .chance-profile .edit-tools {
+    margin: 14px 0 25px;
+  }
+  .chance-profile .edit-privacy {
+    margin-top: 22px;
+    padding: 0;
+    font-size: 13px;
+  }
+}
+@container page (max-width:330px) {
+  .chance-profile .swatches:is(.looks, .colors) {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    justify-items: center;
+    gap: 10px;
+  }
+  .chance-profile .select-item.puff-choice {
+    width: 43px;
+  }
+  .chance-profile .select-item.color-choice {
+    width: 29px;
+  }
+  .chance-profile .palette {
+    gap: 13px;
+  }
+  .chance-profile .choice-strip {
+    gap: 8px;
+  }
+}
+@media (pointer: coarse) {
+  .chance-profile .select-item {
+    touch-action: manipulation;
+  }
+  .chance-profile .select-item:before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    min-height: 41px;
+  }
+}
+
+/* Shared profile and invitation pages */
+.chance-profile .is-invites .heading {
+  margin-bottom: 5px;
+}
+.chance-profile .gang {
+  padding: 10px 0 0;
+  margin: auto auto 0;
+  width: 90%;
+}
+.chance-profile .gang img {
+  width: 100%;
+  height: auto;
+  max-width: 504px;
+  margin: auto;
+}
+.chance-profile .lede {
+  font-size: 16px;
+  text-align: center;
+  color: var(--ink2);
+  line-height: 1.42;
+  letter-spacing: -0.02em;
+  margin: 19px auto 23px;
+  text-wrap: balance;
+  max-width: 340px;
+}
+.chance-profile .slips {
+  display: grid;
+  gap: 9px;
+}
+.chance-profile .slip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--tone);
+  border-radius: 16px;
+  padding: 14px;
+  min-height: 75px;
+}
+.chance-profile .slip .summary {
+  flex: 1;
+}
+.chance-profile .slip .txt-sm {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.chance-profile .slipbuttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.chance-profile .slip .slipcopy,
+.chance-profile .slip .tag {
+  background: var(--isle);
+  min-width: 100px;
+  height: 34px;
+}
+.chance-profile .slip .slipcopy:hover {
+  background: var(--tone3);
+}
+.chance-profile .slip.used .tickets {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+.chance-profile .reveal {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 20px 10px 2px 6px;
+  margin: auto auto 0;
+  max-width: 420px;
+}
+.chance-profile .reveal .txt-main {
+  font-size: 14px;
+}
+.chance-profile .reveal .txt-sm {
+  font-size: 14px;
+}
+.chance-profile .public-sheet {
+  min-height: var(--min-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 17px 30px;
+}
+.chance-profile .public-island {
+  background: var(--isle);
+  width: min(490px, 100%);
+  border-radius: 26px;
+  margin: auto 0;
+  container: page/inline-size;
+}
+.chance-profile .mark-top {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-top: 26px;
+}
+.chance-profile .public-island .mark-top {
+  padding: 28px 0 23px;
+}
+.chance-profile .profile-public {
+  padding: 0 20px 24px;
+  --hero: 209px;
+}
+.chance-profile .profile-public .nameblock {
+  margin-top: 22px;
+}
+.chance-profile .profile-public .stats {
+  margin: 27px 0 7px;
+}
+.chance-profile .private-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--sub);
+  padding: 9px 0;
+}
+.chance-profile .invite-landing {
+  min-height: var(--min-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px 28px;
+  background: var(--paper);
+  position: relative;
+}
+.chance-profile .invite-landing .mark-top {
+  margin: 0 auto auto;
+}
+.chance-profile .arrival {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  position: relative;
+  max-width: 100%;
+  margin: auto 0;
+}
+.chance-profile .arrival h1 {
+  font-size: clamp(34px, 6.1cqw, 52px);
+  line-height: 1.06;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.047em;
+  overflow-wrap: anywhere;
+  margin: 20px auto 0;
+  text-wrap: balance;
+  max-width: 100%;
+}
+.chance-profile .arrival p {
+  font-size: 17px;
+  line-height: 1.42;
+  color: var(--sub);
+  margin: 14px auto 27px;
+  max-width: 360px;
+  text-wrap: balance;
+}
+.chance-profile .arrival .pbtn {
+  min-width: min(100%, 274px);
+  height: 51px;
+  gap: 13px;
+}
+.chance-profile .arrival .signin-note {
+  font-size: 14px;
+  padding: 14px 0;
+  color: var(--sub);
+}
+.chance-profile .signin-note strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.chance-profile .signin-note:hover strong {
+  text-decoration: underline;
+}
+.chance-profile .arrival .new-gang {
+  width: min(425px, 100%);
+  margin: 0 auto 6px;
+}
+.chance-profile .arrival .just-puff {
+  width: 195px;
+}
+.chance-profile .letter {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: min(365px, 100%);
+  aspect-ratio: 1.43;
+}
+.chance-profile .confetti {
+  position: absolute;
+  inset: 5% 1% 10%;
+  pointer-events: none;
+}
+.chance-profile .confetti i {
+  display: block;
+  position: absolute;
+}
+.chance-profile .confetti b {
+  display: block;
+  background: currentColor;
+  border-radius: 4px;
+}
+.chance-profile .mail {
+  width: 57%;
+  aspect-ratio: 1.68;
+  position: relative;
+  isolation: isolate;
+  transform: rotate(-5deg);
+  margin-bottom: 2%;
+  filter: drop-shadow(0 11px 9px #0e0a6221);
+}
+.chance-profile .top-flap {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #acb4f8 0%, #8d97e6 105%);
+  border-radius: 10px;
+}
+.chance-profile .top-flap:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -60%;
+  width: 100%;
+  height: 90%;
+  clip-path: polygon(
+    0 74%,
+    46% 4%,
+    49% 2%,
+    51% 2%,
+    54% 4%,
+    100% 74%,
+    100% 100%,
+    0 100%
+  );
+  background: linear-gradient(180deg, #d0d5ff, #adb4f8 68%, #a6aff3);
+}
+.chance-profile .insert {
+  position: absolute;
+  bottom: 15%;
+  left: 10%;
+  width: 80%;
+  height: 103%;
+  background: linear-gradient(#fff, #d5dfff);
+  border-radius: 10px;
+  transform: rotate(8deg);
+}
+.chance-profile .mail .peeking {
+  position: absolute;
+  width: 92%;
+  bottom: 47%;
+  left: 4%;
+  transform: rotate(6deg) scaleX(var(--flip));
+  filter: drop-shadow(0 5px 4px #0c034d22);
+}
+.chance-profile .paper-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.chance-profile .fold-l,
+.chance-profile .fold-r,
+.chance-profile .front-flap {
+  position: absolute;
+  inset: 0;
+}
+.chance-profile .fold-l {
+  background: linear-gradient(158deg, #f3f5ff, #d5dfff 50%, #b1b8ed);
+  clip-path: polygon(0 0, 68% 70%, 0 100%);
+}
+.chance-profile .fold-r {
+  background: linear-gradient(240deg, #f5f6ff, #e2e8ff 48%, #b7bdf3);
+  clip-path: polygon(100% 0, 34% 72%, 100% 100%);
+}
+.chance-profile .front-flap {
+  background: linear-gradient(172deg, #fcfdff 35%, #dce2ff);
+  clip-path: polygon(
+    0 89%,
+    45% 47%,
+    48% 45%,
+    52% 45%,
+    55% 47%,
+    100% 89%,
+    100% 100%,
+    0 100%
+  );
+}
+.chance-profile .seal {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: 51%;
+  left: 50%;
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  background: linear-gradient(135deg, #5968fc, #0a01bd 80%);
+  box-shadow:
+    0 3px 4px #130f5926,
+    inset 0 0 0 2px #ffffff57;
+}
+@container page (max-width:442px) {
+  .chance-profile .slip {
+    padding: 12px;
+    gap: 9px;
+  }
+  .chance-profile .slip .txt-sm {
+    font-size: 12px;
+  }
+  .chance-profile .slip .oneslip {
+    width: 39px;
+    transform: scale(0.75);
+    transform-origin: left center;
+  }
+  .chance-profile .slip .slipcopy,
+  .chance-profile .slip .tag {
+    font-size: 0;
+    gap: 0;
+    min-width: 37px;
+    width: 37px;
+    height: 37px;
+    padding: 0;
+  }
+  .chance-profile .slipbuttons {
+    gap: 1px;
+  }
+  .chance-profile .profile-public {
+    padding: 0 15px 19px;
+    --hero: 174px;
+  }
+  .chance-profile .reveal {
+    margin: 8px 0 auto;
+    padding: 15px 1px 0;
+  }
+  .chance-profile .reveal .txt-sm {
+    font-size: 13px;
+  }
+  .chance-profile .gang {
+    margin: 24px auto 0;
+    width: 97%;
+  }
+}
+@container page (max-width:327px) {
+  .chance-profile .slip {
+    gap: 6px;
+    padding: 12px 8px;
+  }
+  .chance-profile .slip .oneslip {
+    display: none;
+  }
+  .chance-profile .slip .txt-sm {
+    font-size: 13px;
+  }
+  .chance-profile .slips {
+    gap: 10px;
+  }
+}
+@container page (max-width:576px) {
+  .chance-profile .public-sheet {
+    padding: 14px;
+  }
+  .chance-profile .invite-landing {
+    padding: 0 18px 32px;
+  }
+  .chance-profile .arrival p {
+    font-size: 16px;
+  }
+  .chance-profile .arrival h1 {
+    font-size: 34px;
+  }
+  .chance-profile .arrival .pbtn {
+    width: min(100%, 286px);
+  }
+}
+@container page (max-width:335px) {
+  .chance-profile .private-note {
+    font-size: 12px;
+  }
+  .chance-profile .arrival h1 {
+    font-size: 30px;
+  }
+}
+
+/* Badges and the level picker */
+
+.chance-profile .account .my-name {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  min-width: 0;
+}
+.chance-profile .account .my-name > .medal {
+  display: block;
+  width: 24px;
+  flex: none;
+  margin-top: 1px;
+}
+.chance-profile .byline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.chance-profile .level-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  min-height: 32px;
+}
+.chance-profile .level-cta:hover .rankmark {
+  filter: brightness(1.09);
+}
+.chance-profile .rankmark {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 23px;
+  border-radius: 999px;
+  color: light-dark(var(--tint), var(--gem));
+  background: color-mix(in srgb, var(--gem) 21%, var(--tone));
+  padding: 0 10px 0 23px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  line-height: 1;
+}
+.chance-profile .rankmark .medal {
+  height: 30px;
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  translate: 0 -50%;
+}
+.chance-profile .rankmark strong {
+  font-weight: 600;
+}
+.chance-profile .rankmark.prestige {
+  color: #fff3dc;
+  background: linear-gradient(122deg, #ad4750, #702138 76%, #9f4843);
+  box-shadow: inset 0 0 0 1px #ffb9a375;
+  border-radius: 6px 12px 12px 6px;
+  padding: 0 11px 0 29px;
+  height: 24px;
+}
+.chance-profile .prestige strong {
+  font-style: italic;
+  letter-spacing: -0.015em;
+}
+.chance-profile .rankmark.r9 {
+  color: #f5fbff;
+  background: linear-gradient(122deg, #8778ca, #403868 70%, #7662a3);
+  box-shadow: inset 0 0 0 1px #ece6ff9e;
+}
+.chance-profile .rankmark.r10 {
+  color: #ffdc91;
+  background: linear-gradient(122deg, #454341, #191816 70%, #433625);
+  box-shadow: inset 0 0 0 1px #edc87e;
+}
+.chance-profile .rankmark.prestige .medal {
+  height: 31px;
+  left: -8px;
+}
+.chance-profile .rankmark.r10 .medal {
+  height: 33px;
+  left: -10px;
+}
+.chance-profile .explore {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 22px;
+  border-radius: 99px;
+  color: var(--ink2);
+  margin: -12px auto 10px;
+}
+.chance-profile .explore:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.chance-profile .vip-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 18px 22px 20px;
+  display: grid;
+  gap: 12px;
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      ellipse 75% 130% at 79% 23%,
+      color-mix(in srgb, var(--tint) 75%, #232324),
+      transparent 79%
+    ),
+    linear-gradient(113deg, #171719, #202024);
+  color: white;
+}
+.chance-profile .vip-card:before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: repeating-linear-gradient(
+    123deg,
+    transparent 0 20px,
+    #fff 20px 21px
+  );
+  opacity: 0.038;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent 22%, black 73%);
+}
+.chance-profile .vip-card.is-high {
+  background:
+    radial-gradient(
+      ellipse 68% 130% at 78% 12%,
+      color-mix(in srgb, var(--tint) 85%, #171719),
+      transparent 82%
+    ),
+    linear-gradient(
+      111deg,
+      #171719,
+      color-mix(in srgb, var(--tint) 20%, #1d1b20)
+    );
+}
+.chance-profile .vip-card.is-high:before {
+  background: repeating-radial-gradient(
+    ellipse at 63% 46%,
+    transparent 0 9px,
+    #fffc 10px,
+    transparent 11px 21px
+  );
+  opacity: 0.092;
+  transform: rotate(-18deg) scale(1.07);
+}
+.chance-profile .vip-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  height: 112px;
+}
+.chance-profile .vip-intro p {
+  font-size: 14px;
+  color: #ffffffc9;
+}
+.chance-profile .vip-intro p.material {
+  font-weight: 500;
+  color: var(--gem);
+  font-size: 15px;
+  letter-spacing: -0.015em;
+}
+.chance-profile .vip-title {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.13;
+  color: #fff;
+  margin: 3px 0;
+}
+.chance-profile .metal-art {
+  position: relative;
+  width: min(45%, 180px);
+  height: 100%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--gem);
+}
+.chance-profile .metal-art > span:first-child {
+  width: 85%;
+  display: block;
+}
+.chance-profile .metal-art .medal {
+  width: 100%;
+  height: auto;
+  max-height: 121px;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 7px #04041546);
+}
+.chance-profile .metal-art .art-puff {
+  width: 105px;
+  margin: auto;
+}
+.chance-profile .metal-art > .ico {
+  position: absolute;
+  left: 5%;
+  top: 3%;
+  rotate: 12deg;
+}
+.chance-profile .metal-art > .ico:nth-child(3) {
+  left: 94%;
+  top: 66%;
+}
+.chance-profile .metal-art > .ico:nth-child(4) {
+  left: 16%;
+  top: 81%;
+}
+.chance-profile .vip-card .criteria {
+  display: flex;
+  align-items: flex-end;
+  min-height: 42px;
+}
+.chance-profile .vip-card .preview-action {
+  color: #fff;
+}
+.chance-profile .level-meter {
+  min-height: 42px;
+  display: grid;
+  align-content: end;
+  gap: 9px;
+}
+.chance-profile .sum-line,
+.chance-profile .example-line,
+.chance-profile .on-profile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.chance-profile .sum-line strong {
+  font-weight: 600;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.chance-profile .level-track {
+  background: #ffffff30;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+}
+.chance-profile .level-track span {
+  display: block;
+  height: 100%;
+  background: var(--gem);
+  border-radius: 99px;
+}
+.chance-profile .levels {
+  margin: auto 0 0;
+  padding-top: 20px;
+}
+.chance-profile .tier-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px 7px;
+  margin: 12px 0 19px;
+}
+.chance-profile .tier-btn {
+  background: var(--tone);
+  border-radius: 14px;
+  color: var(--ink2);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  position: relative;
+  text-align: center;
+  padding: 7px 1px 10px;
+}
+.chance-profile .tier-btn.jewel {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--gem) 21%, var(--tone)),
+    var(--tone)
+  );
+}
+.chance-profile .tier-btn .medal {
+  width: min(97%, 87px);
+  height: auto;
+  aspect-ratio: 1.25;
+  display: block;
+}
+.chance-profile .tier-btn:hover {
+  background: var(--tone2);
+}
+.chance-profile .tier-btn[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.65px var(--ink);
+  color: var(--ink);
+}
+.chance-profile .tier-btn .you {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  color: var(--inv);
+  background: var(--ink);
+  position: absolute;
+  right: -2px;
+  top: -3px;
+}
+.chance-profile .example-line {
+  margin-top: auto;
+  padding: 14px 16px;
+  background: var(--tone);
+  border-radius: 15px;
+  min-height: 56px;
+}
+.chance-profile .on-profile {
+  min-width: 0;
+  gap: 15px;
+  font-size: 16px;
+  color: var(--ink);
+}
+.chance-profile .on-profile > strong {
+  font-weight: 500;
+}
+.chance-profile .rank-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--sub);
+  font-size: 13px;
+  padding: 14px 0 0;
+}
+.chance-profile .mail {
+  filter: none;
+  transform: rotate(-4deg);
+  box-shadow: 0 10px 16px -6px #13105232;
+  border-radius: 11px;
+}
+.chance-profile .mail .peeking {
+  filter: none;
+  transform: rotate(calc(var(--tilt, 0deg) + 4deg)) scaleX(var(--flip, 1));
+  width: 93%;
+  left: 3.5%;
+  bottom: 47%;
+}
+.chance-profile .arrival {
+  width: 100%;
+}
+.chance-profile .pose-choice .art-puff > img {
+  border-radius: 8px;
+}
+.chance-profile .choice-strip .select-item.pose-choice .art-puff {
+  width: 44px;
+}
+.chance-profile button:not(.pbtn):focus-visible {
+  outline-color: var(--ink);
+}
+.chance-profile .byline .display-name {
+  max-width: 100%;
+}
+.chance-profile .identity .mini {
+  line-height: 1.28;
+}
+.chance-profile .mark-top {
+  max-width: 100%;
+}
+.chance-profile .hero-kit .white.pbtn:focus-visible {
+  outline: 2px solid #13131b;
+  outline-offset: -3px;
+}
+.chance-profile .is-vip .vip-intro .vip-title {
+  font-variant-numeric: tabular-nums;
+}
+
+.chance-profile .level-cta:active {
+  transform: scale(0.972);
+}
+.chance-profile .is-profile .rankmark {
+  cursor: pointer;
+}
+.chance-profile button.pbtn:focus-visible {
+  outline-color: var(--ink);
+}
+@container page (min-width:578px) {
+  .chance-profile .tier-grid {
+    gap: 14px 12px;
+    margin: 16px 0 23px;
+  }
+  .chance-profile .tier-btn {
+    gap: 4px;
+    font-size: 15px;
+    padding: 10px 4px 12px;
+  }
+  .chance-profile .vip-card {
+    padding: 24px 28px;
+  }
+  .chance-profile .vip-intro {
+    height: 130px;
+  }
+  .chance-profile .metal-art .medal {
+    max-height: 145px;
+  }
+  .chance-profile .vip-title {
+    font-size: 45px;
+  }
+  .chance-profile .levels {
+    padding-top: 25px;
+  }
+  .chance-profile .rank-note {
+    padding: 18px 0;
+  }
+}
+@container page (max-width:417px) {
+  .chance-profile .tier-grid {
+    gap: 10px 5px;
+  }
+  .chance-profile .tier-btn {
+    border-radius: 12px;
+    font-size: 13px;
+    padding: 8px 0 10px;
+    gap: 4px;
+  }
+  .chance-profile .tier-btn .medal {
+    width: 100%;
+  }
+  .chance-profile .vip-card {
+    padding: 17px 16px;
+  }
+  .chance-profile .vip-title {
+    font-size: 34px;
+  }
+  .chance-profile .vip-intro {
+    height: 100px;
+  }
+  .chance-profile .vip-card .metal-art {
+    width: 44%;
+  }
+  .chance-profile .is-vip .levels {
+    margin: 0;
+    padding: 24px 0 6px;
+  }
+  .chance-profile .is-vip .example-line {
+    margin: 0;
+  }
+  .chance-profile .rank-note {
+    padding-top: 20px;
+  }
+  .chance-profile .example-line .txt-sm {
+    flex: none;
+  }
+  .chance-profile .choice-strip .select-item.pose-choice .art-puff {
+    width: min(100%, 40px);
+  }
+}
+@container page (max-width:339px) {
+  .chance-profile .tier-btn {
+    font-size: 12px;
+  }
+  .chance-profile .rank-note {
+    font-size: 12px;
+  }
+  .chance-profile .tier-btn .you {
+    width: 14px;
+    height: 14px;
+  }
+  .chance-profile .example-line {
+    padding: 12px;
+  }
+  .chance-profile .on-profile {
+    gap: 8px;
+  }
+  .chance-profile .vip-title {
+    font-size: 28px;
+  }
+}
+.chance-profile .page-in.is-public,
+.chance-profile .page-in.is-welcome {
+  max-width: none;
+  background: var(--paper);
+  border-radius: var(--radius-v2);
+  flex: 1;
+}
+.chance-profile :is(.is-public, .is-welcome) .heading {
+  width: min(630px, 100%);
+  margin: 0 auto 20px;
+}
+.chance-profile .is-public .public-island {
+  margin: auto;
+}
+.chance-profile .is-welcome .invite-landing {
+  --min-h: 0;
+  flex: 1;
+}
+.chance-profile .is-welcome .pbtn:disabled {
+  opacity: 1;
+}
+.chance-profile .metal-art > .ico {
+  display: flex;
+}
+.chance-profile .mail .peeking {
+  transition: none;
+}
+.chance-profile .private-note {
+  overflow-wrap: anywhere;
+}
+.chance-profile .profile-public .display-name {
+  font-size: 30px;
+}
+.chance-profile .unit {
+  min-width: 0;
+}
+.chance-profile .unit dd {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.chance-profile .slip {
+  min-width: 0;
+}
+.chance-profile .slip .txt-sm,
+.chance-profile .shareline .cut,
+.chance-profile .private-note {
+  user-select: all;
+}
+.chance-profile .page-in.is-invites .gang img {
+  width: 100%;
+}
+.chance-profile .rankmark .medal {
+  width: auto;
+}
+.chance-profile .invite-landing .form-error {
+  margin: -10px auto 16px;
+}
+.chance-profile .identity {
+  text-decoration: none;
+}
+@container page (min-width:630px) {
+  .chance-profile .page-in {
+    --hero: 221px;
+    --g: 32px;
+  }
+  .chance-profile .htext {
+    font-size: 28px;
+  }
+}
+@container page (max-width:550px) {
+  .chance-profile .page-in {
+    --hero: 175px;
+    --g: 17px;
+    min-height: auto;
+  }
+  .chance-profile .is-profile .profile-actions {
+    margin-top: 12px;
+  }
+  .chance-profile .heading .htext {
+    text-wrap: balance;
+  }
+  .chance-profile .is-public .public-island {
+    margin: 15px auto;
+  }
+  .chance-profile .page-in.is-public,
+  .chance-profile .page-in.is-welcome {
+    padding: 12px;
+  }
+  .chance-profile .arrival .letter {
+    margin-top: 20px;
+  }
+  .chance-profile .is-welcome .invite-landing {
+    padding-inline: 0;
+  }
+}
+@container page (max-width:380px) {
+  .chance-profile .heading .pbtn {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .chance-profile .heading .htext {
+    font-size: 20px;
+  }
+  .chance-profile .is-profile .tag svg {
+    display: none;
+  }
+}
+@container page (max-width:340px) {
+  .chance-profile .heading {
+    flex-wrap: wrap;
+  }
+  .chance-profile .heading .flow {
+    gap: 3px;
+  }
+  .chance-profile .heading .htext {
+    font-size: 18px;
+  }
+  .chance-profile .heading .tag {
+    height: 23px;
+  }
+  .chance-profile .heading .pbtn {
+    padding: 0 8px;
+  }
+}

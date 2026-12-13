@@ -151,7 +151,7 @@ export class TradingSession {
     market: PerpMarket,
     account: PreviewAccount | null,
     req: OrderRequest,
-    opts: PreviewOptions & { current?: { type: "cross" | "isolated"; value: number } } = {},
+    opts: PreviewOptions & { current?: { type: "cross" | "isolated"; value: number }; onLeverage?: (leverage: number) => void } = {},
   ): Promise<OrderOutcome> {
     const p = orderPreview(market, account, req, opts);
     if (p.problem) return { kind: "error", message: p.problem };
@@ -176,6 +176,7 @@ export class TradingSession {
           return { kind: "error", message: `Couldn't set ${lev}x. ${plainError(e)}` };
         }
       }
+      opts.onLeverage?.(lev);
     }
     if (plan.kind === "twap") return this.sendTwap(plan.twap);
     const outs = await this.send(plan.wires, plan.grouping);

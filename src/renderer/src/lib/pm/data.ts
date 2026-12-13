@@ -170,18 +170,27 @@ export async function loadPositions(wallet: string, signal?: AbortSignal): Promi
 
 /** Trades, payouts and the rest, newest first. */
 export async function loadActivity(wallet: string, signal?: AbortSignal): Promise<PmActivity[]> {
-  const body = obj(await get(`${DATA}/v2/activity?user=${wallet}&limit=50`, signal));
-  return list(body.data).flatMap((x) => {
+  return (await activityPage(wallet, null, 50, signal)).items;
+}
+
+export async function activityPage(wallet: string, cursor: string | null, limit: number, signal?: AbortSignal) {
+  const params = new URLSearchParams({ user: wallet, limit: String(limit) });
+  if (cursor) params.set("cursor", cursor);
+  const body = obj(await get(`${DATA}/v2/activity?${params}`, signal));
+  const items = list(body.data).flatMap((x) => {
     const a = obj(x);
     const type = str(a.type) ?? "";
-    if (!type || type === "MAKER_REBATE") return [];
+    const owner = str(a.proxy_wallet);
+    if (!type || type === "MAKER_REBATE" || (owner && owner.toLowerCase() !== wallet.toLowerCase())) return [];
     return [{
+      executionId: str(a.id) ?? (a.log_index != null && a.transaction_hash ? a.transaction_hash + ":" + a.log_index : undefined),
       type, tokenId: str(a.token_id) ?? str(a.asset) ?? "", conditionId: str(a.condition_id) ?? "",
       side: str(a.side) ?? "", size: num(a.size) ?? 0, usd: num(a.usdc_size) ?? 0, price: num(a.price) ?? 0,
       outcome: str(a.outcome) ?? "", title: str(a.title) ?? "", eventSlug: str(a.event_slug) ?? "", image: image(a.icon),
       time: (num(a.timestamp) ?? 0) * 1000, tx: str(a.transaction_hash),
     }];
   });
+  return { items, cursor: str(obj(body.pagination).next_cursor) };
 }
 
 /** Bets that are over, newest first: what each cost and what it made, all told. */
