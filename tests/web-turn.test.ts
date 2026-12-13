@@ -168,7 +168,7 @@ describe("a web chat's turn on this computer, and the owner writing again meanwh
     account.chats.set("a-nova", { messages: [], needsStep: true });
     ai.plans.Nova = async () => "Hi, I'm Nova. I follow the Fed.";
     await agents.answerFromWeb({ id: "job-4", target: { agentId: "a-nova", threadId: null } });
-    expect(ai.prompts[0]).toContain("Brokerage sent this note when the owner made you.");
+    expect(ai.prompts[0]).toContain("Chance sent this note when the owner made you.");
     expect(account.turns[0]).toMatchObject({ agent: "a-nova", reply: "Hi, I'm Nova. I follow the Fed." });
     expect(account.turns[0]).not.toHaveProperty("user");
   });

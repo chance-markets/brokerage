@@ -27,7 +27,7 @@ export interface RequestInit2 { method?: string; body?: unknown; auth?: boolean;
 function routeUrl(path: string): URL {
   const base = new URL(store.get().server);
   const url = new URL(path, base);
-  if (!path.startsWith("/api/") || url.origin !== base.origin || !url.pathname.startsWith("/api/")) throw new ApiFail("That isn't one of Brokerage's routes.", 400);
+  if (!path.startsWith("/api/") || url.origin !== base.origin || !url.pathname.startsWith("/api/")) throw new ApiFail("That isn't one of Chance's routes.", 400);
   return url;
 }
 
@@ -65,7 +65,7 @@ export async function request<T>(path: string, init: RequestInit2 = {}): Promise
       signal: AbortSignal.timeout(init.timeoutMs ?? 60_000),
     });
   } catch {
-    throw new ApiFail("Couldn't reach Brokerage. Check your connection.", 0, "offline");
+    throw new ApiFail("Couldn't reach Chance. Check your connection.", 0, "offline");
   }
   const j = (await res.json().catch(() => ({}))) as { error?: string; kind?: string };
   checkSession(token);
@@ -101,7 +101,7 @@ export async function openFeed(path: string, signal: AbortSignal): Promise<Respo
       signal,
     });
   } catch {
-    throw new ApiFail("Couldn't reach Brokerage. Check your connection.", 0, "offline");
+    throw new ApiFail("Couldn't reach Chance. Check your connection.", 0, "offline");
   }
   if (!res.ok || !res.body) {
     const j = (await res.json().catch(() => ({}))) as { error?: string; kind?: string };

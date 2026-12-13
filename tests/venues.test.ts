@@ -21,8 +21,8 @@ describe("where an agent trades", () => {
 
   it("writes the order with this computer's connectors named", () => {
     const text = venueText({ perps: ["c1", "brokerage"] }, [{ id: "c1", name: "Coinbase" }], "pc_");
-    expect(text).toContain("Perps: Coinbase (its pc_ tools), then Brokerage Perps");
-    expect(text).toContain("Spot: Brokerage Spot");
+    expect(text).toContain("Perps: Coinbase (its pc_ tools), then Chance Perps");
+    expect(text).toContain("Spot: Chance Spot");
     expect(venueText(undefined, [], "pc_")).toBe("");
   });
 });

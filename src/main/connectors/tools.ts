@@ -95,7 +95,7 @@ export function cacheTools(tools: Tool[]): CachedTool[] {
 
 /** The tool as an agent gets it. */
 export function specOf(connector: string, fn: string, tool: CachedTool): ToolSpec {
-  const about = `${connector} is an outside service connected on this computer, not part of Brokerage.`;
+  const about = `${connector} is an outside service connected on this computer, not part of Chance.`;
   return {
     name: fn,
     title: `${connector}: ${tool.title || tool.name}`,

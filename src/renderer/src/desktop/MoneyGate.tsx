@@ -11,6 +11,7 @@ import { LinkCode } from "./LinkCode";
 
 const LINES: Record<string, string> = {
   home: "Sign in to see your balance here.",
+  profile: "Sign in to see your profile, VIP level and invitations.",
   history: "Sign in to see where your money moved.",
   perps: "Sign in to trade perps here.",
   predictions: "Sign in to bet on prediction markets here.",
@@ -96,7 +97,7 @@ function SignIn({ line, back }: { line: string; back?: () => void }) {
       setLink(await window.brokerage.link.start());
       setNow(Date.now());
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't reach Brokerage. Check your connection.");
+      setErr(e instanceof Error ? e.message : "Couldn't reach Chance. Check your connection.");
     } finally {
       setBusy(false);
     }

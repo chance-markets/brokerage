@@ -12,16 +12,17 @@ import { Desk, lastChat, Team, useNarrowDesk } from "@/components/harness/Desk";
 import { ExperimentalGate } from "@/components/groups/ExperimentalGate";
 import { RoundBanner } from "@/components/groups/RoundBanner";
 import { whenIdle } from "@/lib/idle";
-import { IconBunker, IconCoins, IconGroups, IconMarket } from "@/components/kit/bunker-icons";
+import { IconBunker, IconCoins, IconGroups } from "@/components/kit/bunker-icons";
 import { ChanceMark, StarMark } from "@/components/kit/ChanceMark";
-import { useCredits } from "@/components/harness/Credits";
+import { StarsOffer } from "@/components/harness/StarsOffer";
+import { AccountBadge, AgentsPlace, PhoneAvatar, SideHeader, StarsPlace, useSidebar } from "@/components/shell/AccountMenu";
+import { ProfileProvider } from "@/components/profile/ProfileProvider";
 import { ScreenSwap } from "@/components/kit/motion";
-import { IconArrowDown, IconBrowser, IconDesk, IconHistory, IconRefresh, IconSettings } from "@/components/kit/house-icons";
+import { IconArrowDown, IconHistory, IconSettings } from "@/components/kit/house-icons";
 import { DeriveGlyph, HyperliquidGlyph, PolymarketGlyph } from "@/components/kit/Marks";
 import { SideMenu } from "@/components/kit/SideMenu";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { SearchMarkets } from "@/components/trade/SearchMarkets";
-import { lookSrc, starCount } from "@/lib/harness";
 import type { BrowserState, UpdateState } from "@shared/ipc";
 import { UpdatePlace, isNew, useUpdate } from "@/desktop/AppUpdate";
 import { BrowserPanel, BrowserPlace, useBrowser } from "@/desktop/BrowserPanel";
@@ -55,6 +56,8 @@ const SCREENS = {
   history: screen(() => import("@/app/history/page")),
   improve: screen(() => import("@/components/harness/Improve").then((m) => ({ default: m.Improve }))),
   market: screen(() => import("@/components/harness/Market").then((m) => ({ default: m.Market }))),
+  profile: screen(() => import("@/components/profile/Profile").then((m) => ({ default: m.Profile }))),
+  bonus: screen(() => import("@/components/harness/StarsBonus").then((m) => ({ default: m.StarsBonus }))),
   plans: screen(() => import("@/components/harness/Plans").then((m) => ({ default: m.Plans }))),
   newAgent: screen(() => import("@/components/harness/NewAgent").then((m) => ({ default: m.NewAgent }))),
   groupsHome: screen(() => import("@/components/groups/GroupsHome").then((m) => ({ default: m.GroupsHome }))),
@@ -63,6 +66,7 @@ const SCREENS = {
 };
 const Home = SCREENS.home.Lazy, HistoryPage = SCREENS.history.Lazy, OptionsPage = SCREENS.options.Lazy, PerpsPage = SCREENS.perps.Lazy, SpotPage = SCREENS.spot.Lazy;
 const PredictionsLayout = SCREENS.predictionsLayout.Lazy, PredictionsPage = SCREENS.predictions.Lazy, PredictionPage = SCREENS.prediction.Lazy;
+const Profile = SCREENS.profile.Lazy, StarsBonus = SCREENS.bonus.Lazy;
 const Improve = SCREENS.improve.Lazy, Market = SCREENS.market.Lazy, Plans = SCREENS.plans.Lazy, NewAgent = SCREENS.newAgent.Lazy;
 const GroupChat = SCREENS.groupChat.Lazy, GroupsHome = SCREENS.groupsHome.Lazy, JoinGroup = SCREENS.joinGroup.Lazy;
 
@@ -71,13 +75,8 @@ interface Place { label: string; href: string; Icon: Glyph; on: (path: string) =
 
 const under = (href: string) => (p: string) => p === href || p.startsWith(`${href}/`);
 const HOME: Place = { label: "Home", href: "/home", Icon: IconBunker, on: under("/home") };
-const IMPROVE: Place = { label: "Self Improvement", href: "/agents/improve", Icon: IconRefresh, on: under("/agents/improve") };
-/** The agents people published, with the team's own places, as on the web. A computer that isn't connected is asked to sign in. */
-const MARKET: Place = { label: "Marketplace", href: "/agents/market", Icon: IconMarket, on: under("/agents/market") };
-/** The services this computer connected for its agents (Coinbase, Robinhood, your own). */
-const CONNECTORS: Place = { label: "Connectors", href: "/connectors", Icon: IconBrowser, on: under("/connectors") };
 /**
- * Group chats with friends, where each person's own agent trades their calls: right after Connectors, as on the web.
+ * Group chats with friends, where each person's own agent trades their calls: right after Agents, as on the web.
  * Still being built, so it's there only once the account turns on experimental features.
  */
 const GROUPS: Place = { label: "Groups", href: "/groups", Icon: IconGroups, on: (p) => under("/groups")(p) || p.startsWith("/g/") };
@@ -93,50 +92,21 @@ const LOWER: Place[] = [
   { label: "Settings", href: "/settings", Icon: IconSettings, on: under("/settings") },
 ];
 /** The places that need the account, which ask a computer that isn't connected to sign in. */
-const MONEY = /^\/(home|history|perps|predictions|options|spot|groups|g)(\/|$)/;
+const MONEY = /^\/(home|profile|history|perps|predictions|options|spot|groups|g)(\/|$)/;
 /** Every place the app has; anywhere else goes Home (signed in) or to Chief's chat. */
-const KNOWN = /^\/(agents|settings|signin|connectors|home|history|perps|predictions|options|spot|groups|g)(\/|$)/;
+const KNOWN = /^\/(agents|settings|signin|connectors|home|profile|history|perps|predictions|options|spot|groups|g)(\/|$)/;
 /** A chat (an agent's or a room's): the desk stays as you move between them, and the chat keeps to its latest words. */
-const DESK = /^\/agents\/(?!(new|market|improve|plans)$)[^/]+(\/[^/]+)?$/;
+const DESK = /^\/agents\/(?!(new|market|improve|plans)(\/|$))[^/]+(\/[^/]+)?$/;
 /**
  * Which screen a place is, for moving between them: each swaps in as a screen of its own, except that the chats share
  * the desk (it swaps the chat beside the agents itself) and Predictions keeps its markets while a market swaps in.
  */
 const screenOf = (path: string) => (DESK.test(path) ? "desk" : /^\/predictions(\/|$)/.test(path) ? "predictions" : path);
-/** The faces Agents wears in the sidebar: the team every desk starts with. */
-const TEAM_FACES = ["chief", "scout", "trader"] as const;
-
 function PlaceRow({ p, path }: { p: Place; path: string }) {
   return (
-    <Link href={p.href} className="place" aria-current={p.on(path) ? "page" : undefined}>
+    <Link href={p.href} title={p.label} aria-label={p.label} className="place" aria-current={p.on(path) ? "page" : undefined}>
       <p.Icon size={20} />
       <span>{p.label}</span>
-    </Link>
-  );
-}
-
-/** Stars, with how many are left after it: the way to Plans and usage, in the same spot as on the web. */
-function StarsPlace({ on }: { on: boolean }) {
-  const { credits } = useCredits({ quiet: true });
-  return (
-    <Link href="/agents/plans" className="place place-stars" aria-current={on ? "page" : undefined}>
-      <StarMark size={20} />
-      <span>Stars</span>
-      <span className="place-count">{credits ? starCount(credits.stars) : null}</span>
-    </Link>
-  );
-}
-
-/** Agents, right under Home and set apart: in full ink, with the team's faces after it, as on the web. */
-function AgentsPlace({ path }: { path: string }) {
-  const on = path.startsWith("/agents") && !IMPROVE.on(path) && !MARKET.on(path) && !under("/agents/plans")(path);
-  return (
-    <Link href="/agents" className="place place-agents" aria-current={on ? "page" : undefined}>
-      <IconDesk size={20} />
-      <span>Agents</span>
-      <span className="place-team" aria-hidden>
-        {TEAM_FACES.map((f) => <img key={f} src={lookSrc(f)} alt="" width={24} height={24} />)}
-      </span>
     </Link>
   );
 }
@@ -145,7 +115,7 @@ function AgentsPlace({ path }: { path: string }) {
  * In the smallest window the sidebar is a bar along the top: what sits at its foot (a new version, Stars, History,
  * Settings, the account) is behind the menu, top right, as on a phone on the web.
  */
-function NarrowMenu({ path, update, onSignOut }: { path: string; update: UpdateState | null; onSignOut: () => void }) {
+function NarrowMenu({ path, update, offer, onSignOut }: { path: string; offer?: number; update: UpdateState | null; onSignOut: () => void }) {
   const b = useBunker();
   const signedIn = b.session?.phase === "signed-in";
   const here = (href: string) => (under(href)(path) ? "page" : undefined);
@@ -153,14 +123,13 @@ function NarrowMenu({ path, update, onSignOut }: { path: string; update: UpdateS
     <SideMenu>
       {(close) => (
         <>
-          {signedIn && b.label ? <p className="side-menu-who">{b.label}</p> : null}
+          {signedIn && <AccountBadge close={close} signOut={onSignOut} />}
+          {!!offer && <StarsOffer percent={offer} />}
           {isNew(update) ? <Link href="/settings" className="menu-item"><IconArrowDown size={20} />{update.phase === "ready" ? "Update ready" : "New version"}</Link> : null}
           {signedIn ? <Link href="/agents/plans" className="menu-item" aria-current={here("/agents/plans")}><StarMark size={20} />Plans and usage</Link> : null}
           <Link href="/history" className="menu-item" aria-current={here("/history")}><IconHistory size={20} />History</Link>
           <Link href="/settings" className="menu-item" aria-current={here("/settings")}><IconSettings size={20} />Settings</Link>
-          {signedIn
-            ? <button type="button" className="menu-item side-menu-out" onClick={() => { close(); onSignOut(); }}>Sign out</button>
-            : <Link href="/signin" className="menu-item side-menu-out">Sign in</Link>}
+          {!signedIn && <Link href="/signin" className="menu-item side-menu-out">Sign in</Link>}
         </>
       )}
     </SideMenu>
@@ -171,40 +140,33 @@ function Side({ path, browser }: { path: string; browser: BrowserState | null })
   const b = useBunker();
   const update = useUpdate();
   const signedIn = b.session?.phase === "signed-in";
+  const { collapsed, toggle, credits } = useSidebar(signedIn);
+  const offer = credits?.firstTopUpBonusPct;
   const [leaving, setLeaving] = useState(false);
   return (
-    <aside className="side">
+    <aside className="side" data-collapsed={collapsed || undefined}>
       <div className="side-drag" aria-hidden />
-      <Link href={signedIn ? "/home" : "/agents/chief"} className="side-brand" aria-label="Chance Brokerage">
-        <ChanceMark size={20} />
-        <span>Brokerage</span>
-      </Link>
-      <NarrowMenu path={path} update={update} onSignOut={() => setLeaving(true)} />
+      <SideHeader collapsed={collapsed} toggle={toggle} home={signedIn ? "/home" : "/agents/chief"} />
+      {signedIn && <PhoneAvatar />}
+      <NarrowMenu offer={offer} path={path} update={update} onSignOut={() => setLeaving(true)} />
       {/* Perps opens the selected market even before linking an account. */}
       <SearchMarkets />
-      <nav className="places" aria-label="Brokerage">
+      <nav className="places" aria-label="Chance">
         <PlaceRow p={HOME} path={path} />
-        <AgentsPlace path={path} />
-        {signedIn ? <PlaceRow p={IMPROVE} path={path} /> : null}
-        <PlaceRow p={MARKET} path={path} />
-        <PlaceRow p={CONNECTORS} path={path} />
+        <AgentsPlace href="/agents" on={(under("/agents")(path) && !under("/agents/plans")(path)) || path === "/connectors"} />
         {signedIn && b.experimental ? <PlaceRow p={GROUPS} path={path} /> : null}
         <BrowserPlace state={browser} />
         <div className="places-label">Markets</div>
         {MARKETS.map((p) => <PlaceRow key={p.href} p={p} path={path} />)}
       </nav>
       <div className="side-foot">
+        {!!offer && <StarsOffer percent={offer} />}
         <nav className="places" aria-label="More">
           <UpdatePlace u={update} />
-          {signedIn ? <StarsPlace on={under("/agents/plans")(path)} /> : null}
+          {signedIn ? <StarsPlace credits={credits} on={under("/agents/plans")(path)} /> : null}
           {LOWER.map((p) => <PlaceRow key={p.href} p={p} path={path} />)}
         </nav>
-        {signedIn ? (
-          <div className="side-account">
-            <span title={b.label ?? undefined}>{b.label ?? "Signed in"}</span>
-            <button type="button" className="text-action is-quiet" onClick={() => setLeaving(true)}>Sign out</button>
-          </div>
-        ) : b.session?.onboarded ? <SignInNudge /> : null}
+        {signedIn ? <AccountBadge signOut={() => setLeaving(true)} /> : b.session?.onboarded ? <SignInNudge /> : null}
       </div>
       <SignOutDialog open={leaving} onClose={() => setLeaving(false)} />
     </aside>
@@ -215,7 +177,7 @@ function Side({ path, browser }: { path: string; browser: BrowserState | null })
 function SignInNudge() {
   return (
     <div className="side-account">
-      <Link href="/signin" className="pill pill-chance side-in"><ChanceMark size={16} />Sign in</Link>
+      <Link href="/signin" className="pill pill-chance side-in" title="Sign in" aria-label="Sign in"><ChanceMark size={16} /><span>Sign in</span></Link>
     </div>
   );
 }
@@ -242,6 +204,8 @@ function Screen({ path }: { path: string }) {
   if (path === "/agents/new") return <NewAgent />;
   if (path === "/agents/market") return money("market", <Market />);
   if (path === "/agents/improve") return money("improve", <Improve />);
+  if (path === "/profile") return money("profile", <Profile />);
+  if (path === "/agents/plans/bonus") return money("plans", <StarsBonus />);
   if (path === "/agents/plans") return money("plans", <Plans />);
   if (path === "/signin") return money("signin", <ToChat />);
   const room = path.match(/^\/agents\/rooms\/([^/]+)$/);
@@ -288,18 +252,20 @@ export function App() {
   if (!s) return <div className="boot" aria-busy="true" />;
   if (!inApp && !gated) return <Onboarding session={s} />;
   return (
-    <div className="window">
-      <Side path={path} browser={browser} />
-      <main className="island">
-        {/* A group's round taking calls: only people in groups, with experimental features on, ever see it. */}
-        {s.phase === "signed-in" && b.experimental ? <RoundBanner on /> : null}
-        <ScreenSwap key={screenOf(path)}>
-          <Suspense fallback={null}>
-            <Screen path={path} />
-          </Suspense>
-        </ScreenSwap>
-      </main>
-      {browser?.open ? <BrowserPanel state={browser} /> : null}
-    </div>
+    <ProfileProvider enabled={signedIn} siteOrigin={new URL(s.server).origin}>
+      <div className="window">
+        <Side path={path} browser={browser} />
+        <main className="island">
+          {/* A group's round taking calls: only people in groups, with experimental features on, ever see it. */}
+          {s.phase === "signed-in" && b.experimental ? <RoundBanner on /> : null}
+          <ScreenSwap key={screenOf(path)}>
+            <Suspense fallback={null}>
+              <Screen path={path} />
+            </Suspense>
+          </ScreenSwap>
+        </main>
+        {browser?.open ? <BrowserPanel state={browser} /> : null}
+      </div>
+    </ProfileProvider>
   );
 }

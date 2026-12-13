@@ -123,6 +123,7 @@ export interface PmOrder {
 }
 
 export interface PmActivity {
+  executionId?: string;
   type: string;
   /** The outcome token traded or redeemed, and its market. */
   tokenId: string;

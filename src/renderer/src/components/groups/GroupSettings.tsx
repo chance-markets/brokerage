@@ -118,7 +118,7 @@ function You({ group, onChanged, onBring }: { group: GroupView; onChanged: (g: G
       </Check>
       {pings.state !== "unsupported" && me.pings ? (
         <div className="g-browser">
-          <span className="t-small">{pings.state === "on" ? "Notifications are on in this browser." : pings.state === "blocked" ? "This browser blocks Brokerage's notifications. Allow them in its site settings." : "Notifications are off in this browser."}</span>
+          <span className="t-small">{pings.state === "on" ? "Notifications are on in this browser." : pings.state === "blocked" ? "This browser blocks Chance's notifications. Allow them in its site settings." : "Notifications are off in this browser."}</span>
           {pings.state === "on" ? (
             <button type="button" className="text-action" onClick={() => void pings.turnOff()}>Turn off</button>
           ) : pings.state === "off" ? (
@@ -220,7 +220,7 @@ function Links({ group, onChanged }: { group: GroupView; onChanged: (g: GroupVie
         <button type="button" className="pill pill-ink pill-sm" disabled={!!busy} aria-busy={busy === "once" || undefined} onClick={() => void make(true)}>{busy === "once" ? <span className="spin" aria-hidden /> : null}One-time link</button>
         <button type="button" className="pill pill-tone pill-sm" disabled={!!busy} aria-busy={busy === "many" || undefined} onClick={() => void make(false)}>{busy === "many" ? <span className="spin" aria-hidden /> : null}Link for anyone</button>
       </div>
-      <p className="field-note">Someone new to Brokerage gets in with it too.</p>
+      <p className="field-note">Someone new to Chance gets in with it too.</p>
       {working.length ? (
         <ul className="g-link-list">
           {working.map((l) => (

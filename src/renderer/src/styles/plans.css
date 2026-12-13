@@ -456,52 +456,6 @@
   color: var(--color-ink-3);
 }
 
-/* Packs of Stars to buy: how many, big, and what it costs under it. */
-.star-packs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 4px 0 14px;
-}
-.star-pack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 76px;
-  padding: 10px 8px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--color-surface-2);
-  color: var(--color-ink);
-  transition: background-color 0.18s ease, color 0.18s ease;
-}
-.star-pack:hover {
-  background: var(--color-surface-3);
-}
-.star-pack-n {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.star-pack-usd {
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink-3);
-  transition: color 0.18s ease;
-}
-.star-pack.is-on {
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-}
-.star-pack.is-on .star-pack-usd {
-  color: light-dark(rgb(255 255 255 / 0.72), rgb(18 18 17 / 0.7));
-}
-.star-pack.is-on .star-mark {
-  color: currentColor;
-}
-
 /* The payment, spelled out. */
 .pay-facts {
   display: flex;

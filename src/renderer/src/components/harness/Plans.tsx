@@ -29,7 +29,7 @@ const monthFrom = (t: number) => { const d = new Date(t); d.setMonth(d.getMonth(
 export type Way = "web" | "app" | "machine";
 
 const WAYS: { id: Way; name: string; pose: string; best: string }[] = [
-  { id: "web", name: "On the web", pose: "web", best: "For trying Brokerage" },
+  { id: "web", name: "On the web", pose: "web", best: "For trying Chance" },
   { id: "app", name: "Desktop app", pose: "computer", best: "Best for most people" },
   { id: "machine", name: "24/7 machine", pose: "server", best: "For agents that never stop" },
 ];

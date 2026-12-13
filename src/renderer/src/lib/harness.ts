@@ -187,7 +187,8 @@ export interface CreditsView {
   freeGiven: number;
   bought: number;
   payingStars: number | null;
-  packs: { stars: number; usd: number }[];
+  firstTopUpBonusPct?: number;
+  packs: { stars: number; usd: number; bonusStars?: number }[];
   /** Running low, or out: under what a few days of routines and alerts take. */
   low?: boolean;
   /** As before Stars had a name: dollars left, free messages (none now), a purchase's dollars, the packs' dollars. */
@@ -348,7 +349,7 @@ export const APPS = [
   { id: "wallet", name: "Sending money", line: "Out of your account: always asks you" },
 ] as const;
 export type AppId = (typeof APPS)[number]["id"];
-export const appName = (id: string | null) => APPS.find((a) => a.id === id)?.name ?? "Brokerage";
+export const appName = (id: string | null) => APPS.find((a) => a.id === id)?.name ?? "Chance";
 
 /** Where an agent's chat opens: its main chat, or another of its chats by id. */
 export const agentHref = (a: Pick<AgentView, "id" | "starter">, chatId?: string | null) => `/agents/${a.starter ?? a.id}${chatId ? `/${chatId}` : ""}`;

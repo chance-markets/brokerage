@@ -65,7 +65,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number, max: n
 export function drawBetCard(ctx: CanvasRenderingContext2D, d: BetCardData, o: CardOptions, scene: HTMLImageElement, mark: HTMLCanvasElement, family: string) {
   const { H, PAD, TEXT_W } = CARD;
   paintScene(ctx, scene);
-  paintBrand(ctx, mark, family);
+  paintBrand(ctx, mark);
 
   // The question, up to two lines, softened: what the bet was on.
   track(ctx, "-0.01em");

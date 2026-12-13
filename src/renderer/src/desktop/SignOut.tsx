@@ -14,7 +14,7 @@ export function SignOutDialog({ open, onClose }: { open: boolean; onClose: () =>
     void b.logout().finally(() => { setLeaving(false); onClose(); });
   };
   return (
-    <Dialog open={open} onClose={onClose} title="Sign out on this computer?" line="Your agents and chats stay in Brokerage.">
+    <Dialog open={open} onClose={onClose} title="Sign out on this computer?" line="Your agents and chats stay in Chance.">
       <div className="actions">
         <button type="button" className="text-action is-quiet" disabled={leaving} onClick={onClose}>Stay signed in</button>
         <button type="button" className="pill pill-ink" disabled={leaving} aria-busy={leaving || undefined} onClick={out}>

@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { AiChoice, LinkView, Session } from "@shared/ipc";
 import type { TeamView } from "@shared/views";
-import { ChanceMark } from "@/components/kit/ChanceMark";
+import { Wordmark } from "@/components/kit/Marks";
 import { isLiveWho, type LiveWho } from "@/components/kit/live";
 import { Rotor, VENUE_NAMES } from "@/components/landing/Rotor";
 import { desktopApi } from "@/components/providers/BunkerProvider";
@@ -24,8 +24,7 @@ const CHIEF: LiveWho[] = ["chief"];
 function Brand() {
   return (
     <div className="ob-brand">
-      <ChanceMark size={22} />
-      <span>Brokerage</span>
+      <Wordmark height={22} />
     </div>
   );
 }
@@ -54,7 +53,7 @@ function Welcome({ onSignIn, onSkip }: { onSignIn: () => void; onSkip: () => voi
       <LiveCast who={CAST} size={148} cue={cue} />
       <Harness cue={cue} />
       <div className="ob-ways">
-        <button type="button" className="pill pill-ink pill-lg" onClick={onSignIn} onMouseEnter={() => cue.current?.cheer()}>Sign in to Brokerage</button>
+        <button type="button" className="pill pill-ink pill-lg" onClick={onSignIn} onMouseEnter={() => cue.current?.cheer()}>Sign in to Chance</button>
         <button type="button" className="text-action ob-skip" onClick={onSkip}>Skip for now and use your own accounts</button>
       </div>
     </div>
@@ -74,7 +73,7 @@ function Connect({ session, onSkip }: { session: Session; onSkip: () => void }) 
     try {
       setLink(await window.brokerage.link.start());
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't reach Brokerage. Check your connection.");
+      setErr(e instanceof Error ? e.message : "Couldn't reach Chance. Check your connection.");
     } finally {
       setBusy(false);
     }
@@ -96,7 +95,7 @@ function Connect({ session, onSkip }: { session: Session; onSkip: () => void }) 
         </>
       ) : (
         <>
-          <p className="ob-line">{expired ? "That code ran out." : "Getting a code from Brokerage."}</p>
+          <p className="ob-line">{expired ? "That code ran out." : "Getting a code from Chance."}</p>
           {err ? <p className="form-error" role="alert">{err}</p> : null}
           <button type="button" className="pill pill-ink pill-lg" disabled={busy} aria-busy={busy || undefined} onClick={() => void start()}>
             {busy ? <span className="spin" aria-hidden /> : null}Get a new code
@@ -114,7 +113,7 @@ function PickAi({ session, signedIn, onNext }: { session: Session; signedIn: boo
   return (
     <div className="ob-step ob-ai">
       <h1 className="ob-head">Pick the AI your agents run on</h1>
-      <p className="ob-line">{signedIn ? "The one you already use. Your agents run here on it, and only reach your money through Brokerage." : "The one you already use. Your agents run here on it."}</p>
+      <p className="ob-line">{signedIn ? "The one you already use. Your agents run here on it, and only reach your money through Chance." : "The one you already use. Your agents run here on it."}</p>
       <AiPicker choice={choice} onChoice={choose} />
       <button type="button" className="pill pill-ink pill-lg" disabled={!choice.provider} onClick={onNext}>Continue</button>
     </div>
@@ -126,7 +125,7 @@ function Accounts({ onNext }: { onNext: () => void }) {
   return (
     <div className="ob-step ob-accounts">
       <h1 className="ob-head">Bring your own accounts</h1>
-      <p className="ob-line">Your agents work with what you connect here. Brokerage's own markets come with signing in.</p>
+      <p className="ob-line">Your agents work with what you connect here. Chance's own markets come with signing in.</p>
       <ConnectorPicker />
       <button type="button" className="pill pill-ink pill-lg" onClick={onNext}>Continue</button>
     </div>

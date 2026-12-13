@@ -7,15 +7,18 @@
  * app itself (its window carries `brokerage`) nothing offers to get the app.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useId, useRef, useState } from "react";
 import { StarMark } from "@/components/kit/ChanceMark";
 import { Dialog } from "@/components/kit/Dialog";
+import { IconCheck } from "@/components/kit/house-icons";
+import { ScreenSwap } from "@/components/kit/motion";
 import { Puff } from "@/components/kit/Puff";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { track } from "@/lib/analytics";
 import { cx } from "@/lib/cx";
 import { starCount, usd, type CreditsView } from "@/lib/harness";
 import { HoldButton } from "./Hold";
+import { GiftArt } from "./StarsOffer";
 
 /** In the desktop app: this computer is the app, so nothing offers to get it. */
 export const inDesktop = () => typeof window !== "undefined" && "brokerage" in window;
@@ -31,31 +34,45 @@ function withStars(c: CreditsView): CreditsView {
  * The account's Stars, read now and then; null before the first read, or where there's no account. `quiet`: read when
  * shown and when the tab comes back into view, without the steady look every half minute (the sidebar's count).
  */
-export function useCredits({ quiet = false }: { quiet?: boolean } = {}): { credits: CreditsView | null; reload: () => Promise<void> } {
-  const { api, status } = useBunker();
+export function useCredits({ quiet = false, enabled = true }: { quiet?: boolean; enabled?: boolean } = {}) {
+  const { api, status, moves = [] } = useBunker();
+  const last = moves.find((m) => m.pays === "stars");
   const [credits, setCredits] = useState<CreditsView | null>(null);
+  const [failed, setFailed] = useState(false);
+  const serial = useRef(0);
   const reload = useCallback(async () => {
+    if (!enabled || status !== "ready") return;
+    const id = ++serial.current;
     try {
-      setCredits(withStars((await api<{ credits: CreditsView }>("/api/harness/credits")).credits));
+      const next = withStars((await api<{ credits: CreditsView }>("/api/harness/credits")).credits);
+      if (id !== serial.current) return;
+      setCredits(next);
+      setFailed(false);
     } catch {
-      setCredits(null);
+      if (id === serial.current) setFailed(true);
     }
-  }, [api]);
+  }, [api, enabled, status]);
   useEffect(() => {
-    if (status !== "ready") return;
+    if (!enabled || status !== "ready") return;
     void reload();
     const back = () => { if (document.visibilityState === "visible") void reload(); };
     document.addEventListener("visibilitychange", back);
+    window.addEventListener("chance:stars", back);
     const t = quiet ? null : setInterval(back, 30_000);
-    return () => { document.removeEventListener("visibilitychange", back); if (t) clearInterval(t); };
-  }, [reload, status, quiet]);
+    return () => {
+      serial.current++;
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("chance:stars", back);
+      if (t) clearInterval(t);
+    };
+  }, [reload, status, quiet, enabled, last?.id, last?.status]);
   // A purchase on its way: look again until it lands.
   useEffect(() => {
-    if (credits?.payingStars == null) return;
+    if (!enabled || credits?.payingStars == null) return;
     const t = setInterval(() => void reload(), 4_000);
     return () => clearInterval(t);
-  }, [credits?.payingStars, reload]);
-  return { credits, reload };
+  }, [credits?.payingStars, reload, enabled]);
+  return { credits: enabled && status === "ready" ? credits : null, reload, failed };
 }
 
 /** "12 Stars", or "None left", with a purchase on its way said after. */
@@ -156,72 +173,107 @@ export function OwnAiOff({ line, onCredits, onWait }: { line: string | null; onC
   );
 }
 
+type Pack = CreditsView["packs"][number];
+
+/** One keyboard-accessible selector for the offer and the regular purchase dialog. */
+export function StarPacks({ packs, selected, pick }: { packs: Pack[]; selected: Pack; pick: (index: number) => void }) {
+  const group = useId();
+  return (
+    <div className={cx("star-packs", !!selected.bonusStars && "bonus-packs")} role="radiogroup" aria-label="How many Stars">
+      {packs.map((p, i) => (
+        <label key={p.stars}>
+          <input type="radio" name={group} checked={selected === p} onChange={() => pick(i)}
+            aria-label={`${starCount(p.stars)} Stars${p.bonusStars ? " plus " + starCount(p.bonusStars) + " extra" : ""} for ${usd(p.usd)}`} />
+          <span className="bonus-check" aria-hidden><IconCheck size={12} /></span>
+          <Stars n={p.stars} size={19} />
+          {!!p.bonusStars && <span className="bonus-extra">+{starCount(p.bonusStars)} extra</span>}
+          <span className="bonus-cost">{usd(p.usd)}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Buying Stars from the balance: a pack (500, 1,000 or 2,500), then the payment spelled out and the owner's explicit
  * yes, a press-and-hold that names the amount. Nothing is charged before that hold.
  */
-export function TopUp({ open, credits, onClose, onDone }: { open: boolean; credits: CreditsView; onClose: () => void; onDone: () => void }) {
+export function TopUp({ open, credits, review, onClose, onDone }: {
+  open: boolean; credits: CreditsView; review?: Pack; onClose: () => void; onDone: () => void;
+}) {
   const { api, balance6 } = useBunker();
   const packs = credits.packs.length ? credits.packs : [{ stars: 1_000, usd: 10 }];
   const middle = Math.min(1, packs.length - 1);
   const [pick, setPick] = useState(middle);
-  const [step, setStep] = useState<"pick" | "confirm">("pick");
+  const [chosen, setChosen] = useState<Pack | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { if (open) { setStep("pick"); setErr(null); setBusy(false); setPick(middle); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pack = packs[pick] ?? packs[0];
+  useEffect(() => { if (open) { setChosen(null); setErr(null); setBusy(false); setPick(middle); } }, [open, middle]);
+  // Keep the offer the owner saw stable during a hold, even when a background refresh lands.
+  const order = review ?? chosen;
+  const pack = order ?? packs[pick] ?? packs[0];
+  const bonus = pack.bonusStars ?? 0;
+  const total = pack.stars + bonus;
+  const changed = !packs.some((p) => p.usd === pack.usd && p.stars === pack.stars && (p.bonusStars ?? 0) === bonus);
   const short = balance6 != null && balance6 < BigInt(Math.round(pack.usd * 100)) * 10_000n;
   const after = balance6 != null ? Number(balance6) / 1e6 - pack.usd : null;
   const pay = async () => {
     setBusy(true);
     setErr(null);
     try {
-      await api("/api/harness/credits", { body: { action: "topup", confirm: true, amount: pack.usd } });
+      await api("/api/harness/credits", { body: { action: "topup", confirm: true, amount: pack.usd, bonusStars: pack.bonusStars } });
       track("stars bought", { stars: pack.stars });
       onDone();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "The payment didn't go through.");
       setBusy(false);
+    } finally {
+      window.dispatchEvent(new Event("chance:stars"));
     }
   };
   return (
-    <Dialog open={open} onClose={onClose} title="Buy Stars" host={{ who: "chief", pose: "star" }} className="pay-dialog topup-dialog">
-      {step === "pick" ? (
-        <>
-          <div className="star-packs" role="radiogroup" aria-label="How many Stars">
-            {packs.map((p, i) => (
-              <button key={p.stars} type="button" role="radio" aria-checked={i === pick} className={cx("star-pack", i === pick && "is-on")} onClick={() => setPick(i)}>
-                <Stars n={p.stars} size={15} className="star-pack-n" />
-                <span className="star-pack-usd">{usd(p.usd)}</span>
-              </button>
-            ))}
-          </div>
+    <Dialog open={open} onClose={onClose} title={order ? "Confirm purchase" : "Buy Stars"} host={{ who: "chief", pose: "star" }} className="pay-dialog topup-dialog">
+      {!order ? (
+        <ScreenSwap key="pick">
+          {bonus > 0 && !!credits.firstTopUpBonusPct && <>
+            <p className="topup-offer">Get {credits.firstTopUpBonusPct}% extra Stars on your first top-up.</p>
+            <div className="topup-gift"><GiftArt hero percent={credits.firstTopUpBonusPct} /></div>
+          </>}
+          <StarPacks packs={packs} selected={pack} pick={setPick} />
           <dl className="pay-facts">
+            {bonus > 0 && <div><dt>You get</dt><dd>{starCount(total)} Stars</dd></div>}
             <div><dt>Your Stars now</dt><dd>{creditsWords(credits)}</dd></div>
             {balance6 != null ? <div><dt>In your balance</dt><dd>{usd(Number(balance6) / 1e6)}</dd></div> : null}
           </dl>
           <div className="actions pay-acts">
-            <button type="button" className="pill pill-ink" disabled={short} onClick={() => setStep("confirm")}>
+            <button type="button" className="pill pill-ink" disabled={short || credits.payingStars != null} onClick={() => startTransition(() => setChosen(pack))}>
               {short ? `Needs ${usd(pack.usd)} in your balance` : `Continue with ${usd(pack.usd)}`}
             </button>
           </div>
-        </>
+          <p className="t-small pay-final">Paid Stars count toward lifetime VIP.</p>
+        </ScreenSwap>
       ) : (
-        <>
+        <ScreenSwap key="confirm">
+          <div className="topup-receipt">
+            <strong><Stars n={total} size={23} /> Stars</strong>
+            {bonus > 0 && <span>{starCount(pack.stars)} + {starCount(bonus)} extra</span>}
+          </div>
           <dl className="pay-facts">
-            <div><dt>Paid now, from your balance</dt><dd>{usd(pack.usd)}</dd></div>
-            <div><dt>Your Stars after</dt><dd>{starCount(credits.stars + pack.stars)}</dd></div>
+            <div><dt>From your balance</dt><dd>{usd(pack.usd)}</dd></div>
+            <div><dt>Your Stars after</dt><dd>{starCount(credits.stars + total)}</dd></div>
             {after != null ? <div><dt>Your balance after</dt><dd>{usd(after)}</dd></div> : null}
           </dl>
           {err ? <p className="form-error" role="alert">{err}</p> : null}
           <div className="actions pay-acts">
-            {busy
-              ? <button type="button" className="pill pill-ink" disabled aria-busy><span className="spin" aria-hidden />Pay {usd(pack.usd)}</button>
+            {busy ? <button type="button" className="pill pill-ink" disabled aria-busy><span className="spin" aria-hidden />Pay {usd(pack.usd)}</button>
+              : credits.payingStars != null ? <span role="status">A payment is on the way.</span>
+              : changed ? <span role="alert">Your offer changed. Go back to review it.</span>
+              : short ? <span role="alert">You need {usd(pack.usd)} in your balance.</span>
               : <HoldButton label={`Hold to pay ${usd(pack.usd)}`} onDone={() => void pay()} />}
-            <button type="button" className="text-action is-quiet" onClick={() => setStep("pick")} disabled={busy}>Back</button>
+            <button type="button" className="text-action is-quiet" onClick={() => review ? onClose() : startTransition(() => { setChosen(null); setErr(null); })} disabled={busy}>Back</button>
           </div>
-          <p className="t-small pay-final">A payment can&apos;t be undone once it&apos;s sent.</p>
-        </>
+          <p className="t-small pay-final">Payments are final once sent.</p>
+        </ScreenSwap>
       )}
     </Dialog>
   );

@@ -34,7 +34,7 @@ export function useBrowserPings() {
 
   const turnOn = useCallback(async () => {
     const { key } = await api<{ key: string | null }>("/api/push");
-    if (!key) throw new Error("Browser notifications aren't on in Brokerage yet.");
+    if (!key) throw new Error("Browser notifications aren't on in Chance yet.");
     const asked = await Notification.requestPermission();
     if (asked !== "granted") { setState(asked === "denied" ? "blocked" : "off"); return; }
     const reg = await navigator.serviceWorker.register(WORKER);

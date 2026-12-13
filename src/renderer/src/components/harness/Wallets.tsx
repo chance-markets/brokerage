@@ -53,7 +53,7 @@ export function Wallets() {
     {
       id: "wallet",
       mark: <NetworkMark chain="solana" size={28} />,
-      name: "Brokerage wallet",
+      name: "Chance wallet",
       sub: "Holds your balance",
       chain: "Solana",
       address: b.wallet,

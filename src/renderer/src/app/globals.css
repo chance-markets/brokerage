@@ -15,6 +15,8 @@
 @import "../styles/improve.css";
 @import "../styles/plans.css";
 @import "../styles/groups.css";
+@import "../styles/profile.css";
+@import "../styles/stars-offer.css";
 
 /*
  * Brokerage on the Chance kit (Star Puffs in the chance.cc world).
@@ -917,7 +919,7 @@
     gap: 12px;
     min-height: 56px;
     max-width: min(520px, calc(100vw - 32px));
-    padding: 8px 20px 8px 10px;
+    padding: 8px 6px 8px 10px;
     border-radius: 26px;
     background: var(--color-raised);
     box-shadow: var(--shadow-float);

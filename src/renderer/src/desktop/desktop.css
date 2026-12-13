@@ -48,6 +48,14 @@ body {
     overflow-y: auto;
     scrollbar-width: none;
   }
+  .side:has(.stars-offer) {
+    padding-top: 6px;
+    gap: clamp(5px, 1dvh, 12px);
+    --place-h: clamp(32px, calc((100dvh - var(--banner-h) - 392px) / 11), 42px);
+  }
+  .side[data-collapsed] .place-web-face {
+    display: none;
+  }
   .side::-webkit-scrollbar {
     display: none;
   }
@@ -61,7 +69,7 @@ body {
   .side-drag {
     display: none;
   }
-  .side-brand {
+  .side-header {
     margin-left: 58px;
   }
 }

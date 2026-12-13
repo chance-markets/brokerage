@@ -19,7 +19,7 @@ export interface LocalInit { method?: string; body?: unknown }
 /** Which of the computer's connectors each agent may use, kept by the connectors themselves (wired in at start). */
 export const connectorsOf = { get: (_agentId: string): string[] => [], set: (_agentId: string, _ids: string[]): void => {} };
 
-const signIn = () => new ApiFail("Sign in to Brokerage for this.", 401, "signed-out");
+const signIn = () => new ApiFail("Sign in to Chance for this.", 401, "signed-out");
 const notFound = (what: string) => new ApiFail(`That ${what} isn't here.`, 404);
 const words = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, max) : null);
 

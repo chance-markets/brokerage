@@ -86,7 +86,7 @@ export async function startLink(): Promise<LinkView> {
   stopLinking();
   const attempt = generation;
   if (secrets.token()) throw new ApiFail("This computer is already connected.", 409);
-  const got = await request<LinkStart>("/api/desktop/link", { auth: false, body: { name: `Chance Brokerage on ${hostname().replace(/\.local$/, "")}` } });
+  const got = await request<LinkStart>("/api/desktop/link", { auth: false, body: { name: `Chance on ${hostname().replace(/\.local$/, "")}` } });
   if (attempt !== generation) throw new ApiFail("This sign-in was cancelled.", 409);
   const start = { ...got, url: connectPage(got.url) };
   linking = { start, timer: null };
