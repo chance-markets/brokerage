@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
+import { useGuest } from "@/components/shell/guest";
 import { MONTHS, PriceLine, RANGE_DAYS } from "./PriceLine";
 import { fmtPct, toneOfPct } from "@/components/trade/format";
 import { cx } from "@/lib/cx";
@@ -35,6 +36,7 @@ export function OcChart({ pick, listing, error, holding, range, onRange, style, 
   style: ChartStyle;
   onStyle: (s: ChartStyle) => void;
 }) {
+  const guest = useGuest();
   const market = listing?.market ?? null;
   const { candles, failed, older } = useOcChart(pick, market?.pool ?? null, range);
   // The move over the range: from the first candle since it began (earlier ones read for a zoomed-out view don't count).
@@ -72,7 +74,7 @@ export function OcChart({ pick, listing, error, holding, range, onRange, style, 
         <div className="mh-stats">
           {change != null ? <Stat label={label}><b className={cx(tone && "is-" + tone)}>{fmtPct(change)}</b></Stat>
             : error || (listing && !market?.pool) ? null : <Stat label={label}><Skeleton w={58} h={16} /></Stat>}
-          <Stat label="You hold">{holding ? <b>{ocLabel(BigInt(holding.amount), holding.token)}</b> : listing ? <b>None yet</b> : <Skeleton w={72} h={16} />}</Stat>
+          {guest ? null : <Stat label="You hold">{holding ? <b>{ocLabel(BigInt(holding.amount), holding.token)}</b> : listing ? <b>None yet</b> : <Skeleton w={72} h={16} />}</Stat>}
         </div>
       </div>
       <div className="pc-row">{body}</div>

@@ -180,7 +180,7 @@ function Side({ path, browser }: { path: string; browser: BrowserState | null })
         <span>Brokerage</span>
       </Link>
       <NarrowMenu path={path} update={update} onSignOut={() => setLeaving(true)} />
-      {/* Signed out, a market picked here opens Perps, which asks this computer to sign in first. */}
+      {/* Perps opens the selected market even before linking an account. */}
       <SearchMarkets />
       <nav className="places" aria-label="Brokerage">
         <PlaceRow p={HOME} path={path} />
@@ -220,7 +220,7 @@ function SignInNudge() {
   );
 }
 
-/** A money place: the web's screen, once this computer is connected to the account. */
+/** Route through the account or the public market view. */
 const money = (place: string, screen: ReactNode) => <MoneyGate place={place}>{screen}</MoneyGate>;
 
 /** Agents opens straight into a chat: the one open last, else Chief's. */

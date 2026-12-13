@@ -8,6 +8,7 @@ import { useMovesUI } from "@/components/moves/MovesUI";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { usePerps } from "@/components/providers/PerpsProvider";
 import { useToast } from "@/components/providers/ToastProvider";
+import { SignInTo, useGuest } from "@/components/shell/guest";
 import { cx } from "@/lib/cx";
 import { formatUsd, parsePriceUnits, parseUnits, unitsToDecimal } from "@/lib/format";
 import { SCALE_ORDERS, TWAP_MINUTES, maxMargin, takerRate } from "@/lib/hl/preview";
@@ -152,6 +153,7 @@ export function OrderTicket({ limitAt }: { limitAt?: { price: number; n: number 
   const p = usePerps();
   const b = useBunker();
   const ui = useMovesUI();
+  const guest = useGuest();
   const toast = useToast();
   const m = p.selected;
   const a = p.account;
@@ -361,7 +363,7 @@ export function OrderTicket({ limitAt }: { limitAt?: { price: number; n: number 
       break;
     }
     default:
-      action = <button type="button" className="pill pill-lg pill-full pill-tone" disabled>Checking your trading account</button>;
+      action = guest ? <SignInTo what="trade" /> : <button type="button" className="pill pill-lg pill-full pill-tone" disabled>Checking your trading account</button>;
   }
   const shownError = p.trading === "ready" ? error : p.tradingError;
 

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { IconBack, IconCheck, IconCopy, IconFind, IconNext } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { ApiError, useBunker } from "@/components/providers/BunkerProvider";
+import { useLiveQuote } from "./useLiveQuote";
+import { useBunker } from "@/components/providers/BunkerProvider";
 import { formatUsd, parseUnits, unitsToDecimal, unitsToNumber } from "@/lib/format";
 import type { MoveView, NearDepositView } from "@/lib/moves";
 import { REFUND_PLACE, type NearDepositQuote, type NearOrigin } from "@/lib/near/chains";
@@ -82,34 +83,7 @@ export function CoinPicker<T extends Coin>({ list, value, onPick, onBack, label 
 
 /** A live price for what's typed: debounced, only the latest answer counts, read again while it's on screen. */
 function useNearQuote(asset: string, amount: string, refund: string) {
-  const { api } = useBunker();
-  const [quote, setQuote] = useState<NearDepositQuote | null>(null);
-  const [error, setError] = useState<{ message: string; kind: string | null } | null>(null);
-  const [again, setAgain] = useState(0);
-  const seq = useRef(0);
-  const lastKey = useRef("");
-  useEffect(() => {
-    const mine = ++seq.current;
-    const key = `${asset}:${amount}:${refund}`;
-    if (key !== lastKey.current) { lastKey.current = key; setQuote(null); setError(null); }
-    if (!amount) return;
-    const t = setTimeout(async () => {
-      try {
-        const q = await api<NearDepositQuote>("/api/near/quote", { body: { asset, amount, refund: refund || undefined } });
-        if (mine === seq.current) { setQuote(q); setError(null); }
-      } catch (e) {
-        if (mine === seq.current) { setQuote(null); setError({ message: e instanceof Error ? e.message : "Couldn't price this. Try again.", kind: e instanceof ApiError ? e.kind ?? null : null }); }
-      }
-    }, 500);
-    return () => clearTimeout(t);
-  }, [api, asset, amount, refund, again]);
-  useEffect(() => {
-    if (!quote) return;
-    const t = setTimeout(() => setAgain((n) => n + 1), 30_000);
-    return () => clearTimeout(t);
-  }, [quote]);
-  const blocked = error ? (error.kind === "unavailable" ? "Not available right now" : error.kind === "address" ? "Check the address" : "Change the amount") : null;
-  return { quote, error: error?.message ?? null, blocked };
+  return useLiveQuote<NearDepositQuote>("/api/near/quote", amount ? { asset, amount, refund: refund || undefined } : null);
 }
 
 /**
@@ -159,9 +133,9 @@ function NearDepositForm({ open, origins, onStarted }: { open: boolean; origins:
     setBusy(true);
     setErr(null);
     try {
-      const r = await b.api<{ move: MoveView }>("/api/moves", { body: { kind: "nideposit", asset: from.assetId, amount: typed, refund: asks ? back : undefined } });
-      b.track(r.move);
-      onStarted(r.move.id);
+      const move = await b.submitMove(b.wallet, { kind: "nideposit", asset: from.assetId, amount: typed, refund: asks ? back : undefined });
+      b.track(move);
+      onStarted(move.id);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't get an address. Try again.");
     } finally {

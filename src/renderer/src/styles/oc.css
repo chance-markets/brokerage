@@ -112,6 +112,28 @@ button.sp-swap:hover .oc-net {
   }
 }
 
+/* A visitor's: no account, holdings or trades, so the chart beside the trade. */
+.sp.oc.is-guest {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "chart swap"
+    "chart .";
+}
+@media (max-width: 1179px) {
+  .sp.oc.is-guest {
+    grid-template-areas:
+      "chart chart"
+      "swap swap";
+  }
+}
+@media (max-width: 759px) {
+  .sp.oc.is-guest {
+    grid-template-areas:
+      "chart"
+      "swap";
+  }
+}
+
 /* ── the account, beside the trade: what it's worth with Deposit, then the balance and the tokens in words ── */
 .oc-acct {
   display: flex;

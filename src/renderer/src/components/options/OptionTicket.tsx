@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
 import { useMovesUI } from "@/components/moves/MovesUI";
 import { useToast } from "@/components/providers/ToastProvider";
+import { SignInTo, useGuest } from "@/components/shell/guest";
 import { CoinMark } from "@/components/trade/CoinMark";
 import { fmtUsdShort } from "@/components/trade/format";
 import { cx } from "@/lib/cx";
@@ -28,6 +29,7 @@ const TYPES: { label: string; value: "limit" | "market" }[] = [{ label: "Limit",
 export function OptionTicket() {
   const o = useOptions();
   const ui = useMovesUI();
+  const guest = useGuest();
   const toast = useToast();
   const id = useId();
   const sel = o.selected;
@@ -151,7 +153,7 @@ export function OptionTicket() {
       );
       break;
     default:
-      action = <button type="button" className="pill pill-lg pill-full pill-tone" disabled>Checking your account</button>;
+      action = guest ? <SignInTo what="trade" /> : <button type="button" className="pill pill-lg pill-full pill-tone" disabled>Checking your account</button>;
   }
 
   const risk = !option || !unit || !(amt > 0) ? null

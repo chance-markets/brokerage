@@ -6,10 +6,11 @@ import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
 import { useMovesUI } from "@/components/moves/MovesUI";
 import { useBunker } from "@/components/providers/BunkerProvider";
+import { SignInTo, useGuest } from "@/components/shell/guest";
 import { SlippageButton } from "./Slippage";
 import { cx } from "@/lib/cx";
 import { formatUsd, parseUnits, unitsToDecimal } from "@/lib/format";
-import { isActive, type MoveView } from "@/lib/moves";
+import { isActive } from "@/lib/moves";
 import { OC_AUTO, OC_HIGH, OC_SLIPPAGE, keepsSome, ocAmount, sameToken, sellable, type OcAccountView, type OcToken } from "@/lib/oc";
 import { slippageText } from "@/lib/spot";
 import { OcPicker, type OcPick } from "./OcPicker";
@@ -44,6 +45,7 @@ export function OcTicket({ side, onSide, pick, token, account, onPick, slippage,
 }) {
   const b = useBunker();
   const ui = useMovesUI();
+  const guest = useGuest();
   const id = useId();
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
@@ -100,11 +102,11 @@ export function OcTicket({ side, onSide, pick, token, account, onPick, slippage,
     setBusy(true);
     setErr(null);
     try {
-      const r = await b.api<{ move: MoveView }>("/api/moves", {
-        body: { kind: "spot", side, chain: token.chain, token: token.address, amount: unitsToDecimal(a, buy ? 6 : token.decimals), slippage: quote.slippageBps, least: quote.least },
+      const move = await b.submitMove(b.wallet, {
+        kind: "spot", side, chain: token.chain, token: token.address, amount: unitsToDecimal(a, buy ? 6 : token.decimals), slippage: quote.slippageBps, least: quote.least,
       });
-      b.track(r.move);
-      ui.open({ kind: "move", id: r.move.id });
+      b.track(move);
+      ui.open({ kind: "move", id: move.id });
       setAmount("");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't start this. Try again.");
@@ -117,7 +119,9 @@ export function OcTicket({ side, onSide, pick, token, account, onPick, slippage,
   const out = quote ? BigInt(quote.out) : null;
 
   let action: ReactNode;
-  if (empty && !coming) {
+  if (guest) {
+    action = <SignInTo what="trade" />;
+  } else if (empty && !coming) {
     action = (
       <>
         <div className="tk-step">
@@ -158,7 +162,7 @@ export function OcTicket({ side, onSide, pick, token, account, onPick, slippage,
     );
   }
 
-  const balance = have == null ? <Skeleton w={96} h={14} /> : <span className="sw-held">Balance {buy ? formatUsd(Number(have) / 1e6) : token ? ocAmount(have, token.decimals) : ""}</span>;
+  const balance = guest ? null : have == null ? <Skeleton w={96} h={14} /> : <span className="sw-held">Balance {buy ? formatUsd(Number(have) / 1e6) : token ? ocAmount(have, token.decimals) : ""}</span>;
 
   return (
     <section className="tile sw oc-ticket" id="trade" aria-labelledby={`${id}-title`}>

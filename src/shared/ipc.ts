@@ -79,6 +79,7 @@ export interface AgentAi extends AiChoice {
 }
 
 export interface Session {
+  importWarning?: string | null;
   /** Where this computer stands with the account. */
   phase: "welcome" | "linking" | "signed-in";
   server: string;

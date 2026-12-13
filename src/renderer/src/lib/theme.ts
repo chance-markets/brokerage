@@ -15,11 +15,11 @@ export const isThemePref = (v: unknown): v is ThemePref => v === "light" || v ==
 const CHANGED = "bunker-theme";
 export const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-/** The choice on this page (light until someone picks another). */
+/** The choice on this page (the device's own until someone picks another). */
 export function themePref(): ThemePref {
-  if (typeof document === "undefined") return "light";
+  if (typeof document === "undefined") return "system";
   const v = document.documentElement.dataset.theme;
-  return isThemePref(v) ? v : "light";
+  return isThemePref(v) ? v : "system";
 }
 
 /** What the page is showing right now: the choice, with "system" answered by this device. */

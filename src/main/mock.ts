@@ -3,6 +3,7 @@
  * Settings in a development build). It answers the same paths with the same shapes and the same refusals, with a
  * made-up account and team. Nothing it says is real, and nothing reaches Brokerage while it's on.
  */
+import { publicMarketRead } from "@shared/harness/markets";
 import { randomUUID } from "node:crypto";
 import type { CallAnswer, HeldWait, LinkPoll, LinkStart, RunnerJob, RunSpec, TurnBody } from "@shared/contract";
 import type { AgentView, CallView, ImproveView, LessonView, ListingView, MessageView } from "@shared/views";
@@ -325,7 +326,15 @@ export function mockFeed(path: string, signal: AbortSignal): Response | null {
 function money(p: string, method: string, q: URLSearchParams): Res | null {
   if (p === "/api/me") return ok({ account: { trading: TRADING, wallet: WALLET, ready: true }, label: "you@example.com", builder: null, agents: true, experimental });
   if (p === "/api/balance") return ok({ balance6: "250000000" });
-  if (p === "/api/moves" && method === "GET") return ok({ moves });
+  if (p === "/api/moves" && method === "GET") {
+    if (q.has("requestId")) return ok({ move: null });
+    const filter = q.get("history");
+    if (!filter) return ok({ moves });
+    const search = q.get("q")?.toLowerCase() ?? "";
+    return ok({ moves: moves.filter((m) =>
+      (filter === "all" || (filter === "pending" ? ["running", "waiting"].includes(m.status) : m.status === filter))
+      && JSON.stringify(m).toLowerCase().includes(search)), next: null });
+  }
   const move = p.match(/^\/api\/moves\/([^/]+)$/);
   if (move && method === "GET") {
     const m = moves.find((x) => x.id === move[1]);
@@ -393,6 +402,7 @@ export async function mockRequest(path: string, method: string, body: unknown, t
     if (!aiSource.own) Object.assign(aiSource, { own: true, fallback: "credits" });
     return ok({ status: "ready", token: t, account: { label: "you@example.com", wallet: "7Xb9qkLmP3vRt8sWzN2cY4dHf6JgA1eKuQ5oTiBnCx2E" } } satisfies LinkPoll);
   }
+  if (!token && publicMarketRead(path, method, body)) return money(p, method, url.searchParams) ?? no("Unknown market.", 404);
   if (!token || !token.startsWith("cbk_") || revoked.has(token)) return no("This computer was disconnected from your account. Connect it again.", 401, "device");
   const device = p.match(/^\/api\/desktop\/devices\/([^/]+)$/);
   if (device && method === "DELETE") {

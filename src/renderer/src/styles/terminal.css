@@ -20,6 +20,13 @@
   min-height: 700px;
 }
 
+/* A visitor's: no trades of their own to show, so the chart (or the chain) takes the whole column. */
+@media (min-width: 1180px) {
+  .term.is-guest .term-chart {
+    grid-row: 1 / -1;
+  }
+}
+
 .tile {
   background: var(--color-surface-1);
   border-radius: var(--radius-v2);

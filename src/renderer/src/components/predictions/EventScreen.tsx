@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { IconBack, IconFind } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
+import { useGuest } from "@/components/shell/guest";
 import { cx } from "@/lib/cx";
 import { loadEvent, type HistoryRange } from "@/lib/pm/data";
 import type { Quote } from "@/lib/pm/socket";
@@ -70,6 +71,8 @@ const chanceOf = (m: PmMarket, q?: Quote) => chanceNow(m, q);
  * chosen market's chance over time above your bets, and the account over the ticket.
  */
 export function EventScreen({ slug }: { slug: string }) {
+  // A visitor has no bets or account here: the chart takes the column, and the ticket asks them to sign in.
+  const guest = useGuest();
   const { event, error } = useEvent(slug);
   const [selected, setSelected] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<0 | 1>(0);
@@ -96,7 +99,7 @@ export function EventScreen({ slug }: { slug: string }) {
   const shown = q.trim() ? markets.filter((m) => m.label.toLowerCase().includes(q.trim().toLowerCase())) : markets;
 
   return (
-    <div className={cx("term pm-term", !many && "is-single")}>
+    <div className={cx("term pm-term", !many && "is-single", guest && "is-guest")}>
       {many ? (
         <section className="tile term-markets pm-outcomes" aria-label="Markets in this event">
           {markets.length > 8 ? (
@@ -152,9 +155,9 @@ export function EventScreen({ slug }: { slug: string }) {
         </div>
       </section>
 
-      <section className="tile term-trades" aria-label="Your bets"><PmBets /></section>
+      {guest ? null : <section className="tile term-trades" aria-label="Your bets"><PmBets /></section>}
       <div className="term-side">
-        <PmAccountCard />
+        {guest ? null : <PmAccountCard />}
         <PmTicket market={market} outcome={outcome} onOutcome={setOutcome} book={book} limitAt={limitAt} oneOfMany={!!event?.negRisk && markets.length > 1} others={Math.max(0, markets.length - 1)} />
       </div>
     </div>

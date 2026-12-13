@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useGuest } from "@/components/shell/guest";
+import { cx } from "@/lib/cx";
 import { AccountCard } from "./AccountCard";
 import { ChartPane } from "./ChartPane";
 import { MarketList } from "./MarketList";
@@ -13,6 +15,8 @@ import { PositionsPanel } from "./PositionsPanel";
  * stack chart, account, ticket and trades.
  */
 export function Terminal() {
+  // A visitor has no trades or account here: the chart takes the column, and the ticket asks them to sign in.
+  const guest = useGuest();
   const [switcher, setSwitcher] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   // A price picked on the order book: the ticket turns it into a limit order there.
@@ -36,14 +40,14 @@ export function Terminal() {
   }, []);
 
   return (
-    <div className="term">
+    <div className={cx("term", guest && "is-guest")}>
       <section className="tile term-markets" aria-label="Markets"><MarketList variant="pane" searchRef={search} /></section>
       <section className="tile term-chart" aria-label="Chart">
         <ChartPane switcherOpen={switcher} onSwitcher={setSwitcher} onPrice={(price) => setLimitAt((x) => ({ price, n: (x?.n ?? 0) + 1 }))} />
       </section>
-      <section className="tile term-trades" aria-label="Your trades"><PositionsPanel /></section>
+      {guest ? null : <section className="tile term-trades" aria-label="Your trades"><PositionsPanel /></section>}
       <div className="term-side">
-        <AccountCard />
+        {guest ? null : <AccountCard />}
         <OrderTicket limitAt={limitAt} />
       </div>
     </div>

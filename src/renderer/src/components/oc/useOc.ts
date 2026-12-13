@@ -8,6 +8,7 @@
  * are always read new.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLiveQuote } from "@/components/moves/useLiveQuote";
 import { ApiError, useBunker } from "@/components/providers/BunkerProvider";
 import { unitsToDecimal } from "@/lib/format";
 import { OC_SLIPPAGE, isOcSlippage, type OcAccountView, type OcChain, type OcHit, type OcListing, type OcQuote, type OcToken } from "@/lib/oc";
@@ -44,6 +45,9 @@ function useFinished(): number {
   }, [moves, movesReady]);
   return n;
 }
+
+/** Market data is read once it's known who's here: an account, or a visitor, who reads it without signing in. */
+const reads = (status: string) => status === "ready" || status === "signed-out";
 
 /**
  * What Spot holds: as last seen, at once, then read now, every 15 s while the tab is visible, and again the moment a
@@ -92,7 +96,7 @@ export function useOcListing(pick: { chain: OcChain; address: string } | null): 
   const [got, setGot] = useState<{ key: string; listing: OcListing } | null>(null);
   const [error, setError] = useState<{ key: string; message: string } | null>(null);
   useEffect(() => {
-    if (!pick || status !== "ready") return;
+    if (!pick || !reads(status)) return;
     let stop = false;
     let t: ReturnType<typeof setTimeout> | undefined;
     const read = async () => {
@@ -138,7 +142,7 @@ export function useOcTokens(q: string, chain: OcChain | null = null): { popular:
   const on = chain ? `chain=${chain}` : "";
 
   useEffect(() => {
-    if (status !== "ready") return;
+    if (!reads(status)) return;
     let stop = false;
     let read = popularRead[list];
     if (!read || Date.now() - read.at > 60_000) {
@@ -152,7 +156,7 @@ export function useOcTokens(q: string, chain: OcChain | null = null): { popular:
 
   useEffect(() => {
     const mine = ++seq.current;
-    if (!query || status !== "ready") { setLoading(false); setError(null); return; }
+    if (!query || !reads(status)) { setLoading(false); setError(null); return; }
     setLoading(true);
     const t = setTimeout(async () => {
       try {
@@ -208,7 +212,7 @@ export function useOcChart(token: { chain: OcChain; address: string } | null, po
   useEffect(() => { if (got) keep(chartSeen(got.key), got.candles.slice(-KEPT)); }, [got]);
 
   useEffect(() => {
-    if (!key || status !== "ready") return;
+    if (!key || !reads(status)) return;
     let stop = false;
     let missed = false;
     let t: ReturnType<typeof setTimeout> | undefined;
@@ -274,48 +278,12 @@ export function useOcChart(token: { chain: OcChain; address: string } | null, po
  * screen. Errors come back in the server's own words ("You have $12.40.").
  */
 export function useOcQuote(side: "buy" | "sell", token: OcToken | null, units: bigint | null, slippage: number) {
-  const { api, status } = useBunker();
-  const [quote, setQuote] = useState<OcQuote | null>(null);
-  const [error, setError] = useState<{ message: string; kind: string | null } | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [again, setAgain] = useState(0);
-  const seq = useRef(0);
-  const lastKey = useRef("");
-
-  useEffect(() => {
-    const mine = ++seq.current;
-    const key = `${side}:${token?.chain}:${token?.address}:${units ?? ""}:${slippage}`;
-    // A new trade clears the old answer; a refresh of the same one keeps it on screen until the new one lands.
-    if (key !== lastKey.current) {
-      lastKey.current = key;
-      setQuote(null);
-      setError(null);
-    }
-    if (!token || !units || status !== "ready") { setLoading(false); return; }
-    setLoading(true);
-    const t = setTimeout(async () => {
-      try {
-        const amount = unitsToDecimal(units, side === "buy" ? 6 : token.decimals);
-        const r = await api<{ trade: OcQuote }>("/api/quote", { body: { kind: "spot", side, chain: token.chain, token: token.address, amount, slippage } });
-        if (mine === seq.current) { setQuote(r.trade); setError(null); }
-      } catch (e) {
-        if (mine === seq.current) setError({ message: said(e, "Couldn't price this. Try again."), kind: e instanceof ApiError ? e.kind ?? null : null });
-      } finally {
-        if (mine === seq.current) setLoading(false);
-      }
-    }, 450);
-    return () => clearTimeout(t);
-  }, [api, status, side, token, units, slippage, again]);
-
-  useEffect(() => {
-    if (!quote) return;
-    const t = setTimeout(() => setAgain((n) => n + 1), 20_000);
-    return () => clearTimeout(t);
-  }, [quote]);
-
-  /** What the button says while the quote refuses. */
-  const blocked = error ? (error.kind === "unavailable" ? "Not available right now" : error.kind === "amount" ? "Change the amount" : "Try again in a moment") : null;
-  return { quote, error: error?.message ?? null, blocked, loading };
+  const order = token && units ? {
+    kind: "spot", side, chain: token.chain, token: token.address,
+    amount: unitsToDecimal(units, side === "buy" ? 6 : token.decimals), slippage,
+  } : null;
+  const result = useLiveQuote<{ trade: OcQuote }>("/api/quote", order, 20_000);
+  return { ...result, quote: result.quote?.trade ?? null };
 }
 
 const SLIPPAGE_KEY = "bunker:oc:slippage-v2";

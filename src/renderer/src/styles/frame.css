@@ -693,11 +693,3 @@ a.place-agents:hover .place-team img:nth-child(3) {
     min-width: 0;
   }
 }
-
-/* The door: a page with no styles at all, only the browser's own, so it says nothing of whose page it is. */
-html:has(.door),
-html:has(.door) body,
-.door,
-.door * {
-  all: revert;
-}

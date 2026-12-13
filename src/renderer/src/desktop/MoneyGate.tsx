@@ -1,16 +1,13 @@
-/**
- * A money place (Home, the markets, History) on a computer that isn't connected to the account: one puff, one line,
- * and the way in, the device link (the code shows here, the person approves it in the browser). Connected, the web's
- * own screen, kept apart so a screen that stops never takes the window with it.
- */
+/** Public market screens work with a local team. Account pages and ticket actions open device linking. */
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import type { LinkView } from "@shared/ipc";
 import { Puff } from "@/components/kit/Puff";
-import { useBunker } from "@/components/providers/BunkerProvider";
-import { useToast } from "@/components/providers/ToastProvider";
+import { GuestContext } from "@/components/shell/guest";
+import { GuestMovesUI } from "@/components/moves/MovesUI";
+import { useBunker, VisitorAccount } from "@/components/providers/BunkerProvider";
 import { usePath } from "@/router";
 import { NotFoundError } from "@/shims/next-navigation";
-import { LinkCode, OWN_AI_NEWS } from "./LinkCode";
+import { LinkCode } from "./LinkCode";
 
 const LINES: Record<string, string> = {
   home: "Sign in to see your balance here.",
@@ -29,17 +26,23 @@ const LINES: Record<string, string> = {
 export function MoneyGate({ place, children }: { place: string; children: ReactNode }) {
   const b = useBunker();
   const path = usePath();
-  // Connected from here: what it brings, said once, as the place opens.
-  const toast = useToast();
-  const phase = b.session?.phase;
-  const was = useRef(phase);
-  useEffect(() => {
-    if (was.current === "linking" && phase === "signed-in" && b.session?.ownAi) toast({ who: "chief", pose: "cheer", title: "Connected", body: OWN_AI_NEWS });
-    was.current = phase;
-  }, [phase, b.session?.ownAi, toast]);
+  const market = ["perps", "spot", "predictions", "options"].includes(place);
+  const [signing, setSigning] = useState(false);
   if (b.session?.phase === "signed-in") return <Apart at={path}>{children}</Apart>;
   if (b.status === "loading") return null;
-  return <SignIn line={LINES[place] ?? "Sign in to use it here."} />;
+  if (market && !signing) {
+    return (
+      <Apart at={path}>
+        <VisitorAccount login={() => setSigning(true)}>
+          <GuestContext.Provider value><GuestMovesUI>{children}</GuestMovesUI></GuestContext.Provider>
+        </VisitorAccount>
+      </Apart>
+    );
+  }
+  return <SignIn line={LINES[place] ?? "Sign in to use it here."} back={market ? () => {
+    void window.brokerage.link.cancel();
+    setSigning(false);
+  } : undefined} />;
 }
 
 /** One puff and one line, centred: what a money place shows instead of its screen. */
@@ -74,7 +77,7 @@ class Apart extends Component<{ at: string; children: ReactNode }, { error: unkn
   }
 }
 
-function SignIn({ line }: { line: string }) {
+function SignIn({ line, back }: { line: string; back?: () => void }) {
   const b = useBunker();
   const [link, setLink] = useState<LinkView | null>(null);
   const [busy, setBusy] = useState(false);
@@ -99,6 +102,15 @@ function SignIn({ line }: { line: string }) {
     }
   };
 
+  // The ticket already received the sign-in click. Keep one code across rerenders.
+  const started = useRef(false);
+  useEffect(() => {
+    if (back && !started.current) {
+      started.current = true;
+      void start();
+    }
+  }, [back]);
+
   const waiting = !!link && b.session?.phase === "linking" && now < link.expiresAt;
   return (
     <div className="page">
@@ -121,6 +133,7 @@ function SignIn({ line }: { line: string }) {
             {err ? <p className="form-error" role="alert">{err}</p> : null}
           </>
         )}
+        {back ? <button type="button" className="text-action" onClick={back}>Back to market</button> : null}
       </div>
     </div>
   );

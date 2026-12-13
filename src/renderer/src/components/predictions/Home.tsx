@@ -9,6 +9,7 @@ import { Tabs } from "@/components/kit/Tabs";
 import { useMovesUI } from "@/components/moves/MovesUI";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { usePredictions } from "@/components/providers/PredictionsProvider";
+import { useGuest } from "@/components/shell/guest";
 import { CoinMark } from "@/components/trade/CoinMark";
 import { cx } from "@/lib/cx";
 import { formatUsd } from "@/lib/format";
@@ -31,6 +32,7 @@ const visible = () => typeof document === "undefined" || document.visibilityStat
  * tile opens its event in the trading screen.
  */
 export function PredictionsHome() {
+  const guest = useGuest();
   const [interval, setIntervalPick] = useState<Interval>("5m");
   useEffect(() => {
     try { const v = localStorage.getItem(KEY); if (v === "5m" || v === "15m" || v === "4h") setIntervalPick(v); } catch {}
@@ -41,7 +43,7 @@ export function PredictionsHome() {
     <div className="pm-home">
       <div className="pm-home-top">
         <FindEvents big />
-        <AccountLine />
+        {guest ? null : <AccountLine />}
       </div>
       <LiveCrypto interval={interval} onInterval={pick} />
       <HotEvents />

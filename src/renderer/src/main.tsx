@@ -7,7 +7,6 @@ import { MovesUI } from "@/components/moves/MovesUI";
 import { BunkerProvider, installFetchBridge } from "@/components/providers/BunkerProvider";
 import { PerpsProvider } from "@/components/providers/PerpsProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import { ToastProvider } from "@/components/providers/ToastProvider";
 import { onThemeChange, themePref } from "@/lib/theme";
 
 installFetchBridge();
@@ -22,14 +21,12 @@ onThemeChange(() => {
 // dialogs that move money (Deposit, Send, Top up, Withdraw and each move's journey).
 createRoot(document.getElementById("root")!).render(
   <ThemeProvider initial="system">
-    <ToastProvider>
-      <BunkerProvider>
-        <PerpsProvider>
-          <MovesUI>
-            <App />
-          </MovesUI>
-        </PerpsProvider>
-      </BunkerProvider>
-    </ToastProvider>
+    <BunkerProvider>
+      <PerpsProvider>
+        <MovesUI>
+          <App />
+        </MovesUI>
+      </PerpsProvider>
+    </BunkerProvider>
   </ThemeProvider>,
 );

@@ -3,6 +3,7 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
+import { useGuest } from "@/components/shell/guest";
 import { fmtPct, toneOfPct } from "@/components/trade/format";
 import { useBookOpen } from "@/components/trade/useBook";
 import { cx } from "@/lib/cx";
@@ -20,12 +21,14 @@ import { UnderlyingSwitcher } from "./UnderlyingSwitcher";
  * on a bid sells.
  */
 export function OptionsTerminal() {
+  // A visitor has no options or account here: the chain takes the column, and the ticket asks them to sign in.
+  const guest = useGuest();
   return (
-    <div className="term term-duo">
+    <div className={cx("term term-duo", guest && "is-guest")}>
       <section className="tile term-chart oc-tile" aria-label="Option chain"><Chain /></section>
-      <section className="tile term-trades" aria-label="Your options"><OptionsTrades /></section>
+      {guest ? null : <section className="tile term-trades" aria-label="Your options"><OptionsTrades /></section>}
       <div className="term-side">
-        <OptionsAccount />
+        {guest ? null : <OptionsAccount />}
         <OptionTicket />
       </div>
     </div>

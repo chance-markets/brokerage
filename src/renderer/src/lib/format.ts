@@ -35,24 +35,30 @@ function localeDecimal(): string {
   } catch { return "."; }
 }
 
-/**
- * Parse what someone typed into base units. Returns null for anything that isn't a clean amount.
- * "1,000.50" and "1 000,50" both work; "12,5" is 12.5, not 125; "0,077" is 0.077 (nobody groups thousands after a 0).
- */
-export function parseUnits(input: string, decimals: number): bigint | null {
-  let s = input.replace(/[\s$\u00a0]/g, "");
-  const hasDot = s.includes("."), commas = (s.match(/,/g) || []).length;
-  if (commas && !hasDot) {
-    // One comma followed by exactly three digits is ambiguous ("1,000"); let the locale decide. Thousands are only
-    // grouped after a first group that doesn't start with 0, so "0,077" can only be a decimal comma.
-    const decimalComma = commas === 1 && (!/^[1-9]\d{0,2},\d{3}$/.test(s) || localeDecimal() === ",");
-    s = decimalComma ? s.replace(",", ".") : /^[1-9]\d{0,2}(,\d{3})+$/.test(s) ? s.replace(/,/g, "") : "x";
-  } else if (commas && hasDot) {
-    // Both present: the last one is the decimal point.
-    s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+/** A pasted separator can be a decimal mark or a thousands group. Validate the groups before removing them. */
+export function decimalText(input: string, decimal?: string): string | null {
+  let s = input.trim().replace(/^\$\s*/, "");
+  if (/\s/.test(s)) {
+    if (!/^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d*)?$/.test(s)) return null;
+    s = s.replace(/\s/g, "").replace(",", ".");
+  } else if (s.includes(",")) {
+    if (/^[1-9]\d{0,2}(?:\.\d{3})+,\d*$/.test(s)) {
+      s = s.replace(/\./g, "").replace(",", ".");
+    } else if (/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?$/.test(s)
+      && (!/^[1-9]\d{0,2},\d{3}$/.test(s) || (decimal ?? localeDecimal()) !== ",")) {
+      s = s.replace(/,/g, "");
+    } else {
+      if (s.includes(".")) return null;
+      s = s.replace(",", ".");
+    }
   }
+  return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s) ? s : null;
+}
+
+/** Parse a localized display value into exact base units. */
+export function parseUnits(input: string, decimals: number): bigint | null {
+  const s = decimalText(input);
   if (!s) return null;
-  if (!/^\d*\.?\d*$/.test(s) || s === ".") return null;
   const [w = "0", f = ""] = s.split(".");
   if (f.length > decimals) return null;
   return BigInt(w || "0") * 10n ** BigInt(decimals) + BigInt((f + "0".repeat(decimals)).slice(0, decimals) || "0");
@@ -63,7 +69,7 @@ export function parseUnits(input: string, decimals: number): bigint | null {
  * nearer the market is the one meant (whatever the browser's locale says). Anything unambiguous reads as parseUnits.
  */
 export function parsePriceUnits(input: string, decimals: number, near: number | null | undefined): bigint | null {
-  const s = input.replace(/[\s$\u00a0]/g, "");
+  const s = input.trim().replace(/^\$\s*/, "");
   if (near && near > 0 && /^[1-9]\d{0,2},\d{3}$/.test(s)) {
     const whole = s.replace(",", ""), dec = s.replace(",", ".");
     return parseUnits(Math.abs(Math.log(Number(whole) / near)) <= Math.abs(Math.log(Number(dec) / near)) ? whole : dec, decimals);

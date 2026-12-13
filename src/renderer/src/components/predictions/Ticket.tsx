@@ -7,6 +7,7 @@ import { useMovesUI } from "@/components/moves/MovesUI";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { usePredictions } from "@/components/providers/PredictionsProvider";
 import { useToast } from "@/components/providers/ToastProvider";
+import { SignInTo, useGuest } from "@/components/shell/guest";
 import { cx } from "@/lib/cx";
 import { formatUsd, parseUnits, unitsToDecimal } from "@/lib/format";
 import { isActive } from "@/lib/moves";
@@ -42,6 +43,7 @@ export function PmTicket({ market, outcome, onOutcome, book, limitAt, words, one
   const pm = usePredictions();
   const b = useBunker();
   const ui = useMovesUI();
+  const guest = useGuest();
   const toast = useToast();
   const id = useId();
   const [side, setSide] = useState<"BUY" | "SELL">("BUY");
@@ -173,7 +175,9 @@ export function PmTicket({ market, outcome, onOutcome, book, limitAt, words, one
 
   let action: ReactNode;
   let note: ReactNode = null;
-  if (!account || !ready) {
+  if (guest) {
+    action = <SignInTo what="bet" />;
+  } else if (!account || !ready) {
     // It opens by itself; only a failed opening needs the button above.
     const stuck = account?.phase === "stopped" || !!pm.openError;
     action = (

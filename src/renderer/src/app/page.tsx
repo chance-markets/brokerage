@@ -147,7 +147,7 @@ export default function Home() {
   // Four at most, as tall as the two rows of markets beside them: money still on its way first (its line says where it
   // is), then what moved last.
   const recent = [...active, ...b.moves.filter((m) => isListed(m) && !isActive(m))].slice(0, 4);
-  const reading = !b.movesReady && !recent.length;
+  const reading = !b.movesReady && !b.movesError && !recent.length;
   const hl = p.account;
   const pm = usePmGlance();
   const opt = useOptionsGlance();
@@ -182,6 +182,10 @@ export default function Home() {
               b.balanceError ? <span className="balance-wait">Can&apos;t read it right now</span> : <><Skeleton w={300} h={56} r={14} className="balance-skel" /><span className="sr-only">Reading your balance</span></>
             ) : <Amount value={usd6(b.balance6)} />}
           </span>
+          {b.balanceError ? <span className="balance-sub" role="status">
+            {b.balance6 != null ? "Last known balance" : null}
+            <button type="button" className="text-action is-inline" onClick={b.refresh}>Refresh</button>
+          </span> : null}
           {inbound6 > 0n ? <span className="balance-sub">{usd6(inbound6)} on its way in</span> : null}
         </div>
         <div className="balance-actions">
@@ -192,6 +196,7 @@ export default function Home() {
       </section>
 
       {b.agents ? <HomePrompt /> : null}
+      {b.movesError ? <p className="history-notice" role="status">{b.movesError} <button type="button" className="text-action" onClick={b.refresh}>Try again</button></p> : null}
 
       <div className={cx("home-split", !reading && !recent.length && "is-alone")}>
         <div className="home-head is-markets"><h2 className="t-name">Markets</h2></div>
