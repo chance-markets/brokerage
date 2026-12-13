@@ -20,5 +20,5 @@
       "@privy-io/react-auth": ["./src/renderer/src/shims/privy.ts"]
     }
   },
-  "include": ["src/renderer/src/**/*", "src/shared/**/*", "src/preload/api.d.ts"]
+  "include": ["src/renderer/src/**/*", "src/shared/**/*"]
 }

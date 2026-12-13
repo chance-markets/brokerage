@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h1 align="center">Brokerage for Mac and Windows</h1>
+<h1 align="center">Chance Brokerage for Mac</h1>
 
 <p align="center">
   A team of AI agents for your money. They dig into markets, trade with you,<br>
@@ -13,9 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://app.chance.cc/api/desktop/download/mac"><b>Download for Mac</b></a>
-  &nbsp;·&nbsp; Windows coming soon<br>
-  <sub>Apple silicon and Intel, macOS 13 or later</sub>
+  <a href="https://app.chance.cc/api/desktop/download/mac">Download for Mac</a><br>
+  <sub>Apple silicon and Intel · macOS 13 or later</sub>
 </p>
 
 <p align="center">
@@ -37,20 +36,47 @@
 
 ## Build it yourself
 
-On a Mac with [Node.js 22](https://nodejs.org) and [Bun](https://bun.sh):
+Chance Brokerage 0.1.11 uses a Tauri 2 host written in Rust.
+The shared React screens run in the system webview. Vite builds the assets. Installed builds run
+without Node, Bun or a local web server. The bundle identifier is `cc.chance.brokerage.tauri`.
+
+Install Rust 1.94 or later, Node 22 or later for test fixtures, Bun 1.3.14 and the native build tools
+for your platform. On macOS use Xcode Command Line Tools. Windows needs the MSVC C++ build tools and
+WebView2. The checks workflow lists the packages for Ubuntu.
 
 ```bash
-git clone https://github.com/chance-markets/brokerage.git
-cd brokerage
 bun install --frozen-lockfile
 bun run dev
 ```
 
-That opens the app. `bun run dist:mac` makes your own copy of it in `release/`.
+Run these commands from the desktop repo. For the development stand-in, run
+`BROKERAGE_MOCK=1 bun run dev`. This replaces the account API. Public market data and any AI tools or
+connectors you enable can still use the network. A debug build can point `BROKERAGE_SERVER` at an
+HTTPS origin or loopback HTTP. Release builds ignore these overrides.
+
+`bun run dist:mac:local` builds an ad hoc signed app and DMG for this Mac. Find the bundles in
+`src-tauri/target/release/bundle/`. Use `bun run dist:mac` for the configured Mac signing identity
+or `bun run dist:win` on Windows for NSIS. Packaged Mac builds check a dedicated Tauri feed. The app verifies the update signature and signed version before installation.
+
+### Native host
+
+- The renderer uses the typed interface in `src/shared/ipc.ts` through `src/renderer/src/desktop/native.ts`.
+  Native commands and window policy live in `src-tauri/src/main.rs`. Only the main webview has capabilities.
+- The host binds API calls and agent turns to the connected device. It keeps authenticated, encrypted
+  snapshots under app data with the encryption key in the OS keychain. If the keychain is unavailable
+  the app stops and preserves the snapshot. Debug and release data are separate.
+- Provider CLIs run locally. Per-turn tool calls go through a temporary, authenticated loopback MCP
+  endpoint. Local MCP programs require confirmation. Approve only programs and services you trust.
+- Agent research uses an installed Chrome, Chromium or Edge in a temporary profile. The native host
+  sends page snapshots to the panel after each action. Other parts of the app work without that browser.
 
 ## Connecting your account
 
-Approve the link in your browser. A linked computer can trade and move money from your account.
+If you use Electron 0.1.10 or earlier, quit it, download the Mac installer above and drag Chance
+Brokerage to Applications. Open it and link the computer once. The new app uses a separate local
+profile. Existing local chats, credentials, settings and keys stay in the Electron profile.
+Account data is available after linking. Reconnect any local tools you want to use.
+A linked computer can trade and move money from your account.
 Revoke a lost device in Settings. Local custom agents keep their limits and access restrictions when
 imported. Enable Full access after signing in if you want an agent to trade on its own.
 
@@ -62,8 +88,16 @@ to retry. If the team or rooms are full, free space in the account first.
 ```bash
 bun run typecheck
 bun run test
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
 bun run build
 ```
+
+Run `bun run test:native:full` to also test an installed Chrome, Chromium or Edge offline and a
+disposable OS keychain entry. On macOS, launch the packaged app once first so Launch Services
+recognizes the bundle used by the notification registration test.
+See [the benchmark](bench/README.md) for the comparison,
+its limitations and the commands for reproducing it.
 
 ## Privacy
 

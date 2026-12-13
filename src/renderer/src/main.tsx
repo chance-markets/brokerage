@@ -1,3 +1,4 @@
+import { connectNative } from "@/desktop/native";
 import "@fontsource-variable/geist";
 import "@/app/globals.css";
 import "@/desktop/desktop.css";
@@ -9,6 +10,7 @@ import { PerpsProvider } from "@/components/providers/PerpsProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { onThemeChange, themePref } from "@/lib/theme";
 
+await connectNative();
 installFetchBridge();
 
 // The Appearance picked in Settings is this computer's: kept in the window's storage (there are no cookies here), and

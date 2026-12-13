@@ -1,9 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("electron", () => ({ app: { getPath: () => "/tmp" } }));
+import { describe, expect, it } from "vitest";
 
 import { readVenues, orderOf, serves, BROKERAGE } from "../src/shared/harness/venues";
-import { venueText } from "../src/main/local/guide";
 
 describe("where an agent trades", () => {
   it("reads only known kinds, distinct ids, six at most", () => {
@@ -17,12 +14,5 @@ describe("where an agent trades", () => {
     expect(serves("coinbase", "perps")).toBe(true);
     expect(serves("coingecko", "spot")).toBe(false);
     expect(serves(null, "predictions")).toBe(true);
-  });
-
-  it("writes the order with this computer's connectors named", () => {
-    const text = venueText({ perps: ["c1", "brokerage"] }, [{ id: "c1", name: "Coinbase" }], "pc_");
-    expect(text).toContain("Perps: Coinbase (its pc_ tools), then Chance Perps");
-    expect(text).toContain("Spot: Chance Spot");
-    expect(venueText(undefined, [], "pc_")).toBe("");
   });
 });

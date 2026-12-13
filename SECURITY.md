@@ -16,4 +16,6 @@ app.chance.cc are welcome through the same form.
 
 ## Supported versions
 
-Only the newest release gets fixes. The app updates itself.
+Only the newest release gets fixes. Mac releases from 0.1.11 use Tauri with a dedicated signed
+update feed. Users of earlier Electron builds should install the latest Mac download and link
+their computer again. Report issues in either client through the same private form.

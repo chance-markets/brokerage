@@ -1,7 +1,7 @@
 {
   "name": "brokerage",
   "productName": "Chance Brokerage",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "private": true,
   "description": "Chance on your computer: your agents, on your own AI.",
   "license": "PolyForm-Noncommercial-1.0.0",
@@ -15,33 +15,36 @@
   },
   "author": "Chance",
   "type": "module",
-  "main": "out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
-    "start": "electron-vite preview",
+    "dev": "tauri dev",
+    "dev:ui": "vite",
+    "build": "tauri build --no-bundle",
+    "build:ui": "vite build",
+    "start": "tauri dev",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "test": "vitest run",
-    "dist:mac": "electron-vite build && electron-builder --mac",
-    "dist:win": "electron-vite build && electron-builder --win --x64"
+    "test": "bun run test:ui && bun run test:native",
+    "test:ui": "vitest run",
+    "test:native": "cargo test --locked --manifest-path src-tauri/Cargo.toml",
+    "test:native:full": "cargo test --locked --manifest-path src-tauri/Cargo.toml -- --include-ignored",
+    "dist:mac": "tauri build --bundles app,dmg",
+    "dist:mac:local": "tauri build --bundles app,dmg --config src-tauri/local-mac.json",
+    "dist:win": "tauri build --bundles nsis"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
-    "electron-updater": "6.8.11"
+    "@tauri-apps/api": "2"
   },
   "devDependencies": {
     "@fontsource-variable/geist": "5.3.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@nktkas/hyperliquid": "0.33.3",
     "@tailwindcss/vite": "4.3.5",
+    "@tauri-apps/cli": "2",
     "@types/node": "26.6.11",
     "@types/qrcode": "1.5.6",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "@web3icons/react": "4.1.28",
-    "electron": "45.6.0",
-    "electron-builder": "26.18.0",
-    "electron-vite": "6.0.0",
     "lightweight-charts": "5.3.0",
     "liveline": "0.0.7",
     "lucide-react": "0.554.0",
@@ -57,9 +60,6 @@
     "vite": "8.4.1",
     "vitest": "5.1.2"
   },
-  "trustedDependencies": [
-    "electron"
-  ],
   "overrides": {
     "cross-spawn": "7.1.2",
     "tar": "8.0.4",
