@@ -49,7 +49,8 @@ type Token = () => Promise<string | null>;
 
 /**
  * The server's live price stream (the 60-second Chainlink TWAP the windows settle on, which the server takes from
- * Polymarket's real-time feed): server-sent events over a signed-in fetch. Reconnects with backoff; returns a stop.
+ * Polymarket's real-time feed): server-sent events over a fetch, signed in when someone is. Reconnects with backoff;
+ * returns a stop.
  */
 function stream(path: string, token: Token, on: (event: string, data: unknown) => void, state?: (open: boolean) => void): () => void {
   let stopped = false;
@@ -61,8 +62,7 @@ function stream(path: string, token: Token, on: (event: string, data: unknown) =
     ctl = new AbortController();
     try {
       const t = await token();
-      if (!t) throw new Error("signed out");
-      const res = await fetch(path, { headers: { authorization: `Bearer ${t}` }, cache: "no-store", signal: ctl.signal });
+      const res = await fetch(path, { headers: t ? { authorization: `Bearer ${t}` } : {}, cache: "no-store", signal: ctl.signal });
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
       tries = 0;
       state?.(true);

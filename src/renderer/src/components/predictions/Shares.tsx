@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { usePredictions } from "@/components/providers/PredictionsProvider";
 import { useToast } from "@/components/providers/ToastProvider";
+import { SignInTo, useGuest } from "@/components/shell/guest";
 import { cx } from "@/lib/cx";
 import { formatUsd, parseUnits, unitsToDecimal } from "@/lib/format";
 import type { PmMarket } from "@/lib/pm/types";
@@ -21,6 +22,7 @@ const say = (kind: ShareKind, a: string, b: string) =>
 export function PmShares({ market, oneOfMany, others }: { market: PmMarket | null; oneOfMany: boolean; others: number }) {
   const pm = usePredictions();
   const toast = useToast();
+  const guest = useGuest();
   const id = useId();
   const [kind, setKind] = useState<ShareKind>("split");
   const [amount, setAmount] = useState("");
@@ -107,10 +109,12 @@ export function PmShares({ market, oneOfMany, others }: { market: PmMarket | nul
         <dd>{formatUsd(0)}</dd>
       </dl>
       <div className="tk-go">
-        <button type="button" className={cx("pill pill-lg pill-full", problem && !busy ? "pill-tone" : "pill-ink")} aria-disabled={busy || !!problem || undefined} aria-busy={busy || undefined} onClick={submit}>
-          {busy ? <span className="spin" aria-hidden /> : null}
-          {problem ?? (kind === "split" ? `Split ${formatUsd(amt)}` : kind === "merge" ? `Merge ${fmtShares(amt)} pairs` : `Convert ${fmtShares(amt)} ${b}`)}
-        </button>
+        {guest ? <SignInTo what="trade" /> : (
+          <button type="button" className={cx("pill pill-lg pill-full", problem && !busy ? "pill-tone" : "pill-ink")} aria-disabled={busy || !!problem || undefined} aria-busy={busy || undefined} onClick={submit}>
+            {busy ? <span className="spin" aria-hidden /> : null}
+            {problem ?? (kind === "split" ? `Split ${formatUsd(amt)}` : kind === "merge" ? `Merge ${fmtShares(amt)} pairs` : `Convert ${fmtShares(amt)} ${b}`)}
+          </button>
+        )}
         {error ? <p className="field-note is-oops tk-err" role="alert">{error}</p> : null}
       </div>
     </>

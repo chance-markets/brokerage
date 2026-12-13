@@ -1,5 +1,7 @@
 "use client";
 
+import { LimitInput } from "./LimitInput";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -79,7 +81,7 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
   onSaved: (a: AgentView) => void;
   onFresh: () => void;
 }) {
-  const { api } = useBunker();
+  const { api, localOnly } = useBunker();
   const router = useRouter();
   const [page, setPage] = useState<Page | null>(null);
   const [d, setD] = useState(agent);
@@ -112,16 +114,27 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
     return () => { dead = true; };
   }, [open, agent.id, api]);
 
-  const save = async (patch: Record<string, unknown>) => {
+  // Commit blur events in order, even when the owner edits both limits quickly.
+  const lastSave = useRef<Promise<boolean>>(Promise.resolve(true));
+  const save = (patch: Record<string, unknown>) => {
+    lastSave.current = lastSave.current.then(() => applyPatch(patch));
+    return lastSave.current;
+  };
+  const applyPatch = async (patch: Record<string, unknown>) => {
     setState("saving");
     setErr(null);
     try {
       const r = await api<{ agent: AgentView }>(`/api/harness/agents/${agent.id}`, { method: "PATCH", body: patch });
       onSaved(r.agent);
-      setD((cur) => ({ ...r.agent, name: "name" in patch ? r.agent.name : cur.name, title: "title" in patch ? r.agent.title : cur.title, instructions: "instructions" in patch ? r.agent.instructions : cur.instructions }));
+      setD((cur) => ({ ...r.agent, limits: cur.limits, access: cur.access, name: "name" in patch ? r.agent.name : cur.name, title: "title" in patch ? r.agent.title : cur.title, instructions: "instructions" in patch ? r.agent.instructions : cur.instructions }));
       setState("saved");
       return true;
     } catch (e) {
+      setD((cur) => ({
+        ...cur,
+        limits: cur.limits === patch.limits ? agent.limits : cur.limits,
+        access: cur.access === patch.access ? agent.access : cur.access,
+      }));
       setErr(e instanceof Error ? e.message : "That didn't save.");
       setState("idle");
       return false;
@@ -185,7 +198,7 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
               <Row icon={<IconRefresh />} label="Lessons" value={lessons == null ? null : count(lessons, "lesson", "lessons")} href="/agents/improve" />
             </Group>
             <Group title="Does">
-              <Row icon={<IconLock />} label="Access and limits" value={rulesShort(agent)} onClick={() => setPage("rules")} />
+              {localOnly && agent.starter ? <p className="t-small">Sign in to set access and limits for starter agents.</p> : <Row icon={<IconLock />} label="Access and limits" value={rulesShort(agent)} onClick={() => setPage("rules")} />}
               <Row icon={<IconSwap />} label="Where it trades" value={venuesWords(agent)} onClick={() => setPage("venues")} />
               <Row icon={<IconClock />} label="Routines and alerts" value={routinesWords(agent)} onClick={() => setPage("routines")} />
               <Row icon={<IconUpRight />} label="Share in the marketplace" onClick={() => setPage("share")} />
@@ -228,7 +241,7 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
                       <span className="rule-text"><span className="rule-name">{app.name}</span><span className="rule-sub">{app.line}</span></span>
                       <Tabs
                         value={d.access[app.id] ?? "ask"}
-                        options={app.id === "wallet" ? ACCESS_OPTS.filter((o) => o.value !== "full") : ACCESS_OPTS}
+                        options={localOnly || app.id === "wallet" ? ACCESS_OPTS.filter((o) => o.value !== "full") : ACCESS_OPTS}
                         onChange={(v) => { const access = { ...d.access, [app.id]: v }; setD({ ...d, access }); void save({ access }); }}
                         label={`${app.name} access`}
                         size="sm"
@@ -239,11 +252,11 @@ export function AgentSettings({ open, agent, onClose, onSaved, onFresh }: {
                 <div className="limits">
                   {(["perTrade", "perDay"] as const).map((k) => (
                     <label key={k} className="field"><span className="t-label">{k === "perTrade" ? "Most in one trade" : "Most in a day"}</span>
-                      <span className="money-in"><span aria-hidden="true">$</span>
-                        <input className="input" inputMode="decimal" placeholder="No limit" value={d.limits[k] ?? ""}
-                          onChange={(e) => setD({ ...d, limits: { ...d.limits, [k]: e.target.value === "" ? null : Number(e.target.value.replace(/[^\d.]/g, "")) || null } })}
-                          onBlur={() => { if (d.limits[k] !== agent.limits[k]) void save({ limits: d.limits }); }} />
-                      </span>
+                      <LimitInput value={d.limits[k]} onCommit={(v) => {
+                        const limits = { ...d.limits, [k]: v };
+                        setD({ ...d, limits });
+                        void save({ limits });
+                      }} />
                     </label>
                   ))}
                 </div>

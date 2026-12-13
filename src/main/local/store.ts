@@ -10,7 +10,7 @@ import type { Agent, Thread } from "@shared/harness/types";
 /** Whose records these are: nobody's account, this computer's. */
 export const HERE = "this-computer";
 
-interface Saved { agents: Agent[]; threads: Thread[] }
+interface Saved { agents: Agent[]; threads: Thread[]; claimWallet?: string }
 
 let file = "";
 let data: Saved = { agents: [], threads: [] };
@@ -19,7 +19,7 @@ export function loadLocal(): void {
   file = join(app.getPath("userData"), "team.json");
   try {
     const j = JSON.parse(readFileSync(file, "utf8")) as Partial<Saved>;
-    data = { agents: Array.isArray(j.agents) ? j.agents : [], threads: Array.isArray(j.threads) ? j.threads : [] };
+    data = { agents: Array.isArray(j.agents) ? j.agents : [], threads: Array.isArray(j.threads) ? j.threads : [], claimWallet: j.claimWallet };
   } catch {
     data = { agents: [], threads: [] };
   }
@@ -66,6 +66,13 @@ export const local = {
   hasAnything: (): boolean => data.agents.some((a) => !a.deletedAt && !a.starter) || data.threads.some((t) => t.messages.some((m) => !m.hidden)),
   /** Everything, as it stands (for carrying it into the account). */
   all: (): Saved => ({ agents: data.agents.filter((a) => !a.deletedAt), threads: data.threads.filter((t) => !t.archivedAt) }),
+  /** A retry belongs to the account that first attempted this import. */
+  reserveImport(wallet: string): boolean {
+    if (data.claimWallet && data.claimWallet !== wallet) return false;
+    data.claimWallet = wallet;
+    save(true);
+    return true;
+  },
   /** Carried into the account: this computer starts again with a fresh team when it's next signed out. */
   clear(): void {
     data = { agents: [], threads: [] };

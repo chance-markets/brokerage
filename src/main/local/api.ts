@@ -4,6 +4,7 @@
  * money, lessons, the marketplace, hosting) answers "sign in first".
  */
 import type { Agent } from "@shared/harness/types";
+import { readRules, restrictedAccess } from "@shared/harness/limits";
 import { isLook } from "@shared/harness/types";
 import { readResearch } from "@shared/harness/research";
 import { readVenues } from "@shared/harness/venues";
@@ -44,10 +45,14 @@ function patchAgent(a: Agent, b: Record<string, unknown>): Agent {
   if ("research" in b) { const r = readResearch(b.research); if (r === undefined) throw new ApiFail("Unreadable research sources.", 400); if (r === null) delete next.research; else next.research = r; }
   if ("pinned" in b) next.pinned = b.pinned === true;
   if ("connectors" in b && Array.isArray(b.connectors)) connectorsOf.set(a.id, b.connectors.filter((x): x is string => typeof x === "string").slice(0, 10));
-  if ("skills" in b || "routines" in b || "access" in b || "limits" in b) {
-    // Skills, routines and rules for Brokerage's apps belong to an account: nothing to keep here yet.
-    if (Array.isArray(b.routines) && b.routines.length) throw signIn();
+  if ("access" in b || "limits" in b) {
+    if (a.starter) throw signIn();
+    const rules = readRules(b);
+    if ("limits" in b && !rules.limits) throw new ApiFail("Enter a positive dollar limit, or clear it for no limit.", 400);
+    if (rules.limits) next.limits = rules.limits;
+    if (rules.access) next.access = { ...a.access, ...restrictedAccess(rules.access) };
   }
+  if (Array.isArray(b.routines) && b.routines.length) throw signIn();
   return local.saveAgent(next);
 }
 

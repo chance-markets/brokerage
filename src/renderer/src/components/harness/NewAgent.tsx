@@ -1,5 +1,7 @@
 "use client";
 
+import { restrictedAccess } from "@/harness/limits";
+import { LimitInput } from "./LimitInput";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
@@ -78,12 +80,6 @@ function rulesLine(access: Record<AppId, Access>, limits: Limits): string {
   return `${parts.join(", ")}, ${lim}`;
 }
 
-/** Dollars as typed: digits and one point; empty is no limit. */
-const dollars = (v: string): number | null => {
-  const n = Number(v.replace(/[^\d.]/g, ""));
-  return v.trim() === "" || !Number.isFinite(n) || n <= 0 ? null : n;
-};
-
 /**
  * Every live puff on the page, run from one loop: eyes on the pointer (or on the words while they're typed), the
  * body leaning after them, a glance about when nobody's around. Puffs come and go with the page; each is found by
@@ -140,9 +136,10 @@ function useCrew(stage: RefObject<HTMLElement | null>, typing: RefObject<HTMLTex
  * Ready-made agents wait below to start from. Its first message offers three ways to begin.
  */
 export function NewAgent() {
-  const { api } = useBunker();
+  const { api, localOnly } = useBunker();
   const router = useRouter();
   const [f, setF] = useState<Form>(START);
+  const [resetLimits, setResetLimits] = useState(0);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -178,7 +175,8 @@ export function NewAgent() {
 
   const pickTemplate = (t: Template) => {
     if (busy) return;
-    setF({ name: t.name, look: t.look as LiveWho, instructions: t.instructions, title: t.title, access: { ...t.access }, limits: { ...t.limits }, skills: [...t.skills], template: t.id });
+    setResetLimits((n) => n + 1);
+    setF({ name: t.name, look: t.look as LiveWho, instructions: t.instructions, title: t.title, access: { ...t.access, ...(localOnly ? restrictedAccess(t.access) : {}) }, limits: { ...t.limits }, skills: [...t.skills], template: t.id });
     setErr(null);
     requestAnimationFrame(() => {
       cheer(".make-hero", 260);
@@ -192,6 +190,11 @@ export function NewAgent() {
   const make = async (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
+    if (editor.current && !editor.current.checkValidity()) {
+      setRulesOpen(true);
+      requestAnimationFrame(() => editor.current?.reportValidity());
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {
@@ -282,13 +285,14 @@ export function NewAgent() {
         </div>
 
         <div className="make-rules-edit" id={rulesId} hidden={!rulesOpen}>
+          {localOnly ? <p className="t-small">These rules apply when you sign in. Full access requires a connected account.</p> : null}
           <div className="rules">
             {APPS.map((app) => (
               <div key={app.id} className="rule">
                 <span className="rule-text"><span className="rule-name">{app.name}</span><span className="rule-sub">{app.line}</span></span>
                 <Tabs
                   value={f.access[app.id] ?? "ask"}
-                  options={app.id === "wallet" ? ACCESS_OPTS.filter((o) => o.value !== "full") : ACCESS_OPTS}
+                  options={localOnly || app.id === "wallet" ? ACCESS_OPTS.filter((o) => o.value !== "full") : ACCESS_OPTS}
                   onChange={(v) => update({ access: { ...f.access, [app.id]: v } })}
                   label={`${app.name} access`}
                   size="sm"
@@ -296,13 +300,12 @@ export function NewAgent() {
               </div>
             ))}
           </div>
-          <div className="limits">
-            <label className="field"><span className="t-label">Most in one trade</span>
-              <span className="money-in"><span aria-hidden="true">$</span><input className="input" inputMode="decimal" placeholder="No limit" value={f.limits.perTrade ?? ""} onChange={(e) => update({ limits: { ...f.limits, perTrade: dollars(e.target.value) } })} /></span>
-            </label>
-            <label className="field"><span className="t-label">Most in a day</span>
-              <span className="money-in"><span aria-hidden="true">$</span><input className="input" inputMode="decimal" placeholder="No limit" value={f.limits.perDay ?? ""} onChange={(e) => update({ limits: { ...f.limits, perDay: dollars(e.target.value) } })} /></span>
-            </label>
+          <div className="limits" key={resetLimits}>
+            {(["perTrade", "perDay"] as const).map((key) => (
+              <label className="field" key={key}><span className="t-label">{key === "perTrade" ? "Most in one trade" : "Most in a day"}</span>
+                <LimitInput value={f.limits[key]} onChange={(v) => update({ limits: { ...f.limits, [key]: v } })} />
+              </label>
+            ))}
           </div>
         </div>
 

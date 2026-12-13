@@ -74,12 +74,13 @@ export function MoveSums({ move }: { move: MoveView }) {
   const sent = BigInt(move.amount6 || "0") > 0n;
   const fee = move.networkFee6 && BigInt(move.networkFee6) > 0n && sent ? usd(move.networkFee6) : null;
   // What arrives says it alone when it's all of what was sent.
-  const whole = !!move.lands6 && move.lands6 === move.amount6;
+  const stopped = move.status === "failed" || move.status === "cancelled";
+  const whole = !stopped && !!move.lands6 && move.lands6 === move.amount6;
   return (
     <dl className="facts">
       {sent && !whole ? (
         <>
-          <dt>You sent</dt>
+          <dt>{move.status === "done" ? "You sent" : "Amount"}</dt>
           <dd>{usd(move.amount6)}</dd>
         </>
       ) : null}
@@ -89,9 +90,9 @@ export function MoveSums({ move }: { move: MoveView }) {
           <dd>{fee}</dd>
         </>
       ) : null}
-      {lands ? (
+      {lands && !stopped ? (
         <>
-          <dt>{move.status === "done" ? "Arrived" : "Arrives"}</dt>
+          <dt>{move.status === "done" ? "Arrived" : "Expected"}</dt>
           <dd>{lands}</dd>
         </>
       ) : null}
@@ -106,7 +107,7 @@ function SendAnywhereSums({ move, dest }: { move: MoveView; dest: NonNullable<Mo
   const fee = move.networkFee6 && BigInt(move.networkFee6) > 0n ? usd(move.networkFee6) : null;
   return (
     <dl className="facts">
-      <dt>{going ? "You send" : "You sent"}</dt>
+      <dt>{going ? "You send" : done ? "You sent" : "Amount"}</dt>
       <dd>{usd(move.amount6)}</dd>
       {fee && !dest.back ? (
         <>
@@ -129,11 +130,12 @@ function SwapSums({ move, swap }: { move: MoveView; swap: NonNullable<MoveView["
   const done = move.status === "done";
   // Dollars going in (a buy) are paid, not sold.
   const paid = !!swap.sell.usd;
+  const stopped = move.status === "failed" || move.status === "cancelled";
   return (
     <dl className="facts">
-      <dt>{paid ? (done ? "You paid" : "You pay") : done ? "You sold" : "You sell"}</dt>
+      <dt>{stopped ? "Order amount" : paid ? (done ? "You paid" : "You pay") : done ? "You sold" : "You sell"}</dt>
       <dd>{sideLabel(swap.sell.amount, swap.sell)}</dd>
-      {done && swap.buy.amount ? (
+      {stopped ? null : done && swap.buy.amount ? (
         <>
           <dt>You got</dt>
           <dd>{sideLabel(swap.buy.amount, swap.buy)}</dd>

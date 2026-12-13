@@ -7,6 +7,7 @@ import { IconBack } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
 import { useBunker } from "@/components/providers/BunkerProvider";
+import { useGuest } from "@/components/shell/guest";
 import { CoinMark } from "@/components/trade/CoinMark";
 import { cx } from "@/lib/cx";
 import { COIN_NAMES, INTERVALS, INTERVAL_SECS, countdown, followPrice, windowLabel, windowSlug, windowStart, type Coin, type Interval, type Tick } from "@/lib/pm/crypto";
@@ -97,6 +98,8 @@ function useWindowInfo(coin: Coin, interval: Interval, start: number, ended: boo
  * windows before and after it underneath, and the ticket. When the window ends it moves on to the next one by itself.
  */
 export function CryptoScreen({ coin, interval, start }: { coin: Coin; interval: Interval; start: number }) {
+  // A visitor has no bets or account here: the chart takes the column, and the ticket asks them to sign in.
+  const guest = useGuest();
   const router = useRouter();
   const now = useNow();
   const secs = INTERVAL_SECS[interval];
@@ -162,7 +165,7 @@ export function CryptoScreen({ coin, interval, start }: { coin: Coin; interval: 
   });
 
   return (
-    <div className="term pm-term pm-crypto">
+    <div className={cx("term pm-term pm-crypto", guest && "is-guest")}>
       <section className="tile term-markets pm-outcomes" aria-label="Coins">
         <ul className="ml-rows" role="listbox" aria-label="Coins">
           {board.rows.map((r) => (
@@ -234,9 +237,9 @@ export function CryptoScreen({ coin, interval, start }: { coin: Coin; interval: 
         </div>
       </section>
 
-      <section className="tile term-trades" aria-label="Your bets"><PmBets /></section>
+      {guest ? null : <section className="tile term-trades" aria-label="Your bets"><PmBets /></section>}
       <div className="term-side">
-        <PmAccountCard />
+        {guest ? null : <PmAccountCard />}
         <PmTicket market={event === undefined ? null : market} outcome={outcome} onOutcome={setOutcome} book={book} limitAt={limitAt} />
       </div>
     </div>

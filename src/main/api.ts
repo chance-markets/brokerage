@@ -3,6 +3,7 @@
  * on the computer when it isn't. The connectors are this computer's either way: their routes, and which an agent may
  * use, are answered here.
  */
+import { publicMarketRead } from "@shared/harness/markets";
 import type { AgentView, TeamView } from "@shared/views";
 import { catalogNames, connectorRoute } from "./connector-routes";
 import * as connectors from "./connectors";
@@ -43,13 +44,16 @@ export async function route<T>(path: string, init: LocalInit = {}): Promise<T> {
   if (!windowMay(path)) throw new ApiFail("That isn't a route the app can call.", 403);
   const method = (init.method ?? (init.body !== undefined ? "POST" : "GET")).toUpperCase();
   const body = (init.body && typeof init.body === "object" ? init.body : {}) as Record<string, unknown>;
-  if (secrets.token()) {
+  const token = secrets.token();
+  if (!token && publicMarketRead(path, method, init.body)) return request<T>(path, { method: "GET", auth: false });
+  if (token) {
     const theirs = await connectorsSignedIn<T>(path, method, body, init);
     if (theirs !== undefined) return theirs;
   }
   const own = await connectorRoute(path, method, body);
   if (own !== undefined) return own as T;
-  if (!secrets.token()) return localRequest<T>(path, init);
+  if (secrets.token() !== token) throw new ApiFail("The connected account changed.", 409);
+  if (!token) return localRequest<T>(path, init);
 
   const p = path.split("?")[0].replace(/\/+$/, "");
   const agent = p.match(/^\/api\/harness\/agents\/[^/]+$/);

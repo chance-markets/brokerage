@@ -6,6 +6,7 @@
  * first time one opens, and are fetched once the app has a moment, so the first one still opens at once.
  */
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useBunker } from "@/components/providers/BunkerProvider";
 import { whenIdle } from "@/lib/idle";
 
 /** The accounts of their own beside the balance (Papertrade, Options), money going in or out of each. */
@@ -45,4 +46,11 @@ export function MovesUI({ children }: { children: ReactNode }) {
       ) : null}
     </Ctx.Provider>
   );
+}
+
+/** A visitor's: every money move needs an account, so opening one asks them to sign in and brings them back here. */
+export function GuestMovesUI({ children }: { children: ReactNode }) {
+  const { login } = useBunker();
+  const value = useMemo(() => ({ open: () => login(window.location.pathname + window.location.search) }), [login]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

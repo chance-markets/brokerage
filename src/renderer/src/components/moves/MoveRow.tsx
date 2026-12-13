@@ -62,23 +62,24 @@ function MoveMark({ m, logo }: { m: MoveView; logo?: LogoOf }) {
 }
 
 /** Where it stands: a finished move says when (a trade, what it got), anything else what it's waiting on. */
-function moveLine(m: MoveView): string {
+function moveLine(m: MoveView, history: boolean): string {
   if (m.status === "done") {
     const what = m.swap?.buy.amount ? `Got ${sideLabel(m.swap.buy.amount, m.swap.buy)}` : m.dest?.back ? "Came back" : null;
+    if (history) return what ?? "Completed";
     return what ? `${what} · ${formatAgo(m.updatedAt)}` : formatAgo(m.updatedAt);
   }
   if (m.status === "failed") return m.note ?? "Stopped";
-  if (m.status === "waiting") return "Waiting for your wallet";
+  if (m.status === "waiting" && m.awaitingWallet) return "Waiting for your wallet";
   return m.stops.find((s) => s.state === "active" || s.state === "stopped")?.label ?? "On its way";
 }
 
 /** One move in a list: what it is, where it stands, and the amount. */
-export function MoveRow({ m, onOpen, logo }: { m: MoveView; onOpen: () => void; logo?: LogoOf }) {
+export function MoveRow({ m, onOpen, logo, history = false }: { m: MoveView; history?: boolean; onOpen: () => void; logo?: LogoOf }) {
   return (
     <button type="button" className="row venue move-row" onClick={onOpen}>
       <span className="row-mark"><MoveMark m={m} logo={logo} /></span>
       <span className="row-name">{moveTitle(m)}</span>
-      <span className={`row-sub${m.status === "failed" ? " loss" : ""}`}>{moveLine(m)}</span>
+      <span className={`row-sub${m.status === "failed" ? " loss" : ""}`}>{history ? <time dateTime={new Date(m.createdAt).toISOString()}>{new Date(m.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} · </time> : null}{moveLine(m, history)}</span>
       <span className="row-value">{usd6(m.amount6)}</span>
       <IconNext className="row-chev" />
     </button>

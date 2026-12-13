@@ -16,6 +16,8 @@ import { ApiError, useBunker } from "@/components/providers/BunkerProvider";
 import { usePerps } from "@/components/providers/PerpsProvider";
 import { formatUsd, shortAddress, unitsToDecimal } from "@/lib/format";
 import { GAS_COIN, NETWORK_NAMES, isActive, moveTitle, type MoveView, type Network, type Quote } from "@/lib/moves";
+import type { MoveOrder } from "@/lib/submitMove";
+import { useReceipt } from "./useReceipt";
 import { Journey, MoveSums } from "./Journey";
 import { AmountField, NetworkPicker, QuoteFacts, typed6, usd6, useQuote } from "./money";
 import { NearDeposit, NearDepositBox, NearSums } from "./NearDeposit";
@@ -349,18 +351,18 @@ function SendDialog({ open, onClose, onStarted, onDeposit }: { open: boolean; on
 }
 
 /** The submit every send form shares: start the move, follow it. */
-function useStart(onStarted: (id: string) => void) {
+function useStart(onStarted: (id: string) => void, quote: Quote | null) {
   const b = useBunker();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const start = async (body: Record<string, unknown>) => {
-    if (busy) return;
+  const start = async (body: MoveOrder) => {
+    if (busy || !quote) return;
     setBusy(true);
     setErr(null);
     try {
-      const r = await b.api<{ move: MoveView }>("/api/moves", { body });
-      b.track(r.move);
-      onStarted(r.move.id);
+      const move = await b.submitMove(b.wallet, { ...body, maxDebit6: quote.debit6 });
+      b.track(move);
+      onStarted(move.id);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't start this. Try again.");
     } finally {
@@ -377,7 +379,7 @@ function SolanaSend({ open, onStarted }: { open: boolean; onStarted: (id: string
   const target = to.trim();
   const goodTo = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(target);
   const { quote, error, blocked } = useQuote("solsend", goodTo ? amount : "", undefined, goodTo ? target : undefined);
-  const { busy, err, setErr, start } = useStart(onStarted);
+  const { busy, err, setErr, start } = useStart(onStarted, quote);
   useEffect(() => { if (!open) { setAmount(""); setTo(""); setErr(null); } }, [open, setErr]);
 
   const a = typed6(amount);
@@ -410,7 +412,7 @@ function EvmSend({ open, onStarted }: { open: boolean; onStarted: (id: string) =
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
   const { quote, error, blocked } = useQuote("send", amount, network);
-  const { busy, err, setErr, start } = useStart(onStarted);
+  const { busy, err, setErr, start } = useStart(onStarted, quote);
   useEffect(() => { if (!open) { setAmount(""); setTo(""); setErr(null); } }, [open, setErr]);
 
   const a = typed6(amount);
@@ -472,7 +474,7 @@ function VenueDialog({ kind, open, onClose, onStarted, onDeposit }: { kind: "top
   const b = useBunker();
   const [amount, setAmount] = useState("");
   const { quote, error, blocked } = useQuote(kind, amount);
-  const { busy, err, setErr, start } = useStart(onStarted);
+  const { busy, err, setErr, start } = useStart(onStarted, quote);
   useEffect(() => { if (!open) { setAmount(""); setErr(null); } }, [open, setErr]);
   const a = typed6(amount);
   const problem = !a ? "Enter an amount" : blocked ?? (!quote ? "Checking fees" : null);
@@ -531,7 +533,7 @@ function PolymarketDialog({ kind, open, onClose, onStarted, onDeposit }: { kind:
   const going = b.moves.find((m) => (m.kind === "pmdeposit" || m.kind === "pmwithdraw") && isActive(m)) ?? null;
   const [amount, setAmount] = useState("");
   const { quote, error, blocked } = useQuote(kind, amount);
-  const { busy, err, setErr, start } = useStart(onStarted);
+  const { busy, err, setErr, start } = useStart(onStarted, quote);
   const [most6, setMost6] = useState<bigint | null>(null);
   useEffect(() => { if (!open) { setAmount(""); setErr(null); setMost6(null); } }, [open, setErr]);
   useEffect(() => {
@@ -600,7 +602,7 @@ function AccountDialog({ kind, open, onClose, onStarted, onDeposit }: { kind: Ac
   const going = b.moves.find((m) => (m.kind === kind || m.kind === v.pair) && isActive(m)) ?? null;
   const [amount, setAmount] = useState("");
   const { quote, error, blocked } = useQuote(kind, open ? amount : "");
-  const { busy, err, setErr, start } = useStart(onStarted);
+  const { busy, err, setErr, start } = useStart(onStarted, quote);
   const [most6, setMost6] = useState<bigint | null>(null);
   useEffect(() => { if (!open) { setAmount(""); setErr(null); setMost6(null); } }, [open, setErr]);
   useEffect(() => {
@@ -650,21 +652,21 @@ function AccountDialog({ kind, open, onClose, onStarted, onDeposit }: { kind: Ac
 
 function MoveDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const b = useBunker();
-  const [shownId, setShownId] = useState<string | null>(id);
-  useEffect(() => { if (id) setShownId(id); }, [id]);
-  // The last word on this move stays up if one read of the list comes back without it: the person closes this.
-  const live = b.moves.find((x) => x.id === shownId) ?? null;
-  const [last, setLast] = useState<MoveView | null>(null);
-  useEffect(() => { if (live) setLast(live); }, [live]);
-  const m = live ?? (last && last.id === shownId ? last : null);
+  const { move: m, error, reload } = useReceipt(id);
+  const [failure, setFailure] = useState<string | null>(null);
+  useEffect(() => { setFailure(null); }, [id]);
   const [busy, setBusy] = useState(false);
 
   const retry = async () => {
-    if (!m || busy) return;
+    if (!m || m.id !== id || busy) return;
+    setFailure(null);
     setBusy(true);
     try {
       const r = await b.api<{ move: MoveView }>(`/api/moves/${m.id}`, { body: { action: "retry" } });
       b.track(r.move);
+    } catch (e) {
+      setFailure(e instanceof Error ? e.message : "Couldn't resume this move. Refresh to check its status.");
+      b.refresh();
     } finally {
       setBusy(false);
     }
@@ -673,19 +675,24 @@ function MoveDialog({ id, onClose }: { id: string | null; onClose: () => void })
   const pose = !m ? "idle" : m.status === "done" ? "cheer" : m.status === "failed" ? "shrug" : "box";
   return (
     <Dialog
-      open={!!id && !!m}
+      open={!!id}
       onClose={onClose}
-      title={m ? moveTitle(m) : ""}
+      title={m ? moveTitle(m) : "Receipt"}
       line={m ? (m.status === "done" ? (m.dest?.back && m.note ? m.note : null) : m.status === "failed" ? (m.near ? "It couldn't go through." : m.stops.some((x) => x.state === "stopped") ? (m.stops.some((x) => x.state === "done") ? "It stopped partway." : "It stopped.") : m.note ?? "This stopped.") : m.status === "waiting" && !m.near ? "Waiting for your wallet." : null) : null}
       host={{ who: "chief", pose: m?.dest?.back ? "shrug" : pose }}
     >
+      {error ? <p className="form-error" role="alert">{error} <button type="button" className="text-action" onClick={reload}>Try again</button></p> : null}
+      {!m && !error ? <p className="t-body" role="status">Loading receipt…</p> : null}
       {m ? (
         <>
+          <time className="t-small" dateTime={new Date(m.createdAt).toISOString()}>{new Date(m.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>
           {m.near && m.status === "waiting" ? <NearDepositBox near={m.near} /> : null}
           <Journey move={m} />
           {m.near ? <NearSums move={m} near={m.near} /> : <MoveSums move={m} />}
+          {m.to && !m.desk ? <p className="receipt-address">To <bdi>{m.to}</bdi></p> : null}
+          {failure ? <p className="form-error" role="alert">{failure}</p> : null}
           <div className="actions">
-            {m.status === "failed" && m.retryable ? (
+            {m.status === "failed" && m.retryable && !error ? (
               <button type="button" className="pill pill-ink" aria-busy={busy || undefined} onClick={retry}>{busy ? <span className="spin" aria-hidden /> : null}Try again</button>
             ) : (
               <button type="button" className="pill pill-tone" onClick={onClose}>Close</button>

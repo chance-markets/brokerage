@@ -578,3 +578,11 @@ li[aria-selected="true"] > .ni-row .ni-chain {
     width: 100%;
   }
 }
+
+.receipt-address {
+  overflow-wrap: anywhere;
+  color: var(--color-ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.receipt-address bdi { user-select: all; }

@@ -1,4 +1,4 @@
-/** The browser's view of a money move (mirrors src/server/moves/view.ts). */
+/** The public receipt contract used by the API, agents, browser and desktop. */
 import type { OcChain } from "./oc";
 
 export type Network = "ethereum" | "arbitrum" | "base" | "optimism" | "monad" | "arc";

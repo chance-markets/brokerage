@@ -405,7 +405,12 @@ app.whenReady().then(async () => {
   // Groups' daily round, as a notification on this computer.
   startGroupPings();
   startUpdates({ window: () => win });
-  if (secrets.token()) void refreshMe().then(() => carryTeam());
+  const startupToken = secrets.token();
+  if (startupToken) void refreshMe().then(async () => {
+    if (startupToken !== secrets.token()) return;
+    await carryTeam();
+    broadcast();
+  });
   // The account can change while the app is open (hosting bought on the web): read it now and then.
   setInterval(() => { if (secrets.token()) void refreshMe(); }, 5 * 60_000);
   app.on("activate", () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });

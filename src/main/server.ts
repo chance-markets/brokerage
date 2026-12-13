@@ -4,6 +4,7 @@
  * to signing in. Any other refusal, a 401 included, is only that call's. In mock mode a stand-in server answers
  * instead (development).
  */
+import { priceFeed } from "@shared/harness/markets";
 import { app } from "electron";
 import { mockFeed, mockRequest } from "./mock";
 import { secrets, store } from "./store";
@@ -30,6 +31,11 @@ function routeUrl(path: string): URL {
   return url;
 }
 
+/** Only a reply to the current token may reach a caller or disconnect this computer. */
+function checkSession(token: string | null) {
+  if (token && token !== secrets.token()) throw new ApiFail("The connected account changed.", 409, "session-changed");
+}
+
 export async function request<T>(path: string, init: RequestInit2 = {}): Promise<T> {
   const url = routeUrl(path);
   const method = init.method ?? (init.body !== undefined ? "POST" : "GET");
@@ -37,6 +43,7 @@ export async function request<T>(path: string, init: RequestInit2 = {}): Promise
   if (init.auth !== false && !token) throw new ApiFail("Sign in first.", 401, "signed-out");
   if (store.get().mock) {
     const r = await mockRequest(path, method, init.body, token);
+    checkSession(token);
     const j = r.json as { error?: string; kind?: string };
     if (r.status === 401 && j.kind === "device" && init.auth !== false) {
       onSignedOut();
@@ -61,6 +68,7 @@ export async function request<T>(path: string, init: RequestInit2 = {}): Promise
     throw new ApiFail("Couldn't reach Brokerage. Check your connection.", 0, "offline");
   }
   const j = (await res.json().catch(() => ({}))) as { error?: string; kind?: string };
+  checkSession(token);
   if (res.status === 401 && j.kind === "device" && init.auth !== false) {
     onSignedOut();
     throw new ApiFail(j.error || "This computer was disconnected from your account. Connect it again.", 401, "signed-out");
@@ -76,7 +84,7 @@ export async function request<T>(path: string, init: RequestInit2 = {}): Promise
 export async function openFeed(path: string, signal: AbortSignal): Promise<Response> {
   const url = routeUrl(path);
   const token = secrets.token();
-  if (!token) throw new ApiFail("Sign in first.", 401, "signed-out");
+  if (!priceFeed(path)) throw new ApiFail("That feed isn’t available.", 403);
   if (store.get().mock) {
     const feed = mockFeed(path, signal);
     if (!feed) throw new ApiFail("The stand-in server has no such feed.", 404);
@@ -88,7 +96,7 @@ export async function openFeed(path: string, signal: AbortSignal): Promise<Respo
       headers: {
         accept: "text/event-stream",
         "user-agent": `ChanceBrokerageDesktop/${app.getVersion()} (${process.platform})`,
-        authorization: `Bearer ${token}`,
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
       signal,
     });
@@ -97,7 +105,8 @@ export async function openFeed(path: string, signal: AbortSignal): Promise<Respo
   }
   if (!res.ok || !res.body) {
     const j = (await res.json().catch(() => ({}))) as { error?: string; kind?: string };
-    if (res.status === 401 && j.kind === "device") {
+    checkSession(token);
+    if (token && res.status === 401 && j.kind === "device") {
       onSignedOut();
       throw new ApiFail(j.error || "This computer was disconnected from your account. Connect it again.", 401, "signed-out");
     }

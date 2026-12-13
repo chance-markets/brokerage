@@ -4,7 +4,8 @@
  * Settings, a tab at a time: General (how Brokerage looks and tells you things), Agents (what they think on and what
  * it costs) and Account (who's signed in, the wallets your money is in, the computers with access). The same tabs in
  * the same order on the web and in the desktop app, General first. Every tab is made with the page and kept, so moving
- * between them is instant and nothing loads twice; the one you move to settles into place.
+ * between them is instant and nothing loads twice; the one you move to settles into place. One tab alone shows no
+ * tab strip.
  */
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Tabs } from "@/components/kit/Tabs";
@@ -43,21 +44,23 @@ export function SettingsTabs({ tab, onTab, panels, lead }: {
     <div className="page settings">
       <h1 className="t-title">Settings</h1>
       {lead}
-      <Tabs<SettingsTab>
-        label="Settings"
-        role="tab"
-        value={on}
-        onChange={onTab}
-        className="settings-tabs"
-        options={shown.map((t) => ({ value: t, label: NAMES[t], id: `settings-tab-${t}`, controls: `settings-${t}` }))}
-      />
+      {shown.length > 1 ? (
+        <Tabs<SettingsTab>
+          label="Settings"
+          role="tab"
+          value={on}
+          onChange={onTab}
+          className="settings-tabs"
+          options={shown.map((t) => ({ value: t, label: NAMES[t], id: `settings-tab-${t}`, controls: `settings-${t}` }))}
+        />
+      ) : null}
       {shown.map((t) => (
         <div
           key={t}
           ref={(el) => { panel.current[t] = el; }}
           id={`settings-${t}`}
-          role="tabpanel"
-          aria-labelledby={`settings-tab-${t}`}
+          role={shown.length > 1 ? "tabpanel" : undefined}
+          aria-labelledby={shown.length > 1 ? `settings-tab-${t}` : undefined}
           className="settings-panel"
           hidden={t !== on}
         >

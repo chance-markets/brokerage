@@ -997,3 +997,24 @@
     animation: none;
   }
 }
+
+.history-tools, .history-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.history-tools .input {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: 16px;
+  min-height: 42px;
+}
+.history-tools .tabs { max-width: 100%; }
+.history-day h2 { margin: 0 0 10px 6px; color: var(--color-ink-3); }
+.history-more { align-self: center; }
+.history-notice { color: var(--color-ink-2); justify-content: center; }
+@media (max-width: 500px) {
+  .history-tools .tabs { width: 100%; }
+  .history-tools .tabs button { flex: 1 1 auto; padding-inline: 5px; font-size: 13px; }
+}

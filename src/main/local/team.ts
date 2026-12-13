@@ -5,6 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { Agent, Look, Message, Room, Thread, ToolCall } from "@shared/harness/types";
+import { readRules, restrictedAccess } from "@shared/harness/limits";
 import { isLook } from "@shared/harness/types";
 import type { AgentView, CallView, ChatView, MessageView } from "@shared/views";
 import { HERE, local } from "./store";
@@ -85,18 +86,22 @@ export function findHere(ref: string): Agent | null {
   return team.find((a) => a.id === ref) ?? team.find((a) => a.starter === ref) ?? null;
 }
 
+type Draft = Pick<Agent, "name" | "title" | "look" | "instructions"> & ReturnType<typeof readRules>;
+
 /** A new agent from a draft the owner reviewed: it greets them with three ways to start. */
-export function createHere(d: { name: string; title: string; look: Look; instructions: string }): Agent {
-  return make({ name: d.name, title: d.title, look: d.look, instructions: d.instructions, model: "", access: {}, limits: { perTrade: null, perDay: null }, skills: [], routines: [] }, true);
+export function createHere(d: Draft): Agent {
+  return make({ name: d.name, title: d.title, look: d.look, instructions: d.instructions, model: "", access: restrictedAccess(d.access), limits: d.limits ?? { perTrade: 100, perDay: 500 }, skills: [], routines: [] }, true);
 }
 
 /** The draft as the new-agent screen sends it, or null. */
-export function readDraft(v: unknown): { name: string; title: string; look: Look; instructions: string } | null {
+export function readDraft(v: unknown): Draft | null {
   const d = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const words = (x: unknown, max: number) => (typeof x === "string" ? x.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "");
   const name = words(d.name, 40), instructions = typeof d.instructions === "string" ? d.instructions.trim().slice(0, 4_000) : "";
   if (!name || !instructions || !isLook(d.look)) return null;
-  return { name, title: words(d.title, 80), look: d.look, instructions };
+  const rules = readRules(d);
+  if ("limits" in d && !rules.limits) return null;
+  return { name, title: words(d.title, 80), look: d.look, instructions, ...rules };
 }
 
 /** The chat an agent is in now (a fresh one if it was lost). */

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { IconCheck, IconDown } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
-import { ApiError, useBunker } from "@/components/providers/BunkerProvider";
+import { useLiveQuote } from "./useLiveQuote";
 import { formatAsset, parseUnits, unitsToDecimal } from "@/lib/format";
 import type { Network, Quote } from "@/lib/moves";
 
@@ -52,54 +52,8 @@ export function AmountField({ value, onChange, max6, label = "Amount", autoFocus
  * own words ("Top up at least $5.00.").
  */
 export function useQuote(kind: "deposit" | "sldeposit" | "topup" | "withdraw" | "send" | "solsend" | "nisend" | "pmdeposit" | "pmwithdraw" | "ptdeposit" | "ptwithdraw" | "dvdeposit" | "dvwithdraw" | "ocdeposit" | "ocwithdraw", amount: string, network?: Network, to?: string, asset?: string) {
-  const { api } = useBunker();
-  const [quote, setQuote] = useState<Quote | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [errorKind, setErrorKind] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const seq = useRef(0);
-  const lastKey = useRef("");
-  const [again, setAgain] = useState(0);
-
-  useEffect(() => {
-    const a = typed6(amount);
-    const mine = ++seq.current;
-    // A new amount clears the old answer; a refresh of the same one keeps it on screen until the new one lands.
-    const key = `${kind}:${amount}:${network ?? ""}:${to ?? ""}:${asset ?? ""}`;
-    if (key !== lastKey.current) {
-      lastKey.current = key;
-      setQuote(null);
-      setError(null);
-      setErrorKind(null);
-    }
-    if (!a) { setLoading(false); return; }
-    setLoading(true);
-    const t = setTimeout(async () => {
-      try {
-        const q = await api<Quote>("/api/quote", { body: { kind, amount: unitsToDecimal(a, 6), network, to, asset } });
-        if (mine === seq.current) { setQuote(q); setError(null); setErrorKind(null); }
-      } catch (e) {
-        if (mine === seq.current) {
-          setError(e instanceof Error ? e.message : "Couldn't price this. Try again.");
-          setErrorKind(e instanceof ApiError ? e.kind ?? null : null);
-        }
-      } finally {
-        if (mine === seq.current) setLoading(false);
-      }
-    }, 450);
-    return () => clearTimeout(t);
-  }, [api, kind, amount, network, to, asset, again]);
-
-  // Fees move: a quote on screen for a while is read again.
-  useEffect(() => {
-    if (!quote) return;
-    const t = setTimeout(() => setAgain((n) => n + 1), 30_000);
-    return () => clearTimeout(t);
-  }, [quote]);
-
-  /** What the action button says while the quote refuses. */
-  const blocked = error ? (errorKind === "unavailable" ? "Not available right now" : errorKind === "address" ? "Check the address" : errorKind === "amount" ? "Change the amount" : "Try again in a moment") : null;
-  return { quote, error, loading, blocked };
+  const value = typed6(amount);
+  return useLiveQuote<Quote>("/api/quote", value ? { kind, amount: unitsToDecimal(value, 6), network, to, asset } : null);
 }
 
 /** The fees, one line each, then what lands. */
@@ -107,6 +61,7 @@ export function QuoteFacts({ quote, landsLabel }: { quote: Quote; landsLabel: st
   return (
     <div className="quote">
       <dl className="facts">
+        {quote.debit6 !== quote.amount6 ? <FactRow label="Total debit" value={usd6(quote.debit6)} /> : null}
         {quote.parts.map((p) => (
           <FactRow key={p.label} label={p.label} value={usd6(p.amount6)} />
         ))}

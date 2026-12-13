@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OC_POPULAR, SOL_NATIVE, isOcChain, sameToken, type OcChain, type OcHolding } from "@/lib/oc";
 import { SPOT_RANGES, isChartStyle, type ChartStyle, type SpotRange } from "@/lib/spot";
+import { useGuest } from "@/components/shell/guest";
+import { cx } from "@/lib/cx";
 import { OcChart } from "./OcChart";
 import { OcAccount, OcHoldings } from "./OcHoldings";
 import type { OcPick } from "./OcPicker";
@@ -53,6 +55,8 @@ function useRemembered(): [OcPick, (t: OcPick) => void, SpotRange, (r: SpotRange
  * nowhere.
  */
 export function OcTerminal() {
+  // A visitor holds nothing here: the chart and the ticket, which asks them to sign in to trade.
+  const guest = useGuest();
   const { account, error } = useOcAccount();
   const [pick, setPick, range, setRange, style, setStyle] = useRemembered();
   const [side, setSide] = useState<"buy" | "sell">("buy");
@@ -93,15 +97,15 @@ export function OcTerminal() {
   }, []);
 
   return (
-    <div className="sp oc">
+    <div className={cx("sp oc", guest && "is-guest")}>
       <div className="sp-main">
         <OcChart pick={shown} listing={token ? listing : null} error={tokenError} holding={holding} range={range} onRange={setRange} style={style} onStyle={setStyle} />
-        <OcHoldings account={shownAccount} error={error} picked={pick} onPick={pickHeld} />
+        {guest ? null : <OcHoldings account={shownAccount} error={error} picked={pick} onPick={pickHeld} />}
       </div>
       <div className="sp-side">
         <OcTicket side={side} onSide={setSide} pick={shown} token={token} account={shownAccount} onPick={pickToken} slippage={slippage} onSlippage={setSlippage} inputRef={input} />
-        <OcAccount account={shownAccount} error={error} />
-        <OcTrades logo={logo} />
+        {guest ? null : <OcAccount account={shownAccount} error={error} />}
+        {guest ? null : <OcTrades logo={logo} />}
       </div>
     </div>
   );

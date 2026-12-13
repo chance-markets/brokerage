@@ -9,7 +9,7 @@
 
 <p align="center">
   A team of AI agents for your money. They dig into markets, trade with you,<br>
-  and ask before anything moves. They think with the AI plan you already pay for.
+  and follow the permissions you set. They can use the AI plan you already pay for.
 </p>
 
 <p align="center">
@@ -25,9 +25,9 @@
 ## What it does
 
 - **A team that works for you.** Chief runs your desk, Scout researches, Trader places trades and Strategist turns a view into a set of trades. Make your own, or put a few in one room.
-- **Your AI, not credits.** Agents run on Claude Code, Codex, Grok or Kimi, signed in with your own account.
-- **Every market in one place.** Perps, predictions, options and spot, with the same balance, agents and chats as on the web.
-- **Nothing moves without you.** Agents ask for your yes before a trade or a transfer, inside limits you set for each one.
+- **Use your AI plan.** Connect Claude Code, Codex, Grok or Kimi with your own account.
+- **Explore before you sign in.** Browse Perps, Predictions, Options and Spot. Link an account to see your balance, search your history and trade.
+- **Choose what agents can do.** Ask first requires approval. Full access allows eligible trades to run automatically. Sends out of your Brokerage account always require approval. You can set dollar limits per agent.
 - **Your own tools.** Connect Coinbase, Robinhood, CoinGecko, CoinMarketCap or any MCP server, and watch agents research in a browser you can stop.
 
 <p align="center">
@@ -47,6 +47,23 @@ bun run dev
 ```
 
 That opens the app. `bun run dist:mac` makes your own copy of it in `release/`.
+
+## Connecting your account
+
+Approve the link in your browser. A linked computer can trade and move money from your account.
+Revoke a lost device in Settings. Local custom agents keep their limits and access restrictions when
+imported. Enable Full access after signing in if you want an agent to trade on its own.
+
+If an import is interrupted, the local team stays on the computer. Reopen the app with the same account
+to retry. If the team or rooms are full, free space in the account first.
+
+## Development checks
+
+```bash
+bun run typecheck
+bun run test
+bun run build
+```
 
 ## Privacy
 

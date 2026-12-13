@@ -5,7 +5,6 @@ import { IconNext } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { unitsToDecimal } from "@/lib/format";
-import type { MoveView } from "@/lib/moves";
 import { formatOut, type NearDestination } from "@/lib/near/chains";
 import { AmountField, typed6, usd6, useQuote } from "./money";
 import { CoinPicker, TokenOnChain } from "./NearDeposit";
@@ -71,9 +70,9 @@ function NearSendForm({ open, destinations, onStarted }: { open: boolean; destin
     setBusy(true);
     setErr(null);
     try {
-      const r = await b.api<{ move: MoveView }>("/api/moves", { body: { kind: "nisend", asset: dest.assetId, to: target, amount: unitsToDecimal(a, 6) } });
-      b.track(r.move);
-      onStarted(r.move.id);
+      const move = await b.submitMove(b.wallet, { kind: "nisend", asset: dest.assetId, to: target, amount: unitsToDecimal(a, 6) });
+      b.track(move);
+      onStarted(move.id);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't start this. Try again.");
     } finally {
