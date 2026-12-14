@@ -4,6 +4,7 @@ import Link from "next/link";
 import { IconNext } from "@/components/kit/house-icons";
 import { Wordmark } from "@/components/kit/Marks";
 import type { PublicProfile } from "@/lib/profile";
+import { ProfileBadges } from "./Achievements";
 import { Cover } from "./Avatar";
 import { VipBadge } from "./Vip";
 
@@ -45,6 +46,9 @@ export function Brand() {
 export function PublicCard({ profile }: { profile: PublicProfile }) {
   return <article className="public-island" aria-label="Chance profile">
     <Brand />
-    <div className="profile-public"><ProfileBio profile={profile}/></div>
+    <div className="profile-public">
+      <ProfileBio profile={profile}/>
+      <ProfileBadges badges={profile.badges}/>
+    </div>
   </article>;
 }

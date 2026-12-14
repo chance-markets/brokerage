@@ -155,7 +155,8 @@ export interface ToolCall {
   summary?: string;
   usd?: number | null;
   /** Server-side constraints from the approved quote. Never supplied by the model. */
-  terms?: { maxDebit6: string; bonusStars?: number } | { least: string; slippageBps: number };
+  terms?: { maxDebit6: string; bonusStars?: number; chance?: { username: string; recipientKey: string; wallet: string; amount: string } }
+    | { least: string; slippageBps: number };
   decision: Decision;
   state: "pending" | "running" | "done" | "refused" | "denied";
   /** What came back, in plain words (the model reads it too). */

@@ -4,6 +4,8 @@ import { useId, useState, type ReactNode } from "react";
 import { IconCheck, IconDown } from "@/components/kit/house-icons";
 import { Skeleton } from "@/components/kit/Skeleton";
 import { useLiveQuote } from "./useLiveQuote";
+import { useBunker } from "@/components/providers/BunkerProvider";
+import type { MoveOrder } from "@/lib/submitMove";
 import { formatAsset, parseUnits, unitsToDecimal } from "@/lib/format";
 import type { Network, Quote } from "@/lib/moves";
 
@@ -18,16 +20,17 @@ export const typed6 = (s: string): bigint | null => {
 };
 
 /** Dollars first, big. `max` puts the most that can move into the field. */
-export function AmountField({ value, onChange, max6, label = "Amount", autoFocus }: {
+export function AmountField({ value, onChange, max6, available6, label = "Amount", autoFocus }: {
   value: string;
   onChange: (v: string) => void;
   max6?: bigint | null;
+  available6?: bigint | null;
   label?: string;
   autoFocus?: boolean;
 }) {
   return (
     <label className="field">
-      <span className="field-label">{label}</span>
+      <span className="field-label">{label}{available6 != null && <span className="amount-available">{usd6(available6)} available</span>}</span>
       <span className="money">
         <span aria-hidden>$</span>
         <input
@@ -45,6 +48,28 @@ export function AmountField({ value, onChange, max6, label = "Amount", autoFocus
       </span>
     </label>
   );
+}
+
+/** The submit every send form shares: start the move, follow it. */
+export function useStart(onStarted: (id: string) => void, quote: Quote | null) {
+  const b = useBunker();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const start = async (body: MoveOrder) => {
+    if (busy || !quote) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const move = await b.submitMove(b.wallet, { ...body, maxDebit6: quote.debit6 });
+      b.track(move);
+      onStarted(move.id);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't start this. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, err, setErr, start };
 }
 
 /**

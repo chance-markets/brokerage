@@ -82,6 +82,7 @@ function Inputs({ rows }: { rows: [string, string][] }) {
 /** A call waiting for the owner's yes: who asks, what it does, what goes in, and Allow or Deny. */
 function Approve({ call, who, onAnswer }: { call: CallView; who: { name: string; look: Look | null }; onAnswer: (yes: boolean) => void }) {
   const [busy, setBusy] = useState<"yes" | "no" | null>(null);
+  const [recipientConfirmed, setRecipientConfirmed] = useState(false);
   // An outside service's call shows everything it sends, open from the start.
   const [open, setOpen] = useState(!!call.source);
   const ref = useRise<HTMLDivElement>(useContext(Arriving), CARD);
@@ -112,7 +113,9 @@ function Approve({ call, who, onAnswer }: { call: CallView; who: { name: string;
         </>
       ) : null}
       <div className="approve-actions">
-        {sending || call.hold
+        {call.name === "send_chance" && !recipientConfirmed
+          ? <button type="button" className="pill pill-ink" disabled={!!busy} onClick={() => setRecipientConfirmed(true)}>Confirm recipient</button>
+          : sending || call.hold
           ? <HoldButton label={sending ? "Hold to send" : "Hold to allow"} onDone={() => go(true)} />
           : <button type="button" className="pill pill-ink" onClick={() => go(true)} aria-busy={busy === "yes" || undefined}>{busy === "yes" ? <span className="spin" aria-hidden /> : null}Allow</button>}
         <button type="button" className="text-action" onClick={() => go(false)} disabled={!!busy}>Deny</button>

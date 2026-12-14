@@ -1,21 +1,14 @@
 "use client";
 
 import { ScreenSwap } from "@/components/kit/motion";
-import { startTransition, useState, type CSSProperties } from "react";
+import { startTransition, useState } from "react";
 import { IconBack, IconCheck, IconLock } from "@/components/kit/house-icons";
 import { StarMark } from "@/components/kit/ChanceMark";
 import { Dialog } from "@/components/kit/Dialog";
+import { profileRanks as levels, rankStyle as palette } from "@/lib/profile-ranks";
 import type { MyProfile } from "@/lib/profile";
 import { ProfilePuff } from "./Avatar";
 import { Heading } from "./Common";
-
-const levels = [
-  ["Standard", "#6b6b72", "#d9d9db"], ["Copper", "#925736", "#f1bd9b"], ["Silver", "#485768", "#c1d5e9"],
-  ["Gold", "#905511", "#ffcf70"], ["Jade", "#006047", "#83e2c6"], ["Aquamarine", "#125f92", "#90d8fe"],
-  ["Sapphire", "#2849b8", "#97baff"], ["Amethyst", "#6744a2", "#cdadff"], ["Ruby", "#9f2d46", "#ffb5a7"],
-  ["Pearl", "#57549a", "#dbd3ff"], ["Onyx", "#79501c", "#fdd28a"],
-];
-const palette = (n: number) => ({ "--tint": levels[n][1], "--gem": levels[n][2] } as CSSProperties);
 
 export function Medal({ level }: { level: number }) {
   return level ? <img className="medal" alt="" draggable={false} src={"/vip/vip" + level + ".svg"} /> : null;
