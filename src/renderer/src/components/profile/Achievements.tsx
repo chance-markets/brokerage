@@ -6,19 +6,21 @@ import { Dialog } from "@/components/kit/Dialog";
 import { StarMark } from "@/components/kit/ChanceMark";
 import { IconCheck, IconLock, IconNext } from "@/components/kit/house-icons";
 import { useToast } from "@/components/providers/ToastProvider";
-import { achievements, badgeLabel, badgeLimit, badgeProgress, goalLabel, rankName, type Achievement, type Badge, type BadgeId } from "@/lib/achievements";
+import {
+  achievements, badgeAmount, badgeGroups, badgeLabel, badgeLimit, badgeProgress, badgeTally, goalLabel, rankName,
+  type Achievement, type Badge, type BadgeId,
+} from "@/lib/achievements";
 import type { MyProfile } from "@/lib/profile";
 import { rankStyle } from "@/lib/profile-ranks";
 import { BadgeArt } from "./BadgeArt";
 import { Heading, Summary } from "./Common";
 import { useProfile } from "./ProfileProvider";
 
-const count = (n: number) => n.toLocaleString("en-US");
 const earned = (items: Achievement[]) => items.filter((item) => item.rank).length + " of " + items.length;
 
 function MedalFan() {
   return <span className="medal-fan" aria-hidden="true">
-    <BadgeArt id="explorer" rank={3}/><BadgeArt id="voice" rank={6}/><BadgeArt id="collector" rank={7}/>
+    <BadgeArt id="volume" rank={3}/><BadgeArt id="trader" rank={6}/><BadgeArt id="collector" rank={7}/>
     <StarMark size={14}/><StarMark size={9}/>
   </span>;
 }
@@ -71,7 +73,7 @@ export function ProfileBadges({ badges = [], items, showAll }: {
 function BadgeStage({ badge, preview }: { badge: Badge; preview?: boolean }) {
   return <div className="badge-stage" style={rankStyle(badge.rank)} aria-live="polite">
     <BadgeArt {...badge}/>
-    <span>{rankName(badge.rank)}{preview && " preview"}</span>
+    <span>{rankName(badge.rank)}{preview && " preview · " + goalLabel(badge.id, achievements[badge.id].goals[badge.rank - 1])}</span>
   </div>;
 }
 
@@ -96,9 +98,13 @@ function BadgeDetails({ item, pins, open, close }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<number | null>(null);
-  const { id, rank, value } = item;
+  const { id, rank } = item;
   const { name, detail, goals } = achievements[id];
-  const next = goals[rank];
+  const lowest = id === "versatile" && profile && !profile.pending && profile.achievements.filter((other) =>
+    ["spot", "perps", "predictions"].includes(other.id) && other.value === item.value);
+  const line = lowest && lowest.length === 1
+    ? `Reach the target in all three markets. Your lowest volume is in ${achievements[lowest[0].id].name}.`
+    : detail;
   const picked = preview ?? (rank || 1);
   const pinned = pins.some((pin) => pin.id === id);
   const replace = !pinned && pins.length === badgeLimit;
@@ -127,11 +133,11 @@ function BadgeDetails({ item, pins, open, close }: {
     }
   }
 
-  return <Dialog open={open} onClose={() => { if (!saving) dismiss(); }} title={name} line={detail} className="badge-dialog chance-profile">
+  return <Dialog open={open} onClose={() => { if (!saving) dismiss(); }} title={name} line={line} className="badge-dialog chance-profile">
     <BadgeStage badge={{ id, rank: picked }} preview={picked !== rank}/>
     <div className="badge-progress" style={rankStyle(rank || 1)}>
       <div className="hrow">
-        <span>{next ? count(value) + " / " : ""}{goalLabel(id, next ?? value)}</span>
+        <span>{badgeTally(item)}</span>
         <strong>{progressLabel(item)}</strong>
       </div>
       <Progress item={item}/>
@@ -142,7 +148,7 @@ function BadgeDetails({ item, pins, open, close }: {
         {goals.map((goal, i) => <button key={goal} aria-pressed={picked === i + 1} onClick={() => setPreview(i + 1)}
           aria-label={`${rankName(i + 1)} · ${goalLabel(id, goal)}${rank > i ? " · Earned" : ""}`}>
           <BadgeArt id={id} rank={i + 1}/>
-          <span>{rankName(i + 1)}<small>{rank > i && <IconCheck size={12}/>}{count(goal)}</small></span>
+          <span>{rankName(i + 1)}<small>{rank > i && <IconCheck size={12}/>}{badgeAmount(id, goal, true)}</small></span>
         </button>)}
       </div>
     </div>
@@ -164,6 +170,29 @@ function BadgeDetails({ item, pins, open, close }: {
       </div>}
     {error && <p className="form-error" role="alert">{error}</p>}
   </Dialog>;
+}
+
+function BadgeTile({ item, pinned, pick }: { item: Achievement; pinned: boolean; pick: (id: BadgeId) => void }) {
+  const { id, rank } = item;
+  const { name, goals, unit } = achievements[id];
+  const next = goals[rank];
+  let label = progressLabel(item);
+  if (unit === "USD" && next && item.value > 0) {
+    label = badgeAmount(id, item.value, true) + " / " + badgeAmount(id, next, true);
+  } else if (!rank) {
+    label = goalLabel(id, goals[0]);
+    if (unit === "USD" && id !== "versatile") label += id === "stars" ? " paid" : " volume";
+  }
+  const description = item.value ? badgeTally(item) + " · " + progressLabel(item) : label;
+  return <button className={"badge-tile" + (!rank ? " locked" : "")} style={rankStyle(rank)} aria-haspopup="dialog"
+    onClick={() => pick(id)} aria-label={badgeLabel(item) + " · " + description + (pinned ? " · Pinned" : "")}>
+    {pinned && <Pin size={15} fill="currentColor" className="pin-mark" aria-hidden="true"/>}
+    <BadgeArt {...item}/>
+    <span className="txt-main">{name}</span>
+    <span className="rank-label">{!rank && <IconLock size={13}/>}{rankName(rank)}</span>
+    <Progress item={item}/>
+    <span className="mini">{label}</span>
+  </button>;
 }
 
 export function Achievements({ profile, back, setup }: {
@@ -189,29 +218,21 @@ export function Achievements({ profile, back, setup }: {
         <MedalFan/>
       </div>}
     </div>
-    <div className="hrow collection-heading">
-      <h2 className="subheading">Your collection</h2><span className="mini">{earned(items)} earned</span>
-    </div>
     {(profile.pending || error) && <p className="pending" role="status">Showing the last available stats. <button onClick={reload}>Refresh</button></p>}
-    <div className="badge-grid">
-      {items.map((item) => {
-        const { id, rank } = item;
-        const pinned = pins.some((pin) => pin.id === id);
-        const label = rank ? progressLabel(item) : goalLabel(id, achievements[id].goals[0]);
-        return <button key={id} className={"badge-tile" + (!rank ? " locked" : "")} style={rankStyle(rank)}
-          onClick={() => pick(id)} aria-label={badgeLabel(item) + " · " + label + (pinned ? " · Pinned" : "")}>
-          {pinned && <Pin size={15} fill="currentColor" className="pin-mark" aria-hidden="true"/>}
-          <BadgeArt {...item}/>
-          <span className="txt-main">{achievements[id].name}</span>
-          <span className="rank-label">{!rank && <IconLock size={13}/>}{rankName(rank)}</span>
-          <Progress item={item}/>
-          <span className="mini">{label}</span>
-        </button>;
-      })}
-    </div>
+    {badgeGroups.map(({ name, ids }) => {
+      const group = ids.flatMap((id) => items.find((item) => item.id === id) ?? []);
+      return group.length > 0 && <section key={name}>
+        <div className="hrow collection-heading">
+          <h2 className="subheading">{name}</h2><span className="mini">{earned(group)} earned</span>
+        </div>
+        <div className="badge-grid">
+          {group.map((item) => <BadgeTile key={item.id} item={item} pick={pick} pinned={pins.some((pin) => pin.id === item.id)}/>)}
+        </div>
+      </section>;
+    })}
     {selected && <BadgeDetails key={selected.id} item={selected} pins={pins} open={open} close={close}/>}
     <Dialog open={info} onClose={() => setInfo(false)} title="How achievements work"
-      line={`Each badge follows the VIP ranks from Copper to Onyx. Three-step badges stop at Gold. Your bar measures progress from the last milestone to the next. Ranks never expire. Pin up to ${badgeLimit} badges to show their current ranks on your profile. Only you can see your progress.`}>
+      line="Each trade counts toward total volume and its own market. Most badges go from Copper to Onyx. Signature, Explorer and Connector stop at Gold. Ranks never expire and are separate from VIP. Only you can see your progress between ranks.">
       <button className="pill pill-ink pill-lg" onClick={() => setInfo(false)}>Got it</button>
     </Dialog>
   </>;

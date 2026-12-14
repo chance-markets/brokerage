@@ -68,9 +68,10 @@ const CREDITS = {
 };
 
 // Session-only, like the other stand-in data. These codes are never valid invitations on Chance.
+const volumes = { spot: 20_000, perps: 800_000, predictions: 4_250 };
 const profile = {
   nickname: "", username: "", public: false, avatar: null, level: 8, progress: 62, pending: false,
-  stats: { trades: 1284, volume: 824250, messages: 2415, agents: agents.length },
+  stats: { trades: 1284, volume: volumes.spot + volumes.perps + volumes.predictions, messages: 2415, agents: agents.length },
   invites: [1, 2, 3].map((i) => ({ code: "example-invite-" + i, used: false })),
 };
 const available = (name: string) => /^[a-z0-9_]{3,20}$/.test(name) && name !== "chance";
@@ -81,6 +82,7 @@ function profileView(change: Record<string, unknown> = {}) {
   const next = { ...profile };
   for (const key of ["nickname", "username", "avatar", "public"]) if (key in change) Object.assign(next, { [key]: change[key] });
   const values = {
+    ...volumes, volume: next.stats.volume, versatile: Math.min(...Object.values(volumes)), stars: 0,
     signature: Math.max(details, [next.nickname, next.username, next.avatar].filter(Boolean).length),
     voice: next.stats.messages, veteran: 120, builder: agents.filter((a) => !a.starter).length,
     host: 0, connector: 0, trader: next.stats.trades, explorer: 3,

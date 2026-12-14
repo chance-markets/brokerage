@@ -64,5 +64,8 @@ export function usernameIssue(username: string) {
 }
 
 export const defaultIdentity: Identity = { nickname: "", username: "", avatar: null };
+export const badgeVersion = "2";
+export const profileApi = "/api/profile?badges=" + badgeVersion;
+export const publicProfileApi = (username: string) => "/api/profile/public/" + encodeURIComponent(username) + "?badges=" + badgeVersion;
 export const profilePath = (username: string) => "/@" + username;
 export const invitePath = (code: string) => "/i/" + code;

@@ -25,13 +25,16 @@ describe("the stand-in server", () => {
 
   it("keeps the owner's badge pins in order and rejects locked, duplicate and forged ranks", async () => {
     const pin = (pinned: unknown) => mockRequest("/api/profile", "PATCH", { pinned }, T);
-    const badges = [{ id: "trader", rank: 10 }, { id: "voice", rank: 8 }];
-    expect((await pin(["trader", "voice"])).json).toMatchObject({ badges });
+    const badges = [{ id: "trader", rank: 5 }, { id: "voice", rank: 5 }, { id: "perps", rank: 4 }];
+    expect((await pin(["trader", "voice", "perps"])).json).toMatchObject({ badges });
     for (const invalid of [["connector"], ["voice", "voice"], ["unknown"], ["voice", "trader", "veteran", "collector"], badges]) {
       expect((await pin(invalid)).status).toBe(400);
     }
-    expect((await mockRequest("/api/profile?quick=1", "GET", undefined, T)).json).toMatchObject({
-      badges, achievements: expect.arrayContaining([{ id: "voice", value: 2415, rank: 8 }]),
+    expect((await mockRequest("/api/profile?badges=2&quick=1", "GET", undefined, T)).json).toMatchObject({
+      badges, achievements: expect.arrayContaining([
+        { id: "voice", value: 2415, rank: 5 }, { id: "volume", value: 824250, rank: 5 },
+        { id: "versatile", value: 4250, rank: 3 }, { id: "stars", value: 0, rank: 0 },
+      ]),
     });
     expect((await pin([])).json).toMatchObject({ badges: [] });
   });
