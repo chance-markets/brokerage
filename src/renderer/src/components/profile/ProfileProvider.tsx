@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useBunker } from "@/components/providers/BunkerProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { badgeLabel } from "@/lib/achievements";
-import type { MyProfile, ProfileSettings } from "@/lib/profile";
+import { profileApi, type MyProfile, type ProfileSettings } from "@/lib/profile";
 import { BadgeArt } from "./BadgeArt";
 
 interface ProfileContext {
@@ -55,7 +55,7 @@ export function ProfileProvider({ children, enabled = true, siteOrigin }: { chil
   const reload = useCallback((quick = false) => {
     if (!enabled || status !== "ready" || writing.current) return;
     const seq = ++serial.current;
-    api<MyProfile>("/api/profile" + (quick ? "?quick=1" : "")).then((value) => {
+    api<MyProfile>(profileApi + (quick ? "&quick=1" : "")).then((value) => {
       if (seq !== serial.current) return;
       setProfile(value);
       setError(null);
@@ -83,7 +83,7 @@ export function ProfileProvider({ children, enabled = true, siteOrigin }: { chil
     writing.current = true;
     serial.current++;
     try {
-      const updated = await api<MyProfile>("/api/profile", { method: "PATCH", body: change });
+      const updated = await api<MyProfile>(profileApi, { method: "PATCH", body: change });
       setProfile(updated);
       setError(null);
     } finally { writing.current = false; }

@@ -2330,6 +2330,9 @@
 .chance-profile .collection-heading {
   margin: 24px 0 12px;
 }
+.chance-profile .pin-case + .pending {
+  margin: 14px 0 0;
+}
 .chance-profile .badge-grid,
 .chance-profile .badge-ranks {
   display: grid;
@@ -2405,7 +2408,9 @@
   gap: 16px;
 }
 .chance-profile .badge-stage {
-  padding: 10px 0 14px;
+  padding: 10px 12px 14px;
+  text-align: center;
+  text-wrap: balance;
   gap: 2px;
   justify-items: center;
   color: var(--gem);
@@ -2546,14 +2551,14 @@
     width: 92px;
   }
 }
-@container badge (max-width: 366px) {
+@container badge (max-width: 415px) {
   .chance-profile .badge-ranks.full-path {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .chance-profile .badge-ranks.full-path button {
     flex-direction: row;
     text-align: left;
-    padding: 4px 8px;
+    padding: 4px clamp(4px, 2cqi, 8px);
     gap: 6px;
     font-size: 13px;
   }
