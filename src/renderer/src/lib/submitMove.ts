@@ -5,6 +5,7 @@ import type { OcChain } from "./oc";
 export type MoveOrder = { amount: string; maxDebit6?: string } & (
   | { kind: "topup" | "withdraw" | "pmdeposit" | "pmwithdraw" | "ptdeposit" | "ptwithdraw" | "dvdeposit" | "dvwithdraw" }
   | { kind: "solsend"; to: string }
+  | { kind: "chancesend"; username: string; recipientKey: string; maxDebit6: string }
   | { kind: "send"; to: string; network: Network }
   | { kind: "nisend"; asset: string; to: string }
   | { kind: "nideposit"; asset: string; refund?: string }

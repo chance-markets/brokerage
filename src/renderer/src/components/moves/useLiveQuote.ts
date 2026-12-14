@@ -38,5 +38,5 @@ export function useLiveQuote<T>(path: string, order: object | null, interval = 3
   const error = result?.error ?? null;
   const blocked = !error ? null : result?.kind === "unavailable" ? "Not available right now"
     : result?.kind === "address" ? "Check the address" : result?.kind === "amount" ? "Change the amount" : "Try again in a moment";
-  return { quote: result?.quote ?? null, error, blocked, loading: !!key && !result };
+  return { quote: result?.quote ?? null, error, kind: result?.kind, blocked, loading: !!key && !result };
 }

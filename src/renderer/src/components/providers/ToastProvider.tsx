@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { IconClose } from "@/components/kit/house-icons";
 import { Puff, type Who } from "@/components/kit/Puff";
 
-export interface ToastInput { who?: Who; pose?: string; title: string; body?: string }
+export interface ToastInput { who?: Who; pose?: string; mark?: ReactNode; title: string; body?: string }
 type Toast = ToastInput & { id: number };
 
 const Ctx = createContext<((t: ToastInput) => void) | null>(null);
@@ -29,7 +29,7 @@ function ToastItem({ toast, remove }: { toast: Toast; remove: (id: number) => vo
 
   return (
     <div className={`toast toast-in${leaving ? " is-leaving" : ""}`} inert={leaving}>
-      <Puff who={!who || who === "privacy" ? "guide" : who} pose={pose} size={40} />
+      {toast.mark ?? <Puff who={!who || who === "privacy" ? "guide" : who} pose={pose} size={40} />}
       <span className="toast-copy">
         <b>{title}</b>
         {body && <span>{body}</span>}

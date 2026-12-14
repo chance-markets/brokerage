@@ -16,10 +16,11 @@ import { ApiError, useBunker } from "@/components/providers/BunkerProvider";
 import { usePerps } from "@/components/providers/PerpsProvider";
 import { formatUsd, shortAddress, unitsToDecimal } from "@/lib/format";
 import { GAS_COIN, NETWORK_NAMES, isActive, moveTitle, type MoveView, type Network, type Quote } from "@/lib/moves";
-import type { MoveOrder } from "@/lib/submitMove";
+import { ChanceMark } from "@/components/kit/ChanceMark";
+import { ChanceSend, type ChanceReview } from "./ChanceSend";
 import { useReceipt } from "./useReceipt";
 import { Journey, MoveSums } from "./Journey";
-import { AmountField, NetworkPicker, QuoteFacts, typed6, usd6, useQuote } from "./money";
+import { AmountField, NetworkPicker, QuoteFacts, typed6, usd6, useQuote, useStart } from "./money";
 import { NearDeposit, NearDepositBox, NearSums } from "./NearDeposit";
 import { NearSend } from "./NearSend";
 import SolanaDeposit from "./SolanaDeposit";
@@ -326,50 +327,38 @@ function EvmDeposit({ open, onStarted }: { open: boolean; onStarted: (id: string
 
 /* ── Send: out of the balance, to anyone on Solana or on an EVM network, or as any coin anywhere through NEAR Intents ── */
 
-type SendTo = "solana" | "evm" | "near";
+type SendTo = "chance" | "solana" | "evm" | "near";
 const SEND_TO: TabOption<SendTo>[] = [
-  { value: "solana", label: <span className="tab-mark"><NetworkMark chain="solana" size={18} />Solana</span> },
-  { value: "evm", label: <span className="tab-mark"><ChainMark chain="ethereum" size={18} /><span>EVM<span className="tab-more"> wallet</span></span></span> },
-  { value: "near", label: <span className="tab-mark"><NearIntentsMark size={18} /><span>NEAR<span className="tab-more"> Intents</span></span></span> },
+  { value: "chance", label: <span className="tab-mark"><ChanceMark size={23} className="send-chance-mark" />Chance</span> },
+  { value: "solana", label: <span className="tab-mark"><NetworkMark chain="solana" size={20} />Solana</span> },
+  { value: "evm", label: <span className="tab-mark"><ChainMark chain="ethereum" size={20} />EVM</span> },
+  { value: "near", label: <span className="tab-mark"><NearIntentsMark size={18} />NEAR</span> },
 ];
 
 function SendDialog({ open, onClose, onStarted, onDeposit }: { open: boolean; onClose: () => void; onStarted: (id: string) => void; onDeposit: () => void }) {
   const b = useBunker();
-  const [where, setWhere] = useState<SendTo>("solana");
+  const [where, setWhere] = useState<SendTo>("chance");
+  const [review, setReview] = useState<ChanceReview | null>(null);
+  const empty = b.balance6 === 0n;
+  useEffect(() => {
+    if (!open || empty || review?.wallet !== b.wallet) setReview(null);
+    if (!open) setWhere("chance");
+  }, [open, empty, b.wallet, review]);
+  const current = open && !empty && review?.wallet === b.wallet ? review : null;
+  const title = current ? current.step === "recipient" ? "Confirm recipient" : "Confirm transfer" : "Send";
   return (
-    <Dialog open={open} onClose={onClose} title="Send">
-      {b.balance6 === 0n ? <EmptyBalance onDeposit={onDeposit} onStarted={onStarted} /> : (
+    <Dialog open={open} onClose={onClose} title={title} className="send-dialog">
+      {empty ? <EmptyBalance onDeposit={onDeposit} onStarted={onStarted} /> : (
         <>
-          <Tabs value={where} options={SEND_TO} onChange={setWhere} label="Send to" fill className="send-to" />
-          {where === "evm" ? <EvmSend open={open} onStarted={onStarted} />
+          {!current && <Tabs value={where} options={SEND_TO} onChange={setWhere} label="Send to" fill className="send-to" />}
+          {where === "chance" ? <ChanceSend key={b.wallet} open={open} review={current} onReview={setReview} onStarted={onStarted} />
+            : where === "evm" ? <EvmSend open={open} onStarted={onStarted} />
             : where === "near" ? <NearSend open={open} onStarted={onStarted} />
             : <SolanaSend open={open} onStarted={onStarted} />}
         </>
       )}
     </Dialog>
   );
-}
-
-/** The submit every send form shares: start the move, follow it. */
-function useStart(onStarted: (id: string) => void, quote: Quote | null) {
-  const b = useBunker();
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const start = async (body: MoveOrder) => {
-    if (busy || !quote) return;
-    setBusy(true);
-    setErr(null);
-    try {
-      const move = await b.submitMove(b.wallet, { ...body, maxDebit6: quote.debit6 });
-      b.track(move);
-      onStarted(move.id);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't start this. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, err, setErr, start };
 }
 
 /** To any Solana address: one USDC transfer. */

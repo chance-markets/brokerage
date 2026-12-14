@@ -24,6 +24,7 @@ import TokenSOL from "@web3icons/react/icons/tokens/TokenSOL";
 import TokenUSDC from "@web3icons/react/icons/tokens/TokenUSDC";
 import type { ReactNode, SVGProps } from "react";
 import { cx } from "@/lib/cx";
+import { ChanceMark } from "./ChanceMark";
 import type { Network } from "@/lib/moves";
 import { OC_CHAINS, isOcChain, type OcChain } from "@/lib/oc";
 
@@ -147,6 +148,7 @@ export function WhereMark({ app, tool, source, chain, size = 16 }: { app: string
     case "options": return <DeriveMark size={size} />;
     case "spot": return isOcChain(chain) ? <NetworkMark chain={chain} size={size} /> : null;
     case "wallet":
+      if (tool === "send_chance") return <ChanceMark size={size} className="send-chance-mark" />;
       if (tool === "send_usdc") return <UsdcMark size={size} />;
       if (tool === "send_solana") return <NativeMark chain="solana" size={size} />;
       if (tool === "send_to_another_network") return <NearIntentsMark size={size} />;

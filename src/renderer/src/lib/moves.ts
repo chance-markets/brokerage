@@ -23,6 +23,8 @@ export interface MoveView {
   lands6: string | null;
   network: Network | null;
   to: string | null;
+  /** A transfer to a Chance profile shows the handle at send time. */
+  toUsername?: string;
   /** Only waiting for the person's own wallet to send: nothing has moved yet, so it isn't listed anywhere. */
   awaitingWallet: boolean;
   /** A network fee the move charges, where it has one. */
@@ -98,7 +100,7 @@ export const isActive = (m: MoveView) => (m.status === "running" || m.status ===
 export const isListed = (m: MoveView) => m.status !== "cancelled" && !m.awaitingWallet;
 
 /** What each kind is called, as a person would say it. */
-export function moveTitle(m: Pick<MoveView, "kind" | "network"> & { swap?: MoveView["swap"]; desk?: boolean; pays?: MoveView["pays"]; near?: MoveView["near"]; dest?: MoveView["dest"] }): string {
+export function moveTitle(m: Pick<MoveView, "kind" | "network" | "toUsername"> & { swap?: MoveView["swap"]; desk?: boolean; pays?: MoveView["pays"]; near?: MoveView["near"]; dest?: MoveView["dest"] }): string {
   switch (m.kind) {
     case "deposit": return `Deposit from ${m.network ? NETWORK_NAMES[m.network] : "your wallet"}`;
     case "sldeposit": return "Deposit from Solana";
@@ -106,7 +108,9 @@ export function moveTitle(m: Pick<MoveView, "kind" | "network"> & { swap?: MoveV
     case "topup": return "Add to Hyperliquid";
     case "withdraw": return "Withdraw from Hyperliquid";
     case "send": return `Send to ${m.network ? NETWORK_NAMES[m.network] : "a wallet"}`;
-    case "solsend": return m.pays === "stars" ? "Buy Stars" : m.pays === "machine" ? "24/7 machine" : m.desk ? "Agent desk hosting" : "Send on Solana";
+    case "solsend":
+      if (m.toUsername) return `Send to @${m.toUsername}`;
+      return m.pays === "stars" ? "Buy Stars" : m.pays === "machine" ? "24/7 machine" : m.desk ? "Agent desk hosting" : "Send on Solana";
     case "nisend": return m.dest ? `Send ${m.dest.symbol} on ${m.dest.chainName}` : "Send through NEAR Intents";
     case "pmdeposit": return "Add to Polymarket";
     case "pmwithdraw": return "Withdraw from Polymarket";

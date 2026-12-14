@@ -26,6 +26,7 @@
 - **A team that works for you.** Chief runs your desk, Scout researches, Trader places trades and Strategist turns a view into a set of trades. Make your own, or put a few in one room.
 - **Use your AI plan.** Connect Claude Code, Codex, Grok or Kimi with your own account.
 - **Explore before you sign in.** Browse Perps, Predictions, Options and Spot. Link an account to see your balance, search your history and trade.
+- **Show your achievements.** Open Profile → Badges to see your progress and pin up to three earned badges. Visitors to a public profile can see the pinned ranks. Progress stays private.
 - **Choose what agents can do.** Ask first requires approval. Full access allows eligible trades to run automatically. Sends out of your Brokerage account always require approval. You can set dollar limits per agent.
 - **Your own tools.** Connect Coinbase, Robinhood, CoinGecko, CoinMarketCap or any MCP server, and watch agents research in a browser you can stop.
 
@@ -36,7 +37,7 @@
 
 ## Build it yourself
 
-Chance Brokerage 0.1.11 uses a Tauri 2 host written in Rust.
+Chance Brokerage 0.1.12 uses a Tauri 2 host written in Rust.
 The shared React screens run in the system webview. Vite builds the assets. Installed builds run
 without Node, Bun or a local web server. The bundle identifier is `cc.chance.brokerage.tauri`.
 

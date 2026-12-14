@@ -1,3 +1,5 @@
+import type { Achievement, Badge, BadgeId } from "./achievements";
+
 /** Public fields are deliberately separate from account, invitation and progress data. */
 export interface PuffAvatar {
   puff: number;
@@ -16,16 +18,19 @@ export interface Identity {
 
 export interface ProfileSettings extends Identity {
   public: boolean;
+  pinned?: BadgeId[];
 }
 
 export interface PublicProfile extends Identity {
   level: number;
+  badges?: Badge[];
   stats: { trades: number; volume: number; agents: number; messages: number };
 }
 
 export interface MyProfile extends PublicProfile {
   public: boolean;
   progress: number;
+  achievements: Achievement[];
   invites: { code: string; used: boolean }[];
   /** A venue timed out. The last confirmed totals are still available. */
   pending: boolean;

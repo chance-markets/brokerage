@@ -23,6 +23,19 @@ describe("the stand-in server", () => {
     ] } });
   });
 
+  it("keeps the owner's badge pins in order and rejects locked, duplicate and forged ranks", async () => {
+    const pin = (pinned: unknown) => mockRequest("/api/profile", "PATCH", { pinned }, T);
+    const badges = [{ id: "trader", rank: 10 }, { id: "voice", rank: 8 }];
+    expect((await pin(["trader", "voice"])).json).toMatchObject({ badges });
+    for (const invalid of [["connector"], ["voice", "voice"], ["unknown"], ["voice", "trader", "veteran", "collector"], badges]) {
+      expect((await pin(invalid)).status).toBe(400);
+    }
+    expect((await mockRequest("/api/profile?quick=1", "GET", undefined, T)).json).toMatchObject({
+      badges, achievements: expect.arrayContaining([{ id: "voice", value: 2415, rank: 8 }]),
+    });
+    expect((await pin([])).json).toMatchObject({ badges: [] });
+  });
+
   it("links a computer only with the device's own secret", async () => {
     const start = await mockRequest("/api/desktop/link", "POST", { name: "test" });
     expect(start.status).toBe(201);

@@ -4,6 +4,7 @@
  * made-up account and team. Nothing it says is real, and nothing reaches Brokerage while it's on.
  */
 import { publicMarketRead } from "../src/shared/harness/markets";
+import { achievements, badgeIds, badgeLimit, isBadgeId, type BadgeId } from "../src/renderer/src/lib/achievements";
 import { randomUUID } from "node:crypto";
 import type { CallAnswer, HeldWait, LinkPoll, LinkStart, RunnerJob, RunSpec, TurnBody } from "../src/shared/contract";
 import type { AgentView, CallView, ImproveView, LessonView, ListingView, MessageView } from "../src/shared/views";
@@ -73,6 +74,31 @@ const profile = {
   invites: [1, 2, 3].map((i) => ({ code: "example-invite-" + i, used: false })),
 };
 const available = (name: string) => /^[a-z0-9_]{3,20}$/.test(name) && name !== "chance";
+let pins: BadgeId[] = [];
+let details = 0;
+
+function profileView(change: Record<string, unknown> = {}) {
+  const next = { ...profile };
+  for (const key of ["nickname", "username", "avatar", "public"]) if (key in change) Object.assign(next, { [key]: change[key] });
+  const values = {
+    signature: Math.max(details, [next.nickname, next.username, next.avatar].filter(Boolean).length),
+    voice: next.stats.messages, veteran: 120, builder: agents.filter((a) => !a.starter).length,
+    host: 0, connector: 0, trader: next.stats.trades, explorer: 3,
+  };
+  const score = (id: BadgeId, value: number) => ({ id, value, rank: achievements[id].goals.filter((n) => n <= value).length });
+  const items = badgeIds.filter((id) => id !== "collector").map((id) => score(id, values[id]));
+  items.push(score("collector", items.reduce((sum, item) => sum + item.rank, 0)));
+  const ids = "pinned" in change ? change.pinned : pins;
+  if (!Array.isArray(ids) || ids.length > badgeLimit || !ids.every(isBadgeId) || new Set(ids).size !== ids.length) {
+    return no(`Choose up to ${badgeLimit} different badges.`);
+  }
+  const badges = ids.map((id) => ({ id, rank: items.find((item) => item.id === id)!.rank }));
+  if (badges.some((badge) => !badge.rank)) return no("You can only pin badges you’ve earned.");
+  pins = ids;
+  details = values.signature;
+  Object.assign(profile, next);
+  return ok({ ...next, achievements: items, badges });
+}
 
 /** The models the stand-in offers, and the one picked (the default). */
 const MODELS = [
@@ -431,10 +457,9 @@ export async function mockRequest(path: string, method: string, body: unknown, t
   if (p === "/api/profile/available" && method === "GET") return ok({ available: available(url.searchParams.get("username") ?? "") });
   if (p === "/api/profile" && method === "PATCH") {
     if (typeof b.username === "string" && !available(b.username)) return no("Choose a different username.", 409);
-    for (const key of ["nickname", "username", "avatar", "public"]) if (key in b) Object.assign(profile, { [key]: b[key] });
-    return ok(profile);
+    return profileView(b);
   }
-  if (p === "/api/profile" && method === "GET") return ok(profile);
+  if (p === "/api/profile" && method === "GET") return profileView();
   if (p === "/api/harness/agents" && method === "GET") return ok({ agents: agents.map(withChats), rooms: [], credits: CREDITS, hosting: { active: false, periodEnd: null, renew: false, paying: null, price: 19 }, improve: { waiting: improve.candidates.length, learned: improve.lessons.length } });
   if (p === "/api/harness/rooms" && method === "GET") return ok({ rooms: [] });
   // Where the agents think: the stand-in keeps the choice for the run; no web chat ever asks this computer for a turn.

@@ -3,7 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useBunker } from "@/components/providers/BunkerProvider";
+import { useToast } from "@/components/providers/ToastProvider";
+import { badgeLabel } from "@/lib/achievements";
 import type { MyProfile, ProfileSettings } from "@/lib/profile";
+import { BadgeArt } from "./BadgeArt";
 
 interface ProfileContext {
   siteOrigin: string;
@@ -30,6 +33,24 @@ export function ProfileProvider({ children, enabled = true, siteOrigin }: { chil
   const [error, setError] = useState<string | null>(null);
   const serial = useRef(0);
   const writing = useRef(false);
+  const toast = useToast();
+  const last = useRef<MyProfile["achievements"] | undefined>(undefined);
+
+  // The initial snapshot includes historical awards. Announce only changes during this session.
+  useEffect(() => {
+    const previous = last.current;
+    last.current = profile?.achievements;
+    if (!previous || !profile?.achievements) return;
+    const promotions = profile.achievements.filter(({ id, rank }) => previous.some((item) => item.id === id && item.rank < rank));
+    const first = promotions[0];
+    if (!first) return;
+    const upgrade = previous.find((item) => item.id === first.id)?.rank;
+    toast({
+      mark: <BadgeArt {...first}/>,
+      title: promotions.length > 1 ? promotions.length + " badges advanced" : upgrade ? "Rank up!" : "Badge earned!",
+      body: promotions.map(badgeLabel).join(", "),
+    });
+  }, [profile, toast]);
 
   const reload = useCallback((quick = false) => {
     if (!enabled || status !== "ready" || writing.current) return;
