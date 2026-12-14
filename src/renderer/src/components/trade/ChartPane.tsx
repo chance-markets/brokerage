@@ -65,6 +65,7 @@ export function ChartPane({ switcherOpen, onSwitcher, onPrice }: { switcherOpen:
               coin={m.coin}
               interval={iv}
               pxDecimals={m.pxDecimals}
+              orders={p.account?.orders}
               entry={pos ? { price: pos.entryPx, side: pos.side } : null}
               liquidation={pos?.liquidationPx ?? null}
             />
