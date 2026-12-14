@@ -10,14 +10,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LineStyle, TickMarkType, createChart,
-  type CandlestickData, type HistogramData, type IChartApi, type ISeriesApi, type Time, type UTCTimestamp,
+  type CandlestickData, type HistogramData, type IChartApi, type IPriceLine, type ISeriesApi, type Time, type UTCTimestamp,
 } from "lightweight-charts";
 import { usePerps } from "@/components/providers/PerpsProvider";
 import { useResolvedTheme } from "@/components/providers/ThemeProvider";
 import { INTERVAL_MS } from "@/lib/hl/data";
-import type { Candle, ChartInterval, Side } from "@/lib/hl/types";
+import type { Candle, ChartInterval, PerpOrder, Side } from "@/lib/hl/types";
 import { keep, seen, seenKey } from "@/lib/seen";
 import { fmtPx } from "./format";
+import { orderLevels } from "./orderLevels";
 
 const BARS = 500;
 const FALLBACK_FONT = "system-ui, sans-serif";
@@ -97,6 +98,7 @@ const candleColors = (c: Colors) => ({ upColor: c.up, downColor: c.down, wickUpC
 type ChartState = {
   chart: IChartApi;
   candles: ISeriesApi<"Candlestick">;
+  orderLines: Map<number, IPriceLine>;
   vol: ISeriesApi<"Histogram"> | null;
   colors: Colors;
   /**
@@ -109,12 +111,31 @@ type ChartState = {
   daily: boolean;
 };
 
+// On a tight ladder the chart stacks labels far from their lines. Leave one row (18px) between repeated
+// labels as the price scale changes. Keep every line and let distinct labels like stop loss and limit coexist.
+function spaceOrderLabels({ candles, orderLines }: ChartState) {
+  if (!orderLines.size) return;
+  const height = candles.getPane().getHeight();
+  const last = new Map<string, number>();
+  for (const [price, line] of orderLines) {
+    const y = candles.priceToCoordinate(price);
+    if (y == null) continue;
+    const { title, axisLabelVisible } = line.options();
+    const previous = last.get(title);
+    const show = y >= 0 && y <= height && (previous == null || y - previous >= 18);
+    if (show) last.set(title, y);
+    if (show !== axisLabelVisible) line.applyOptions({ axisLabelVisible: show });
+  }
+}
+
 export interface PriceChartProps {
   /** Exact coin name from the universe ("BTC", "kPEPE"). */
   coin: string;
   interval: ChartInterval;
   /** Decimals to label prices with (PerpMarket.pxDecimals). */
   pxDecimals: number;
+  /** Open orders from this terminal's account. Papertrade shares the chart without them. */
+  orders?: readonly PerpOrder[];
   /** Dashed line at the open position's entry, in the side's colour. */
   entry?: { price: number; side: Side } | null;
   /** A quiet line where the open position would be liquidated. */
@@ -124,7 +145,7 @@ export interface PriceChartProps {
   className?: string;
 }
 
-export function PriceChart({ coin, interval, pxDecimals, entry, liquidation, volume = true, className }: PriceChartProps) {
+export function PriceChart({ coin, interval, pxDecimals, orders, entry, liquidation, volume = true, className }: PriceChartProps) {
   const perps = usePerps();
   // The provider's functions may change identity between renders; the data effect should only follow coin and interval.
   const src = useRef(perps);
@@ -164,8 +185,9 @@ export function PriceChart({ coin, interval, pxDecimals, entry, liquidation, vol
       vol = chart.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
       vol.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     }
-    const state: ChartState = { chart, candles, vol, colors, shift: 0, daily: false };
+    const state: ChartState = { chart, candles, orderLines: new Map(), vol, colors, shift: 0, daily: false };
     stateRef.current = state;
+    candles.attachPrimitive({ updateAllViews: () => spaceOrderLabels(state) });
     chart.applyOptions({
       localization: { timeFormatter: (t: Time) => crossLabel(t, state) },
       timeScale: { tickMarkFormatter: (t: Time, type: TickMarkType) => tickLabel(t, type, state) },
@@ -322,6 +344,31 @@ export function PriceChart({ coin, interval, pxDecimals, entry, liquidation, vol
       if (hasData || seeded) keep(key, shown.slice(-BARS));
     };
   }, [coin, interval]);
+
+  // Account snapshots replace the whole list. Keep unchanged lines on the series until their orders leave.
+  useEffect(() => {
+    const s = stateRef.current;
+    if (!s || (!orders?.length && !s.orderLines.size)) return;
+    const levels = orderLevels(coin, orders ?? []);
+    const next = new Map<number, IPriceLine>();
+    // Top to bottom for spaceOrderLabels, regardless of the order the levels arrived in.
+    for (const [price, { title, tone }] of [...levels].sort(([a], [b]) => b - a)) {
+      const ink = s.colors[tone];
+      const options = { title, color: withAlpha(ink, 0.7), axisLabelColor: ink };
+      const line = s.orderLines.get(price);
+      if (line) {
+        const current = line.options();
+        if (current.title !== title || current.axisLabelColor !== ink) line.applyOptions(options);
+        next.set(price, line);
+      } else {
+        next.set(price, s.candles.createPriceLine({
+          ...options, price, lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true,
+        }));
+      }
+    }
+    for (const [price, line] of s.orderLines) if (!next.has(price)) s.candles.removePriceLine(line);
+    s.orderLines = next;
+  }, [coin, orders, theme]);
 
   // Entry line, in the side's colour.
   const entryPrice = entry?.price;
