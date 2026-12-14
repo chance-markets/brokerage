@@ -43,7 +43,7 @@ chrono-tz = "0.10"
 regex = "1"
 toml = "1"
 axum = "0.8"
-tokio-tungstenite = "0.28"
+tokio-tungstenite = "0.30"
 unicode-normalization = "0.1"
 
 [profile.dev]
