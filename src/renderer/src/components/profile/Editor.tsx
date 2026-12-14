@@ -128,7 +128,7 @@ export function EditProfile({ profile, draft, set, back, save, studio, busy }: {
     </form>
     <div className="edit-privacy"><div className="flow">
       {profile.public ? <><Globe size={16}/>{username === profile.username ? "Anyone can see changes to your public profile." : "Changing your username will change your public link."}</>
-        : <><IconLock size={16}/>Your profile stays private until you publish it.</>}
+        : <><IconLock size={16}/>Your profile stays private. In Send, other Chance users see only your avatar, nickname and @username.</>}
     </div></div>
   </>;
 }

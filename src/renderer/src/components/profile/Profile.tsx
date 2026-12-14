@@ -6,7 +6,6 @@ import { Globe, Link2 } from "lucide-react";
 import { IconEdit, IconEye, IconLock, IconNext } from "@/components/kit/house-icons";
 import { Dialog } from "@/components/kit/Dialog";
 import { useToast } from "@/components/providers/ToastProvider";
-import type { BadgeId } from "@/lib/achievements";
 import { profilePath, type Identity, type MyProfile, type ProfileSettings } from "@/lib/profile";
 import { Achievements, ProfileBadges } from "./Achievements";
 import { Avatar, Tickets } from "./Avatar";
@@ -32,7 +31,6 @@ function Account({ profile: p }: { profile: MyProfile }) {
   const { siteOrigin, save, error: loadError, reload } = useProfile();
   const toast = useToast();
   const [view, setView] = useState<View>("profile");
-  const [badge, setBadge] = useState<BadgeId | null>(null);
   const [draft, setDraft] = useState<Identity | null>(null);
   const [invite, setInvite] = useState(0);
   const [confirm, setConfirm] = useState(false);
@@ -52,8 +50,7 @@ function Account({ profile: p }: { profile: MyProfile }) {
     if (window.scrollY > 0) window.scrollTo({ top: 0 });
   }
   function home() { open("profile"); }
-  function collection(id: BadgeId | null = null) {
-    setBadge(id);
+  function collection() {
     open("achievements");
     reload();
   }
@@ -83,7 +80,7 @@ function Account({ profile: p }: { profile: MyProfile }) {
 
   function screen() {
     if (view === "vip") return <VipLevels profile={p} back={home}/>;
-    if (view === "achievements") return <Achievements profile={p} initial={badge} back={home} setup={edit}/>;
+    if (view === "achievements") return <Achievements profile={p} back={home} setup={edit}/>;
     if (view === "invites") return <Invitations profile={p} back={home} preview={(i) => { setInvite(i); open("welcome"); }}/>;
     if (view === "welcome") return <>
       <Heading title="Invite preview" back={() => open("invites")} />
@@ -108,12 +105,14 @@ function Account({ profile: p }: { profile: MyProfile }) {
       <ProfileBio profile={p} edit={() => open("avatar")} vip={() => open("vip")}/>
       {(p.pending || loadError) && <p className="pending" role="status">Showing the last available stats. <button onClick={reload}>Refresh</button></p>}
       <div className="profile-actions">
-        {p.achievements && <ProfileBadges badges={p.badges} items={p.achievements} manage={collection}/>}
+        {p.achievements && <ProfileBadges badges={p.badges} items={p.achievements} showAll={collection}/>}
         <div>
           <div className="hrow section-label"><h2 className="subheading">Visibility</h2>{preview("public")}</div>
           <div className="private-block privacy">
             <button type="button" className="opt-row hrow" role="switch" aria-checked={p.public} disabled={saving} onClick={visibility}>
-              <Summary title="Public profile" detail={p.public ? "Anyone with your link can see your stats and pinned badges. Chance users can find you in Send." : "Only you can see your profile."} />
+              <Summary title="Public profile" detail={p.public ? "Anyone with your link can see your stats and pinned badges."
+                : p.username ? "Your stats and badges stay private. In Send, others see only your avatar, nickname and @username."
+                : "Set a username to receive money in Send. Your profile can stay private."} />
               <span className="switch" />
             </button>
             {p.public && <div className="shareline"><span><Link2 size={16}/><span className="cut">{url}</span></span><CopyLink path={path} name="profile link"/></div>}
@@ -134,7 +133,7 @@ function Account({ profile: p }: { profile: MyProfile }) {
     </ScreenSwap>
     <Dialog open={confirm} onClose={cancel} title={setup ? "Choose your username" : "Make your profile public?"}
       mark={<span className="chance-profile"><Avatar avatar={p.avatar} size={62}/></span>}
-      line={setup ? "Set a nickname and a unique username before sharing your profile." : "Chance users can find you by @username in Send. Anyone with your link can see your nickname, username, avatar, VIP level, pinned badges with ranks and all four stats. Your progress, balance and chat history stay private."}>
+      line={setup ? "Set a nickname and a unique username before sharing your profile." : "Anyone with your link can see your nickname, username, avatar, VIP level, pinned badges with ranks and all four stats. Your progress, balance and chat history stay private."}>
       <div className="profile-dialog-actions">
         <button type="button" className="pill pill-ink pill-lg" onClick={setup ? edit : publish}>{setup ? "Set up profile" : "Make public"}</button>
         <button type="button" className="text-action is-quiet" onClick={cancel}>Cancel</button>

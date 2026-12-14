@@ -1,7 +1,7 @@
 import { unitsToDecimal } from "./format";
 import type { Identity } from "./profile";
 
-/** The key pins the displayed public identity without disclosing an account id or wallet. */
+/** The key pins the displayed identity without disclosing an account id or wallet. */
 export interface ChanceRecipient extends Identity {
   recipientKey: string;
 }

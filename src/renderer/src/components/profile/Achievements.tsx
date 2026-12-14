@@ -26,36 +26,42 @@ function MedalFan() {
 function PinDisplay({ badges, inspect }: { badges: Badge[]; inspect: (id: BadgeId) => void }) {
   return <div className="pin-display">
     {badges.map((badge) => <button key={badge.id} style={rankStyle(badge.rank)}
-      onClick={() => inspect(badge.id)} aria-label={badgeLabel(badge)}>
+      onClick={() => inspect(badge.id)} aria-label={badgeLabel(badge)} aria-haspopup="dialog">
       <BadgeArt {...badge}/>{achievements[badge.id].name}<span>{rankName(badge.rank)}</span>
     </button>)}
   </div>;
 }
 
-/** Only the two fields on a public badge are needed here, including in the owner's preview. */
-export function ProfileBadges({ badges = [], items, manage }: {
-  badges?: Badge[]; items?: Achievement[]; manage?: (id?: BadgeId) => void;
-}) {
+function useBadgeDialog() {
   const [picked, setPicked] = useState<BadgeId | null>(null);
   const [open, setOpen] = useState(false);
-  const selected = badges.find((badge) => badge.id === picked);
-  if (!badges.length && !manage) return null;
-  function inspect(id: BadgeId) {
-    if (manage) return manage(id);
+  function pick(id: BadgeId) {
     setPicked(id);
     setOpen(true);
   }
+  return { picked, pick, open, close: () => setOpen(false) };
+}
+
+/** Public profiles and the owner's public preview receive only the pinned badges. */
+export function ProfileBadges({ badges = [], items, showAll }: {
+  badges?: Badge[]; items?: Achievement[]; showAll?: () => void;
+}) {
+  const { picked, pick, open, close } = useBadgeDialog();
+  const item = items?.find((item) => item.id === picked);
+  const selected = badges.find((badge) => badge.id === picked);
+  if (!badges.length && !showAll) return null;
   return <section className="profile-badges" aria-label="Badges">
     <div className="hrow section-label">
       <h2 className="subheading">Badges</h2>
-      {manage && <button className="preview-action achievements-link" onClick={() => manage()}>All achievements<IconNext size={14}/></button>}
+      {showAll && <button className="preview-action achievements-link" onClick={showAll}>All achievements<IconNext size={14}/></button>}
     </div>
-    {badges.length ? <PinDisplay badges={badges} inspect={inspect}/> :
-      items && <button className="invite-row empty-pins" onClick={() => manage?.()}>
+    {badges.length ? <PinDisplay badges={badges} inspect={pick}/> :
+      items && <button className="invite-row empty-pins" onClick={showAll}>
         <MedalFan/>
         <Summary title={earned(items) + " badges earned"} detail={`Pin up to ${badgeLimit} to show them here.`}/>
       </button>}
-    {selected && <Dialog open={open} onClose={() => setOpen(false)} title={achievements[selected.id].name}
+    {item ? <BadgeDetails key={item.id} item={item} pins={badges} open={open} close={close}/> :
+      selected && <Dialog open={open} onClose={close} title={achievements[selected.id].name}
       className="badge-dialog chance-profile" line={achievements[selected.id].detail}>
       <BadgeStage badge={selected}/>
     </Dialog>}
@@ -82,10 +88,10 @@ function Progress({ item }: { item: Achievement }) {
   </span>;
 }
 
-function BadgeDetails({ item, pins, open, close, visible }: {
-  item: Achievement; pins: Badge[]; open: boolean; close: () => void; visible: boolean;
+function BadgeDetails({ item, pins, open, close }: {
+  item: Achievement; pins: Badge[]; open: boolean; close: () => void;
 }) {
-  const { save } = useProfile();
+  const { profile, save } = useProfile();
   const toast = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -154,26 +160,21 @@ function BadgeDetails({ item, pins, open, close, visible }: {
           {pinned ? <PinOff size={17}/> : <Pin size={17}/>}
           {saving ? "Saving…" : pinned ? "Unpin from profile" : "Pin " + rankName(rank) + " to profile"}
         </button>}
-        <span className="mini">{visible ? "Anyone can see your pinned badges and their ranks." : "Only you can see your private profile."}</span>
+        <span className="mini">{profile?.public ? "Anyone can see your pinned badges and their ranks." : "Only you can see your pinned badges and their ranks."}</span>
       </div>}
     {error && <p className="form-error" role="alert">{error}</p>}
   </Dialog>;
 }
 
-export function Achievements({ profile, initial, back, setup }: {
-  profile: MyProfile; initial: BadgeId | null; back: () => void; setup: () => void;
+export function Achievements({ profile, back, setup }: {
+  profile: MyProfile; back: () => void; setup: () => void;
 }) {
   const { error, reload } = useProfile();
   const items = profile.achievements;
   const pins = profile.badges ?? [];
-  const [picked, setPicked] = useState<BadgeId | null>(initial);
-  const [open, setOpen] = useState(!!initial);
+  const { picked, pick, open, close } = useBadgeDialog();
   const [info, setInfo] = useState(false);
   const selected = items.find((item) => item.id === picked);
-  function pick(id: BadgeId) {
-    setPicked(id);
-    setOpen(true);
-  }
   return <>
     <Heading title="Achievements" back={back} action={<button className="pbtn small" onClick={() => setInfo(true)}>How it works</button>}/>
     <div className="pin-case">
@@ -208,7 +209,7 @@ export function Achievements({ profile, initial, back, setup }: {
         </button>;
       })}
     </div>
-    {selected && <BadgeDetails key={selected.id} item={selected} pins={pins} open={open} close={() => setOpen(false)} visible={profile.public}/>}
+    {selected && <BadgeDetails key={selected.id} item={selected} pins={pins} open={open} close={close}/>}
     <Dialog open={info} onClose={() => setInfo(false)} title="How achievements work"
       line={`Each badge follows the VIP ranks from Copper to Onyx. Three-step badges stop at Gold. Your bar measures progress from the last milestone to the next. Ranks never expire. Pin up to ${badgeLimit} badges to show their current ranks on your profile. Only you can see your progress.`}>
       <button className="pill pill-ink pill-lg" onClick={() => setInfo(false)}>Got it</button>

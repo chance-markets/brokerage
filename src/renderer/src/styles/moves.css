@@ -426,7 +426,7 @@
     display: none;
   }
 }
-/* Send to a public Chance profile. Only Send has a fourth destination. */
+/* Send to a Chance username. Only Send has a fourth destination. */
 .send-dialog .tabs.send-to {
   grid-template-columns: 1.12fr 1.05fr .88fr .95fr;
 }
