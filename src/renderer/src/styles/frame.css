@@ -1,14 +1,13 @@
 /* The frame: one grey page, the sidebar on it, and the white island that holds each page. */
 
-/* The Mac app's note on top of every page once it's out, until it's closed: Chance's blue, Chief at its laptop standing
-   on the strip's floor, what the app adds and the download. The page heights below make room for it. */
+/* Reserve space for the sticky note only while it's present. */
 :root {
   --banner-h: 0px;
 }
-.has-mac {
+body:has(> .site-banner) {
   --banner-h: 72px;
 }
-.macbar {
+.site-banner {
   position: sticky;
   top: 0;
   z-index: 31;
@@ -27,13 +26,13 @@
   width: auto;
   height: 64px;
 }
-.macbar-text {
+.site-banner-text {
   font-size: 16px;
   font-weight: 500;
   line-height: 1.25;
   text-wrap: balance;
 }
-.macbar-get {
+.site-banner-action {
   flex: none;
   height: 38px;
   padding: 0 20px;
@@ -41,14 +40,14 @@
   color: var(--color-accent-v);
   font-weight: 600;
 }
-.macbar-get:hover {
+.site-banner-action:hover {
   background: #e4e6ff;
 }
 /* Apple's mark beside "Download for Mac": its leaf lifts its middle, so the apple itself sits a pixel high to meet the letters. */
 .apple-mark {
   transform: translateY(-1px);
 }
-.macbar-close {
+.site-banner-close {
   position: absolute;
   right: 10px;
   top: 50%;
@@ -63,11 +62,11 @@
     color 0.18s ease,
     background-color 0.18s ease;
 }
-.macbar-close:hover {
+.site-banner-close:hover {
   color: #fff;
   background: rgba(255, 255, 255, 0.12);
 }
-.macbar-close svg {
+.site-banner-close svg {
   width: 16px;
   height: 16px;
 }
@@ -446,6 +445,65 @@ a.place-agents:hover .place-team img:nth-child(3) {
 .gate-out {
   margin-top: 18px;
 }
+/* The welcome already has a direct withdrawal link. */
+body:has(.terminal-welcome) > .site-banner {
+  display: none;
+}
+.terminal-welcome {
+  min-height: 100dvh;
+}
+.terminal-welcome .gate-card h1 {
+  text-wrap: balance;
+  font-size: clamp(26px, 7vw, 38px);
+}
+.terminal-actions {
+  display: grid;
+  gap: 10px;
+  max-width: 280px;
+  margin: 28px auto 0;
+}
+.terminal-actions .pill {
+  margin-top: 0;
+  min-width: 0;
+}
+.terminal-actions .pill-tone {
+  color: var(--color-ink-3);
+  padding: 0 12px;
+}
+.terminal-confetti {
+  position: absolute;
+  width: min(440px, 100%);
+  height: 188px;
+  top: -24px;
+  pointer-events: none;
+  transform-origin: 50% 80%;
+}
+.terminal-confetti span {
+  position: absolute;
+  translate: -50% -50%;
+}
+.terminal-confetti i {
+  display: block;
+  border-radius: 2px;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-confetti {
+    animation: terminal-burst 1s both;
+  }
+  .terminal-confetti span {
+    animation: terminal-spin 1.1s ease-out both;
+  }
+}
+@keyframes terminal-burst {
+  from { transform: scale(0.12); }
+  60% { transform: translateY(-18px) scale(1.03); }
+  to { transform: none; }
+}
+@keyframes terminal-spin {
+  from { transform: rotate(-210deg); }
+  to { transform: none; }
+}
 .gate-route {
   display: flex;
   align-items: center;
@@ -649,13 +707,33 @@ a.place-agents:hover .place-team img:nth-child(3) {
     min-height: calc(100dvh - 120px);
   }
 }
-/* A phone has nothing to download, so the Mac note stays off it. */
 @media (max-width: 560px) {
-  .has-mac {
+  body:has(> .site-banner) {
+    --banner-h: 60px;
+  }
+  body:has(> .site-banner.desktop-only) {
     --banner-h: 0px;
   }
-  .macbar {
+  .site-banner.desktop-only,
+  .site-banner .puff {
     display: none;
+  }
+  .site-banner {
+    padding: 0 44px 0 14px;
+    gap: 10px;
+  }
+  .site-banner-text,
+  .site-banner-action {
+    font-size: 14px;
+  }
+  .site-banner-action {
+    height: 36px;
+    padding: 0 12px;
+  }
+  .site-banner-close {
+    width: 40px;
+    height: 40px;
+    right: 2px;
   }
 }
 @media (max-width: 560px) {

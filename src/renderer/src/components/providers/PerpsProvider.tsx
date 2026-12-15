@@ -339,10 +339,10 @@ export function PerpsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const loadCandles = useCallback<PerpsApi["loadCandles"]>(async (c, interval, bars) => {
+  const loadCandles = useCallback<PerpsApi["loadCandles"]>(async (c, interval, bars, signal, before) => {
     if (namesRef.current.size && !namesRef.current.has(c)) throw new Error(NO_MARKET);
     try {
-      return await loadHlCandles(c, interval, bars);
+      return await loadHlCandles(c, interval, bars, signal, before);
     } catch {
       throw new Error("Couldn't reach Hyperliquid. Try again.");
     }

@@ -8,11 +8,13 @@ import { Skeleton } from "@/components/kit/Skeleton";
 import { Tabs } from "@/components/kit/Tabs";
 import { useGuest } from "@/components/shell/guest";
 import { cx } from "@/lib/cx";
-import { loadEvent, type HistoryRange } from "@/lib/pm/data";
+import { HISTORY_RANGES, type HistoryRange } from "@/lib/pm/chart";
+import { loadEvent } from "@/lib/pm/data";
 import type { Quote } from "@/lib/pm/socket";
 import type { PmEvent, PmMarket } from "@/lib/pm/types";
 import { keep, seen, seenKey } from "@/lib/seen";
 import { PmBets } from "./Bets";
+import { ChartModeTabs, ResolutionRules, useChartMode } from "./ChartControls";
 import { EventMark } from "./Find";
 import { OrderBook } from "./OrderBook";
 import { useBook, useBookOpen } from "./useBook";
@@ -22,9 +24,7 @@ import { PmTicket } from "./Ticket";
 import { cents, chance, chanceNow, endsOn, volume } from "./format";
 import { useLiveQuotes } from "./useLive";
 
-const RANGES: { label: string; value: HistoryRange }[] = [
-  { label: "1H", value: "1h" }, { label: "6H", value: "6h" }, { label: "1D", value: "1d" }, { label: "1W", value: "1w" }, { label: "1M", value: "1m" }, { label: "All", value: "max" },
-];
+const RANGES = HISTORY_RANGES.map((value) => ({ value, label: value === "max" ? "All" : value.toUpperCase() }));
 
 /** Where an event is kept once read, so coming back to it shows it at once. */
 const eventKey = (slug: string) => seenKey("market", "pm:event", slug);
@@ -77,6 +77,7 @@ export function EventScreen({ slug }: { slug: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<0 | 1>(0);
   const [range, setRange] = useState<HistoryRange>("1w");
+  const [mode, setMode] = useChartMode();
   const [q, setQ] = useState("");
 
   // One-of-many events (candidates, ranges) read best by chance; anything else (a match and its side bets) keeps
@@ -87,7 +88,11 @@ export function EventScreen({ slug }: { slug: string }) {
   }, [event]);
   const market = markets.find((m) => m.id === selected) ?? markets[0] ?? null;
   const many = markets.length > 1;
-  const quotes = useQuotes(useMemo(() => (many ? markets.slice(0, 40).map((m) => m.tokenIds[0]) : market ? [market.tokenIds[0]] : []), [many, markets, market]));
+  const quotes = useQuotes(useMemo(() => {
+    const ids = markets.slice(0, 40).map((m) => m.tokenIds[0]);
+    if (market && !ids.includes(market.tokenIds[0])) ids.push(market.tokenIds[0]);
+    return ids;
+  }, [markets, market]));
   const live = market ? chanceOf(market, quotes[market.tokenIds[0]]) : null;
   const pick = (m: PmMarket) => { setSelected(m.id); setOutcome(0); };
   const book = useBook(market ? market.tokenIds[outcome] : null);
@@ -131,7 +136,10 @@ export function EventScreen({ slug }: { slug: string }) {
           <div className="mh-id">
             {event ? <EventMark src={event.image} size={44} /> : <Skeleton w={44} h={44} r={12} />}
             <span className="mh-title">
-              <span className="mh-coin pm-mh-title">{event?.title ?? <Skeleton w={260} h={20} />}</span>
+              <span className="pm-title-row">
+                <span className="mh-coin pm-mh-title">{event?.title ?? <Skeleton w={260} h={20} />}</span>
+                {event && market ? <ResolutionRules key={market.id} event={event} market={market} /> : null}
+              </span>
               {many && market ? <small>{market.label}</small> : event ? <small>{market?.question !== event.title ? market?.question : `Ends ${endsOn(market?.endDate ?? event.endDate)}`}</small> : null}
             </span>
           </div>
@@ -145,11 +153,12 @@ export function EventScreen({ slug }: { slug: string }) {
           </div>
         </div>
         <div className="pm-chart-row" ref={chartRow}>
-          {market ? <ProbChart key={market.tokenIds[0]} tokenId={market.tokenIds[0]} range={range} live={live} /> : error ? <div className="pc-host"><p className="pc-note" role="status">{error}</p></div> : <div className="pc-host"><span className="skel pc-skel" aria-hidden /></div>}
+          {market ? <ProbChart key={market.tokenIds[0]} tokenId={market.tokenIds[0]} range={range} mode={mode} /> : error ? <div className="pc-host"><p className="pc-note" role="status">{error}</p></div> : <div className="pc-host"><span className="skel pc-skel" aria-hidden /></div>}
           {bookOpen && market ? <OrderBook book={book} outcome={market.outcomes[outcome]} onPrice={(price) => setLimitAt((x) => ({ price, n: (x?.n ?? 0) + 1 }))} onClose={() => setBookOpen(false)} /> : null}
         </div>
         <div className="tf">
           <Tabs value={range} options={RANGES} onChange={setRange} label="Chart range" size="sm" />
+          <ChartModeTabs mode={mode} onChange={setMode} />
           {bookOpen || !market ? null : <button type="button" className="text-action is-quiet" onClick={() => setBookOpen(true)}>Order book</button>}
           <a className="tf-credit" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a>
         </div>

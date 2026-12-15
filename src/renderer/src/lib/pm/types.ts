@@ -35,6 +35,7 @@ export interface PmMarket {
   /** The window a crypto up-or-down market covers. */
   windowStart: string | null;
   description: string | null;
+  resolutionSource: string | null;
 }
 
 export interface PmEvent {
@@ -49,6 +50,7 @@ export interface PmEvent {
   negRisk: boolean;
   closed: boolean;
   description: string | null;
+  resolutionSource: string | null;
   /** Recurring series ("btc-up-or-down-5m"), for the crypto windows. */
   seriesSlug: string | null;
   markets: PmMarket[];

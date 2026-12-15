@@ -249,7 +249,7 @@ export interface PerpsApi {
   live: "connecting" | "open" | "closed";
   /** Subscribe to candles for the chart: returns an unsubscribe. The provider validates the coin first. */
   subscribeCandles(coin: string, interval: ChartInterval, onCandle: (c: Candle) => void, onReopen?: () => void): () => void;
-  loadCandles(coin: string, interval: ChartInterval, bars?: number): Promise<Candle[]>;
+  loadCandles(coin: string, interval: ChartInterval, bars?: number, signal?: AbortSignal, before?: number): Promise<Candle[]>;
   /**
    * Follow a market's order book: the whole book on every change, its prices grouped into coarser steps by
    * Hyperliquid itself when `group` says so (see BookStep). Returns an unsubscribe.

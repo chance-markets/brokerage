@@ -4,6 +4,8 @@
  * and shaped into the types in ./types. Search isn't here: Polymarket's search answers only its own site, so the
  * server reads it (src/server/pm/feed.ts). Nothing here can move money.
  */
+import { HISTORY, type HistoryRange } from "./chart";
+import type { Tick } from "./crypto";
 import type { PmActivity, PmClosed, PmEvent, PmMarket, PmPosition } from "./types";
 
 export const GAMMA = "https://gamma-api.polymarket.com";
@@ -58,6 +60,7 @@ export function parseMarket(m: Raw, fallbackImage: string | null = null): PmMark
     endDate: str(m.endDate),
     windowStart: str(m.eventStartTime),
     description: str(m.description),
+    resolutionSource: str(m.resolutionSource),
   };
 }
 
@@ -70,8 +73,18 @@ export function parseEvent(e: Raw): PmEvent | null {
     id: String(e.id ?? slug), slug, title, image: img,
     volume: num(e.volume), volume24: num(e.volume24hr), liquidity: num(e.liquidity),
     endDate: str(e.endDate), negRisk: e.negRisk === true, closed: e.closed === true,
-    description: str(e.description), seriesSlug: str(e.seriesSlug) ?? str(obj(list(e.series)[0]).slug),
+    description: str(e.description), resolutionSource: str(e.resolutionSource),
+    seriesSlug: str(e.seriesSlug) ?? str(obj(list(e.series)[0]).slug),
     markets,
+  };
+}
+
+/** Side markets in the same event can settle on quite different terms. */
+export function resolutionRules(event: PmEvent, market: PmMarket) {
+  return {
+    text: market.description ?? event.description,
+    eventOnly: !market.description && !!event.description && event.markets.length > 1,
+    source: market.resolutionSource ?? event.resolutionSource,
   };
 }
 
@@ -97,25 +110,24 @@ export async function loadEvent(slug: string, signal?: AbortSignal): Promise<PmE
 
 /* ── Prices ──────────────────────────────────────────────────── */
 
-export type HistoryRange = "1h" | "6h" | "1d" | "1w" | "1m" | "max";
 /**
- * Seconds per point for each range: enough points to read, few enough to load fast. Past a day they're widths
- * Polymarket keeps whole (30 minutes for at least 90 days, 3 and 12 hours for good), so a long range isn't cut short.
+ * Observations, oldest first. All uses the permanent 3-hour series, which can run to more than
+ * one page. Only the last page carries the latest price, which can fall between buckets.
  */
-const BUCKET: Record<HistoryRange, number> = { "1h": 60, "6h": 300, "1d": 900, "1w": 1800, "1m": 10800, max: 43200 };
-
-/**
- * An outcome's price over a range, oldest first: { time (s), value (0..1) }. From the data service: the order book's
- * own history route is retired (410 Gone). The last point is the latest price, which can fall between buckets.
- */
-export async function priceHistory(tokenId: string, range: HistoryRange, signal?: AbortSignal): Promise<{ time: number; value: number }[]> {
-  const body = obj(await get(`${DATA}/v2/prices-history?token_id=${tokenId}&interval=${range}&bucket_seconds=${BUCKET[range]}`, signal));
-  const out: { time: number; value: number }[] = [];
-  for (const p of list(body.data)) {
-    const t = num(obj(p).timestamp), v = num(obj(p).price);
-    if (t && v != null && (!out.length || t > out[out.length - 1].time)) out.push({ time: t, value: v });
+export async function priceHistory(tokenId: string, range: HistoryRange, signal?: AbortSignal): Promise<Tick[]> {
+  const params = new URLSearchParams({ token_id: tokenId, interval: range, bucket_seconds: String(HISTORY[range].sample) });
+  const out: Tick[] = [];
+  for (;;) {
+    const body = obj(await get(`${DATA}/v2/prices-history?${params}`, signal));
+    const start = out.length;
+    for (const p of list(body.data)) {
+      const t = num(obj(p).timestamp), v = num(obj(p).price);
+      if (t && v != null && v >= 0 && v <= 1 && (!out.length || t > out[out.length - 1].time)) out.push({ time: t, value: v });
+    }
+    const next = str(obj(body.pagination).next_cursor);
+    if (!next || next === params.get("cursor") || out.length === start) return out;
+    params.set("cursor", next);
   }
-  return out;
 }
 
 export interface Book { bids: [number, number][]; asks: [number, number][] }

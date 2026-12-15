@@ -8,7 +8,7 @@ import type { Book } from "./data";
 
 const WS = "wss://ws-subscriptions-clob.polymarket.com/ws/market";
 
-export interface Quote { bid: number | null; ask: number | null; last: number | null }
+export interface Quote { bid: number | null; ask: number | null; last: number | null; time?: number }
 type Listener = (tokenId: string, q: Quote) => void;
 /** One token's book by price: shares at each level. */
 interface Levels { bids: Map<number, number>; asks: Map<number, number> }
@@ -101,9 +101,11 @@ class MarketSocket {
     s?.close();
   }
 
-  private set(tokenId: string, patch: Partial<Quote>) {
+  private set(tokenId: string, patch: Partial<Quote>, timestamp: unknown) {
     if (!this.want.has(tokenId)) return;
-    const next = { ...(this.quotes.get(tokenId) ?? { bid: null, ask: null, last: null }), ...patch };
+    const ms = Number(timestamp);
+    const time = (Number.isFinite(ms) && ms > 0 ? ms : Date.now()) / 1000;
+    const next = { ...(this.quotes.get(tokenId) ?? { bid: null, ask: null, last: null }), ...patch, time };
     this.quotes.set(tokenId, next);
     for (const l of this.listeners) l(tokenId, next);
   }
@@ -130,7 +132,7 @@ class MarketSocket {
         const b = { bids: levels(m.bids), asks: levels(m.asks) };
         if (this.want.has(asset)) this.books.set(asset, b);
         const last = n(m.last_trade_price);
-        this.set(asset, { bid: b.bids.size ? Math.max(...b.bids.keys()) : null, ask: b.asks.size ? Math.min(...b.asks.keys()) : null, ...(last != null ? { last } : {}) });
+        this.set(asset, { bid: b.bids.size ? Math.max(...b.bids.keys()) : null, ask: b.asks.size ? Math.min(...b.asks.keys()) : null, ...(last != null ? { last } : {}) }, m.timestamp);
         this.moved(asset);
         break;
       }
@@ -144,12 +146,12 @@ class MarketSocket {
             const side = x.side === "BUY" ? b.bids : x.side === "SELL" ? b.asks : null;
             if (side) { if (s > 0) side.set(p, s); else side.delete(p); }
           }
-          this.set(asset, { bid: n(x.best_bid), ask: n(x.best_ask) });
+          this.set(asset, { bid: n(x.best_bid), ask: n(x.best_ask) }, m.timestamp);
           if (b) this.moved(asset);
         }
         break;
       case "last_trade_price":
-        this.set(String(m.asset_id), { last: n(m.price) });
+        this.set(String(m.asset_id), { last: n(m.price) }, m.timestamp);
         break;
     }
   }

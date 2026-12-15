@@ -14,6 +14,7 @@ import { EditProfile, Studio } from "./Editor";
 import { Invitations, leftLabel, Welcome } from "./Invitations";
 import { useProfile } from "./ProfileProvider";
 import { ProfileBio, PublicCard } from "./PublicCard";
+import { TerminalBoxes } from "./TerminalBoxes";
 import { VipLevels } from "./Vip";
 
 type View = "profile" | "edit" | "avatar" | "invites" | "public" | "vip" | "welcome" | "achievements";
@@ -106,6 +107,7 @@ function Account({ profile: p }: { profile: MyProfile }) {
       {(p.pending || loadError) && <p className="pending" role="status">Showing the last available stats. <button onClick={reload}>Refresh</button></p>}
       <div className="profile-actions">
         {p.achievements && <ProfileBadges badges={p.badges} items={p.achievements} showAll={collection}/>}
+        <TerminalBoxes />
         <div>
           <div className="hrow section-label"><h2 className="subheading">Visibility</h2>{preview("public")}</div>
           <div className="private-block privacy">

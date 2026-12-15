@@ -10,9 +10,10 @@
 import { useEffect, useRef } from "react";
 import {
   AreaSeries, CandlestickSeries, ColorType, CrosshairMode, LineStyle, createChart,
-  type IChartApi, type ISeriesApi, type LogicalRange, type Time, type UTCTimestamp,
+  type IChartApi, type ISeriesApi, type Time, type UTCTimestamp,
 } from "lightweight-charts";
 import { useResolvedTheme } from "@/components/providers/ThemeProvider";
+import { shiftedView, watchHistory } from "@/components/trade/chartHistory";
 import { priceText, type ChartStyle, type PriceCandle, type SpotRange } from "@/lib/spot";
 
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -43,6 +44,7 @@ export const RANGE_DAYS: Record<SpotRange, number> = { "1d": 1, "1w": 7, "1m": 3
 const stepFor = (p: number) => (p >= 1 ? 0.01 : 10 ** (Math.floor(Math.log10(p)) - 3));
 /** Bars of room after the newest candle. */
 const RIGHT = 3;
+const MIN_SPACING = 0.25;
 
 /** What the chart last drew: for which token and range, from which candle, and how many. */
 interface Drawn { key: string; first: number; n: number }
@@ -56,7 +58,7 @@ export function PriceLine({ dataKey, candles, style, range, daily, failed, onOld
   daily: boolean;
   failed: boolean;
   /** Asked for when the view reaches past the first candle. */
-  onOlder: () => void;
+  onOlder: (signal: AbortSignal) => Promise<"wait" | "end">;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -64,8 +66,6 @@ export function PriceLine({ dataKey, candles, style, range, daily, failed, onOld
   const line = useRef<ISeriesApi<"Area"> | null>(null);
   const dailyRef = useRef(daily);
   dailyRef.current = daily;
-  const olderRef = useRef(onOlder);
-  olderRef.current = onOlder;
   const drawn = useRef<Drawn | null>(null);
   /** Room left of the first candle when the range opens (for its time label): reaching past that asks for more. */
   const lead = useRef(0);
@@ -82,7 +82,7 @@ export function PriceLine({ dataKey, candles, style, range, daily, failed, onOld
       grid: { vertLines: { visible: false }, horzLines: { color: c.grid } },
       rightPriceScale: { borderVisible: false, entireTextOnly: true, scaleMargins: { top: 0.12, bottom: 0.08 } },
       // Free to drag anywhere, the future too; zooming keeps the newest candle where it is rather than opening a gap.
-      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: RIGHT, rightBarStaysOnScroll: true },
+      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: RIGHT, rightBarStaysOnScroll: true, minBarSpacing: MIN_SPACING, enableConflation: true },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: { color: c.cross, style: LineStyle.Dashed, width: 1, labelBackgroundColor: c.ink },
@@ -114,13 +114,9 @@ export function PriceLine({ dataKey, candles, style, range, daily, failed, onOld
     line.current = l;
     // The range is laid out again once the chart knows its width, and whenever that changes before it's touched.
     const onSize = () => fit.current();
-    // Zoomed or dragged out past the first candle: ask for the stretch before it.
-    const onRange = (r: LogicalRange | null) => { if (r && r.from < -lead.current - 1) olderRef.current(); };
     ch.timeScale().subscribeSizeChange(onSize);
-    ch.timeScale().subscribeVisibleLogicalRangeChange(onRange);
     return () => {
       ch.timeScale().unsubscribeSizeChange(onSize);
-      ch.timeScale().unsubscribeVisibleLogicalRangeChange(onRange);
       ch.remove();
       chart.current = null; bars.current = null; line.current = null; drawn.current = null;
     };
@@ -171,12 +167,13 @@ export function PriceLine({ dataKey, candles, style, range, daily, failed, onOld
       const behind = n - was.n - front;
       const atEnd = view.to >= was.n - 1;
       if (front > 0) lead.current = 0;
-      ts.setVisibleLogicalRange({ from: view.from + front, to: view.to + front + (atEnd ? Math.max(0, behind) : 0) });
+      ts.setVisibleLogicalRange(shiftedView(view, front + (atEnd ? Math.max(0, behind) : 0)));
       fit.current = () => {};
     } else {
       // A new chart: the range itself (its candles since the range began), room at the left for the first time label.
       const since = last.t - RANGE_DAYS[range] * 86_400;
       const inRange = Math.max(2, n - candles.findIndex((x) => x.t >= since));
+      ts.applyOptions({ minBarSpacing: MIN_SPACING });
       fit.current = () => {
         const w = ts.width();
         if (w <= 0) return;
@@ -187,6 +184,18 @@ export function PriceLine({ dataKey, candles, style, range, daily, failed, onOld
     }
     drawn.current = { key: dataKey, first: candles[0].t, n };
   }, [candles, dataKey, daily, range]);
+
+  useEffect(() => {
+    const ts = chart.current!.timeScale();
+    return watchHistory(ts, async (signal) => {
+      const result = await onOlder(signal);
+      if (result === "end" && !signal.aborted && drawn.current) {
+        const n = drawn.current.n + lead.current + RIGHT;
+        ts.applyOptions({ minBarSpacing: Math.max(MIN_SPACING, ts.width() / n) });
+      }
+      return result;
+    }, () => lead.current);
+  }, [onOlder]);
 
   // Once the view is moved by hand, a resize keeps it.
   useEffect(() => {
