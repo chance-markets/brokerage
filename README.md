@@ -37,7 +37,7 @@
 
 ## Build it yourself
 
-Chance Brokerage 0.1.12 uses a Tauri 2 host written in Rust.
+Chance Brokerage 0.1.13 uses a Tauri 2 host written in Rust.
 The shared React screens run in the system webview. Vite builds the assets. Installed builds run
 without Node, Bun or a local web server. The bundle identifier is `cc.chance.brokerage.tauri`.
 

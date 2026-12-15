@@ -17,10 +17,13 @@ import { useResolvedTheme } from "@/components/providers/ThemeProvider";
 import { INTERVAL_MS } from "@/lib/hl/data";
 import type { Candle, ChartInterval, PerpOrder, Side } from "@/lib/hl/types";
 import { keep, seen, seenKey } from "@/lib/seen";
+import { shiftedView, watchHistory } from "./chartHistory";
 import { fmtPx } from "./format";
 import { orderLevels } from "./orderLevels";
 
 const BARS = 500;
+const MIN_SPACING = 0.15;
+const ordered = (rows: Candle[]) => [...rows].sort((a, b) => a.time - b.time).filter((c, i, a) => i === 0 || c.time !== a[i - 1].time);
 const FALLBACK_FONT = "system-ui, sans-serif";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const two = (n: number) => String(n).padStart(2, "0");
@@ -175,7 +178,7 @@ export function PriceChart({ coin, interval, pxDecimals, orders, entry, liquidat
       },
       // entireTextOnly: an axis label that would be cut by the chart's edge isn't drawn at all.
       rightPriceScale: { borderVisible: false, entireTextOnly: true, scaleMargins: { top: 0.1, bottom: volume ? 0.25 : 0.1 } },
-      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 4 },
+      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 4, rightBarStaysOnScroll: true, minBarSpacing: MIN_SPACING, enableConflation: true },
       // A vertical swipe on a phone scrolls the page, not the price axis.
       handleScroll: { vertTouchDrag: false },
     });
@@ -237,6 +240,9 @@ export function PriceChart({ coin, interval, pxDecimals, orders, entry, liquidat
     const s = stateRef.current;
     if (!s) return;
     const { chart, candles } = s;
+    const scale = chart.timeScale();
+    const ctl = new AbortController();
+    let unwatch: (() => void) | undefined;
     const key = seenKey("market", "perps:candles", coin, interval);
     let alive = true;
     let seq = 0;
@@ -255,6 +261,27 @@ export function PriceChart({ coin, interval, pxDecimals, orders, entry, liquidat
       time: (c.time + s.shift) as UTCTimestamp, value: c.volume,
       color: withAlpha(c.close >= c.open ? s.colors.up : s.colors.down, 0.26),
     });
+    const draw = (rows: Candle[]) => {
+      shown = rows;
+      candles.setData(rows.map(bar));
+      s.vol?.setData(rows.map(volBar));
+    };
+    const older = async (signal: AbortSignal) => {
+      const before = shown[0]?.time;
+      if (!before) return "wait";
+      const got = await src.current.loadCandles(coin, interval, BARS, signal, before);
+      if (signal.aborted) return "end";
+      const rows = ordered(got).filter((c) => c.time < shown[0].time);
+      if (!rows.length) {
+        scale.applyOptions({ minBarSpacing: Math.max(MIN_SPACING, scale.width() / (shown.length + 4)) });
+        return "end";
+      }
+      // Take the view and the live tail at response time. Both may have moved during the read.
+      const view = scale.getVisibleLogicalRange();
+      draw([...rows, ...shown]);
+      if (view) scale.setVisibleLogicalRange(shiftedView(view, rows.length));
+      return "more";
+    };
     const put = (c: Candle) => {
       candles.update(bar(c));
       s.vol?.update(volBar(c));
@@ -282,16 +309,16 @@ export function PriceChart({ coin, interval, pxDecimals, orders, entry, liquidat
       inFlight = true;
       pending = new Map();
       try {
-        const got = await src.current.loadCandles(coin, interval, BARS);
+        const got = await src.current.loadCandles(coin, interval, BARS, ctl.signal);
         if (!alive || mine !== seq) return;
         // The production build of the chart doesn't check order: sort and drop repeats so bad data can't draw wrong.
-        const rows = [...got].sort((a, b) => a.time - b.time).filter((c, i, a) => i === 0 || c.time !== a[i - 1].time);
+        const rows = ordered(got);
         s.shift = s.daily ? 0 : localOffset(); // a reload after a clock change picks up the new offset
-        candles.setData(rows.map(bar));
-        s.vol?.setData(rows.map(volBar));
-        shown = rows;
-        lastT = rows.length ? rows[rows.length - 1].time : 0;
-        lastClose = rows.length ? rows[rows.length - 1].close : 0;
+        // A reconnect replaces the recent snapshot, leaving the history the user loaded in place.
+        const earlier = hasData ? shown.filter((c) => !rows.length || c.time < rows[0].time) : [];
+        draw([...earlier, ...rows]);
+        lastT = shown.at(-1)?.time ?? 0;
+        lastClose = shown.at(-1)?.close ?? 0;
         // Over the last candles shown here, the chart is already framed on the latest ones and keeps that framing.
         const first = !hasData && !seeded;
         hasData = true;
@@ -299,6 +326,7 @@ export function PriceChart({ coin, interval, pxDecimals, orders, entry, liquidat
         [...pending.values()].sort((a, b) => a.time - b.time).forEach(apply);
         pending.clear();
         if (first) chart.timeScale().scrollToRealTime(); // a refetch keeps the user's scroll
+        unwatch ??= watchHistory(scale, older);
         setFailed(false);
       } catch {
         if (!alive || mine !== seq) return;
@@ -311,16 +339,13 @@ export function PriceChart({ coin, interval, pxDecimals, orders, entry, liquidat
 
     s.daily = interval === "1d";
     s.shift = s.daily ? 0 : localOffset();
-    chart.applyOptions({ timeScale: { timeVisible: !s.daily } });
+    chart.applyOptions({ timeScale: { timeVisible: !s.daily, minBarSpacing: MIN_SPACING } });
     // Clear the old market first so its candles never sit under the new name. The ones this chart last showed for the
     // new one come back at once, framed on the latest as a first load is, while the snapshot loads to replace them.
-    candles.setData([]);
-    s.vol?.setData([]);
+    draw([]);
     const last = seen<Candle[]>(key);
     if (last?.length) {
-      shown = last.slice();
-      candles.setData(shown.map(bar));
-      s.vol?.setData(shown.map(volBar));
+      draw(last.slice());
       lastT = shown[shown.length - 1].time;
       lastClose = shown[shown.length - 1].close;
       seeded = true;
@@ -338,6 +363,8 @@ export function PriceChart({ coin, interval, pxDecimals, orders, entry, liquidat
 
     return () => {
       alive = false;
+      ctl.abort();
+      unwatch?.();
       clearTimeout(retry);
       unsubscribe();
       // Kept at a snapshot's length: a chart left open for hours has grown past it.

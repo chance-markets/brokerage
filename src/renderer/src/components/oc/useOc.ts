@@ -176,8 +176,6 @@ export function useOcTokens(q: string, chain: OcChain | null = null): { popular:
 
 /** How often each range's newest candles are read again while its chart is on screen. */
 const REREAD: Record<SpotRange, number> = { "1d": 60_000, "1w": 5 * 60_000, "1m": 10 * 60_000, "1y": 30 * 60_000 };
-/** How many earlier stretches one chart reads at most (each a few hundred candles). */
-const MOST_OLDER = 12;
 /** How many of a chart's newest candles are kept for coming back to it: a range's own read (a year of days at most). */
 const KEPT = 400;
 /** Where a chart (a token, its market and a range) was last seen, the same for every account. */
@@ -197,16 +195,12 @@ function merged(a: PriceCandle[], b: PriceCandle[]): PriceCandle[] {
  * asks (the chart zoomed out past its first candle), one at a time, until there are no more. A chart seen before draws
  * as it was at once, and the first read joins on where the two meet; one never seen is null while it's read.
  */
-export function useOcChart(token: { chain: OcChain; address: string } | null, pool: string | null, range: SpotRange): { candles: PriceCandle[] | null; failed: boolean; older: () => void; all: boolean } {
+export function useOcChart(token: { chain: OcChain; address: string } | null, pool: string | null, range: SpotRange) {
   const { api, status } = useBunker();
   const key = token && pool ? `${token.chain}:${token.address}:${pool}:${range}` : "";
   const url = token && pool ? `/api/oc/chart?chain=${token.chain}&address=${encodeURIComponent(token.address)}&pool=${encodeURIComponent(pool)}&range=${range}` : "";
-  const [got, setGot] = useState<{ key: string; candles: PriceCandle[]; all: boolean } | null>(null);
+  const [got, setGot] = useState<{ key: string; candles: PriceCandle[] } | null>(null);
   const [failed, setFailed] = useState(false);
-  const now = useRef(got);
-  now.current = got;
-  const reading = useRef(false);
-  const pages = useRef(0);
 
   // What's on screen is kept, its newest candles only, for coming back to this chart.
   useEffect(() => { if (got) keep(chartSeen(got.key), got.candles.slice(-KEPT)); }, [got]);
@@ -216,8 +210,6 @@ export function useOcChart(token: { chain: OcChain; address: string } | null, po
     let stop = false;
     let missed = false;
     let t: ReturnType<typeof setTimeout> | undefined;
-    reading.current = false;
-    pages.current = 0;
     setFailed(false);
     const read = async (attempt = 0) => {
       if (!visible()) { missed = true; return; }
@@ -230,7 +222,7 @@ export function useOcChart(token: { chain: OcChain; address: string } | null, po
           if (had?.key === key) return { ...had, candles: merged(had.candles, r.candles) };
           const was = seen<PriceCandle[]>(chartSeen(key));
           const meet = !!was?.length && !!r.candles.length && was[was.length - 1].t >= r.candles[0].t;
-          return { key, candles: meet ? merged(was, r.candles) : r.candles, all: false };
+          return { key, candles: meet ? merged(was, r.candles) : r.candles };
         });
         setFailed(false);
         t = setTimeout(() => void read(), REREAD[range]);
@@ -252,25 +244,18 @@ export function useOcChart(token: { chain: OcChain; address: string } | null, po
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, status, key]);
 
-  const older = useCallback(() => {
-    const had = now.current;
-    if (!had || had.key !== key || had.all || reading.current || !had.candles.length) return;
-    if (pages.current >= MOST_OLDER) { setGot({ ...had, all: true }); return; }
-    reading.current = true;
-    pages.current += 1;
-    api<{ candles: PriceCandle[] }>(`${url}&before=${had.candles[0].t}`).then(
-      (r) => {
-        reading.current = false;
-        setGot((cur) => (cur?.key === key ? { key, candles: merged(r.candles, cur.candles), all: r.candles.length === 0 } : cur));
-      },
-      // It couldn't be read: the next zoom asks again, after a pause.
-      () => { pages.current -= 1; setTimeout(() => { reading.current = false; }, 5_000); },
-    );
-  }, [api, key, url]);
-
   const mine = got?.key === key ? got : null;
+  const before = mine?.candles[0]?.t;
+  const older = useCallback(async (signal: AbortSignal) => {
+    if (!before) return "wait" as const;
+    const r = await api<{ candles: PriceCandle[] }>(`${url}&before=${before}`);
+    if (signal.aborted || !r.candles.some((c) => c.t < before)) return "end" as const;
+    setGot((cur) => cur?.key === key ? { key, candles: merged(r.candles, cur.candles) } : cur);
+    // Recheck the view once React has drawn the new first bar and advanced the cursor.
+    return "wait" as const;
+  }, [api, before, key, url]);
   const kept = mine || !key ? null : seen<PriceCandle[]>(chartSeen(key)) ?? null;
-  return { candles: mine?.candles ?? kept, failed: failed && !mine && !kept, older, all: !!mine?.all };
+  return { candles: mine?.candles ?? kept, failed: failed && !mine && !kept, older };
 }
 
 /**

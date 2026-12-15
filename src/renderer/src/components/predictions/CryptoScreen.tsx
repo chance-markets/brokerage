@@ -14,6 +14,7 @@ import { COIN_NAMES, INTERVALS, INTERVAL_SECS, countdown, followPrice, windowLab
 import { loadEvent } from "@/lib/pm/data";
 import type { CryptoWindowInfo, PmEvent } from "@/lib/pm/types";
 import { PmBets } from "./Bets";
+import { ChartModeTabs, ResolutionRules, useChartMode } from "./ChartControls";
 import { useQuotes } from "./EventScreen";
 import { LiveChart } from "./LiveChart";
 import { OrderBook } from "./OrderBook";
@@ -141,6 +142,7 @@ export function CryptoScreen({ coin, interval, start }: { coin: Coin; interval: 
   }, [ended, coin, interval, router]);
 
   const [zoom, setZoom] = useState<Zoom>("60");
+  const [mode, setMode] = useChartMode();
   useEffect(() => { try { const v = localStorage.getItem(ZOOM_KEY); if (v === "30" || v === "60" || v === "300") setZoom(v); } catch {} }, []);
   const pickZoom = (v: Zoom) => { setZoom(v); try { localStorage.setItem(ZOOM_KEY, v); } catch {} };
 
@@ -192,7 +194,10 @@ export function CryptoScreen({ coin, interval, start }: { coin: Coin; interval: 
           <div className="mh-id">
             <CoinMark coin={coin} size={34} />
             <span className="mh-title">
-              <span className="mh-coin">{COIN_NAMES[coin]} up or down</span>
+              <span className="pm-title-row">
+                <span className="mh-coin">{COIN_NAMES[coin]} up or down</span>
+                {event && market ? <ResolutionRules key={market.id} event={event} market={market} /> : null}
+              </span>
               <small>{windowLabel(start, interval)}</small>
             </span>
           </div>
@@ -207,7 +212,7 @@ export function CryptoScreen({ coin, interval, start }: { coin: Coin; interval: 
           </div>
         </div>
         <div className="pm-chart-row" ref={chartRow}>
-          <LiveChart points={price.points} value={price.value} priceToBeat={ptb} windowSecs={Number(zoom)} digits={digits} />
+          <LiveChart points={price.points} value={price.value} priceToBeat={ptb} windowSecs={Number(zoom)} digits={digits} mode={mode} />
           {bookOpen && market ? <OrderBook book={book} outcome={market.outcomes[outcome]} onPrice={(p) => setLimitAt((x) => ({ price: p, n: (x?.n ?? 0) + 1 }))} onClose={() => setBookOpen(false)} /> : null}
         </div>
         <div className="pm-strip" role="list" aria-label="Windows">
@@ -232,6 +237,7 @@ export function CryptoScreen({ coin, interval, start }: { coin: Coin; interval: 
         </div>
         <div className="tf">
           <Tabs value={zoom} options={ZOOMS.map((z) => ({ label: z.label, value: z.value }))} onChange={pickZoom} label="Chart span" size="sm" />
+          <ChartModeTabs mode={mode} onChange={setMode} />
           {bookOpen || !market ? null : <button type="button" className="text-action is-quiet" onClick={() => setBookOpen(true)}>Order book</button>}
           {!price.open && !price.points.length ? <span className="tf-live" role="status">Connecting to the price feed</span> : null}
         </div>

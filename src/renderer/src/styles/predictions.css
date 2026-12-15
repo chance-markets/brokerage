@@ -382,6 +382,39 @@ a.pm-ev:hover {
 .pm-mh .mh-title {
   min-width: 0;
 }
+.pm-title-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pm-title-row .pm-info {
+  margin: -6px -8px -6px 0;
+  color: var(--color-ink-3);
+}
+.pm-title-row .pm-info:hover {
+  color: var(--color-ink);
+}
+.pm-rules {
+  overflow-wrap: anywhere;
+}
+.pm-rules .dialog-body {
+  max-height: 55dvh;
+  overflow-y: auto;
+  line-height: 1.55;
+}
+.pm-rules-text {
+  white-space: pre-line;
+}
+.pm-rules-source {
+  font-size: 14px;
+  color: var(--color-ink-3);
+}
+.pm-rules-source a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .pm-mh-title {
   display: -webkit-box;
   -webkit-line-clamp: 2;

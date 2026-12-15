@@ -313,16 +313,17 @@ export const INTERVAL_MS: Record<ChartInterval, number> = {
 export const toCandle = (k: HlCandle): Candle => ({ time: k.t / 1000, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v });
 
 /**
- * candleSnapshot, oldest first; the last bar is the live one. Weight 20 + 1 per 60 bars. HL keeps only about the last
- * 5,000 bars per interval, so asking further back returns fewer (or []).
+ * candleSnapshot, oldest first, up to now or strictly before a candle's open time (seconds).
+ * HL keeps about 5,000 bars per interval, so asking further back returns fewer (or []).
  */
-export async function loadCandles(coin: string, interval: ChartInterval, bars = 300, signal?: AbortSignal): Promise<Candle[]> {
+export async function loadCandles(coin: string, interval: ChartInterval, bars = 300, signal?: AbortSignal, before?: number): Promise<Candle[]> {
   const step = INTERVAL_MS[interval];
   if (!step) throw new Error("That chart interval isn't available.");
-  const endTime = Date.now();
-  const rows = await info<HlCandle[]>({ type: "candleSnapshot", req: { coin, interval, startTime: endTime - bars * step, endTime } }, signal);
+  const until = before == null ? Date.now() : before * 1000;
+  const endTime = before == null ? until : until - 1;
+  const rows = await info<HlCandle[]>({ type: "candleSnapshot", req: { coin, interval, startTime: until - bars * step, endTime } }, signal);
   if (!Array.isArray(rows)) throw new Error("Hyperliquid sent a chart we can't read.");
-  return rows.map(toCandle);
+  return (before == null ? rows : rows.filter((row) => row.t < until)).map(toCandle);
 }
 
 /**

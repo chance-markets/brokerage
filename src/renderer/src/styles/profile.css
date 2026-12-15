@@ -674,6 +674,51 @@
   display: grid;
   gap: 14px;
 }
+.chance-profile .terminal-boxes p {
+  margin-top: 3px;
+  color: var(--sub);
+}
+.chance-profile .terminal-boxes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chance-profile .terminal-boxes li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--tone);
+  padding: 10px;
+  border-radius: 17px;
+  color: var(--sub);
+}
+.chance-profile .terminal-boxes img {
+  border-radius: 11px;
+}
+.chance-profile .terminal-boxes strong {
+  display: block;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+@container page (max-width: 520px) {
+  .chance-profile .terminal-boxes ul {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
+  }
+  .chance-profile .terminal-boxes li {
+    gap: 8px;
+    padding: 8px;
+  }
+  .chance-profile .terminal-boxes img {
+    width: 44px;
+    height: 44px;
+  }
+}
 .chance-profile .tickets {
   position: relative;
   display: block;
